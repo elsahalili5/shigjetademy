@@ -14,6 +14,7 @@ import groupRoutes from '@modules/groups/groups.routes.ts'
 import guardianRoutes from '@modules/guardians/guardians.routes.ts'
 import inboxRoutes from '@modules/inbox/inbox.routes.ts'
 import announcementRoutes from '@modules/announcements/announcements.routes.ts'
+import notificationRoutes from '@modules/notifications/notifications.routes.ts'
 import discussionRoutes from '@modules/discussions/discussions.routes.ts'
 import invitationRoutes from '@modules/invitations/invitations.routes.ts'
 import organizationInvitationRoutes from '@modules/invitations/organization-invitations.routes.ts'
@@ -73,6 +74,7 @@ app.use('/api/organizations', studentRosterRoutes)
 app.use('/api/organizations', parentNotesRoutes)
 app.use('/api/organizations', inboxRoutes)
 app.use('/api/organizations', announcementRoutes)
+app.use('/api/organizations', notificationRoutes)
 app.use('/api/organizations', discussionRoutes)
 app.use('/api/organizations', materialRoutes)
 app.use('/api/organizations', assignmentRoutes)

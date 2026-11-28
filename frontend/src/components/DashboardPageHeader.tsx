@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, type LucideIcon } from 'lucide-react'
-import { NotificationBell } from './NotificationBell'
+import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
 export interface DashboardPageHeaderBackTo {
   to: string

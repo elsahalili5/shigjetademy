@@ -389,6 +389,7 @@ model Organization {
   student_parent_notes StudentParentNote[]
   conversations        Conversation[]
   announcements        Announcement[]
+  notifications        Notification[]
   discussion_topics    DiscussionTopic[]
   discussion_replies   DiscussionReply[]
   materials            Material[]
@@ -968,6 +969,7 @@ model Membership {
   sent_messages      Message[]
   announcements      Announcement[]
   announcement_reads AnnouncementRead[]
+  notifications      Notification[]
   discussion_topics  DiscussionTopic[]
   discussion_replies DiscussionReply[]
   discussion_reads   DiscussionRead[]
@@ -1121,6 +1123,8 @@ model Announcement {
   publish_at           DateTime?
   /// Set when it is changed after it became visible
   edited_at            DateTime?
+  /// Set once the recipients were sent their notifications; null while that is still to do
+  notified_at          DateTime?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -1394,4 +1398,39 @@ model TestResult {
   @@index([organization_id])
   @@index([student_id])
   @@index([recorded_by_membership_id])
+}
+
+enum NotificationType {
+  ANNOUNCEMENT
+  ASSIGNMENT
+  ASSIGNMENT_MARKED
+  TEST
+  TEST_RESULT
+  INBOX_MESSAGE
+}
+
+/// Something that happened and a member should know about, shown in their bell. Two partial unique indexes keep it from being sent twice, and
+/// Prisma cannot express them, so they live in the migration only: UNIQUE (membership_id, type, source_id) WHERE type <> 'INBOX_MESSAGE', and
+/// UNIQUE (membership_id, source_id) WHERE type = 'INBOX_MESSAGE' AND read_at IS NULL (a new message after a read one starts a new notification).
+model Notification {
+  id              String           @id @default(uuid()) @db.Uuid
+  organization_id String           @db.Uuid
+  /// The recipient
+  membership_id   String           @db.Uuid
+  type            NotificationType
+  title           String
+  body            String
+  /// The page it opens, relative to the app
+  link            String
+  /// The announcement, assignment, test or conversation it is about
+  source_id       String           @db.Uuid
+  read_at         DateTime?
+
+  created_at DateTime @default(now())
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  membership   Membership   @relation(fields: [membership_id], references: [id], onDelete: Cascade)
+
+  @@index([membership_id, created_at(sort: Desc)])
+  @@index([created_at])
 }

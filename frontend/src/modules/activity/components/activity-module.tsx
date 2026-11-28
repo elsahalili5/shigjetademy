@@ -6,7 +6,7 @@ import { useClients } from '#/modules/organization/hooks/use-clients'
 import { useActivity } from '../hooks/use-activity'
 import { ACTIVITY_ACTION_LABELS } from '../utils/labels'
 import { ActivityRow, ActivityRowSkeleton } from './activity-row'
-import { NotificationBell } from '#/components/NotificationBell'
+import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
 const SKELETON_ROWS = 6
 

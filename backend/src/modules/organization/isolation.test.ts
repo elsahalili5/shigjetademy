@@ -35,6 +35,7 @@ type TargetIds = {
   assignmentId: string
   submissionId: string
   testId: string
+  notificationId: string
 }
 
 type ScopedEndpoint = {
@@ -253,6 +254,10 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'get', route: '/:organizationId/announcements/:announcementId' },
   { method: 'put', route: '/:organizationId/announcements/:announcementId', body: ANNOUNCEMENT },
   { method: 'post', route: '/:organizationId/announcements/:announcementId/archive' },
+  { method: 'get', route: '/:organizationId/notifications' },
+  { method: 'get', route: '/:organizationId/notifications/unread-count' },
+  { method: 'patch', route: '/:organizationId/notifications/read-all' },
+  { method: 'patch', route: '/:organizationId/notifications/:notificationId/read' },
   { method: 'get', route: '/:organizationId/discussions' },
   { method: 'get', route: '/:organizationId/discussions/unread-count' },
   { method: 'get', route: '/:organizationId/discussions/spaces' },
@@ -332,6 +337,7 @@ const toPath = ({ route, ids }: ToPathParams) =>
     .replace(':assignmentId', ids.assignmentId)
     .replace(':submissionId', ids.submissionId)
     .replace(':testId', ids.testId)
+    .replace(':notificationId', ids.notificationId)
     .replace(':date', LESSON_DATE)
     .replace(':startTime', LESSON_START)}`
 
@@ -456,8 +462,11 @@ const seedOrganization = async ({ name, slug }: SeedOrganizationParams) => {
   const test = await prisma.test.create({
     data: { organization_id: organization.id, author_membership_id: ownerMembership.id, group_id: group.id, title: `${name} unit test`, held_at: new Date('2027-11-20T09:00:00.000Z'), max_points: 20 },
   })
+  const notification = await prisma.notification.create({
+    data: { organization_id: organization.id, membership_id: ownerMembership.id, type: 'ANNOUNCEMENT', title: `${name} notice`, body: `${name} notice`, link: '/announcements', source_id: announcement.id },
+  })
   await prisma.testResult.create({ data: { organization_id: organization.id, test_id: test.id, student_id: student.id, points: 15, recorded_at: new Date('2027-11-21T09:00:00.000Z') } })
-  return { organizationId: organization.id, membershipId: adminMembership.id, locationId: location.id, roomId: room.id, departmentId: department.id, yearId: year.id, termId: term.id, holidayId: holiday.id, studentId: student.id, lecturerId: lecturer.id, courseId: course.id, groupId: group.id, substitutionId: substitution.id, enrolmentId: enrolment.id, rescheduleId: reschedule.id, invitationId: invitation.id, guardianId: guardian.id, conversationId: conversation.id, messageId: conversation.messages[0].id, announcementId: announcement.id, topicId: topic.id, replyId: reply.id, materialId: material.id, assignmentId: assignment.id, submissionId: submission.id, testId: test.id }
+  return { organizationId: organization.id, membershipId: adminMembership.id, locationId: location.id, roomId: room.id, departmentId: department.id, yearId: year.id, termId: term.id, holidayId: holiday.id, studentId: student.id, lecturerId: lecturer.id, courseId: course.id, groupId: group.id, substitutionId: substitution.id, enrolmentId: enrolment.id, rescheduleId: reschedule.id, invitationId: invitation.id, guardianId: guardian.id, conversationId: conversation.id, messageId: conversation.messages[0].id, announcementId: announcement.id, topicId: topic.id, replyId: reply.id, materialId: material.id, assignmentId: assignment.id, submissionId: submission.id, testId: test.id, notificationId: notification.id }
 }
 
 let oxford: TargetIds
@@ -521,6 +530,8 @@ const yllkaAsItsOwnerSeesIt = async () => {
     testGroups: await read('/:organizationId/tests/groups'),
     groupTests: await read(`/:organizationId/tests?group_id=${yllka.groupId}`),
     testSheet: await read('/:organizationId/tests/:testId'),
+    notifications: await read('/:organizationId/notifications'),
+    notificationUnreadCount: await read('/:organizationId/notifications/unread-count'),
   }
 }
 
@@ -554,7 +565,7 @@ describe('organization isolation', () => {
     const mixed: TargetIds = { ...yllka, organizationId: oxford.organizationId }
 
     // The guardian-only, lecturer-only and student-only routes refuse the owner outright; the next tests sweep them as a guardian, a lecturer and a student
-    for (const endpoint of SCOPED_ENDPOINTS.filter((item) => !item.route.includes('/me/children/') && !item.route.includes('/parent-notes/') && !item.route.endsWith('/submission') && /:(membership|location|room|department|year|term|holiday|student|lecturer|course|group|substitution|enrolment|reschedule|invitation|guardian|conversation|message|announcement|topic|reply|material|assignment|submission|test)Id/.test(item.route))) {
+    for (const endpoint of SCOPED_ENDPOINTS.filter((item) => !item.route.includes('/me/children/') && !item.route.includes('/parent-notes/') && !item.route.endsWith('/submission') && /:(membership|location|room|department|year|term|holiday|student|lecturer|course|group|substitution|enrolment|reschedule|invitation|guardian|conversation|message|announcement|topic|reply|material|assignment|submission|test|notification)Id/.test(item.route))) {
       const response = await send({ ...endpoint, ids: mixed, auth: oxfordOwnerAuth })
       expect(response.status, `${endpoint.method.toUpperCase()} ${endpoint.route} answered ${response.status}`).toBe(404)
     }
