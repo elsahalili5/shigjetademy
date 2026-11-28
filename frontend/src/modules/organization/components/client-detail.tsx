@@ -13,7 +13,7 @@ import { useUpdateClientStatus } from '../hooks/use-update-client-status'
 import { currencyNames, regionNames } from '../utils/format'
 import { ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 import { ClientStatusChip } from './client-status-chip'
-import { NotificationBell } from '#/components/NotificationBell'
+import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
 // A malformed id is refused with 400; to the admin it is as missing as an unknown one
 const NOT_FOUND_STATUSES = [400, 404]

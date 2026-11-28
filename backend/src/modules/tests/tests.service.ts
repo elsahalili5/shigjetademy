@@ -8,6 +8,7 @@ import { HttpError, refuseField } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
 import { activeEnrolments } from '@modules/groups/group-selects.ts'
 import { findViewerStudent, loadViewerGroups } from '@modules/groups/space-access.ts'
+import { NotificationEvents } from '@modules/notifications/notification-events.ts'
 import type { SpaceViewer } from '@modules/groups/space-access.ts'
 import type { CreateTestInput, RecordTestResultsInput, UpdateTestInput } from './tests.types.ts'
 
@@ -191,9 +192,19 @@ export const TestService = {
 
   create: async ({ organizationId, viewer, data }: ViewerScope & { data: CreateTestInput }): Promise<Test> => {
     await requireSettableGroup({ organizationId, viewer, groupId: data.group_id })
-    const test = await prisma.test.create({
-      data: { organization_id: organizationId, group_id: data.group_id, author_membership_id: viewer.membershipId, ...detailColumns(data) },
-      select: testSelect,
+    // Visible to the group's students the moment it is saved, so they are told in the same transaction
+    const test = await prisma.$transaction(async (tx) => {
+      const created = await tx.test.create({
+        data: { organization_id: organizationId, group_id: data.group_id, author_membership_id: viewer.membershipId, ...detailColumns(data) },
+        select: testSelect,
+      })
+      await NotificationEvents.testSet({
+        tx,
+        organizationId,
+        actorMembershipId: viewer.membershipId,
+        test: { id: created.id, title: created.title, groupId: created.group_id, groupName: created.group.name },
+      })
+      return created
     })
     return toTest({ test, viewer })
   },
@@ -235,14 +246,18 @@ export const TestService = {
       checkEntries({ entries: data.results, enrolledIds: new Set(enrolled.map((student) => student.id)), maxPoints })
       const cleared = data.results.filter((item) => item.points === null && !item.is_absent).map((item) => item.student_id)
       await tx.testResult.deleteMany({ where: { test_id: current.id, student_id: { in: cleared } } })
+      const saved: { id: string; studentId: string }[] = []
       for (const item of data.results.filter((result) => !cleared.includes(result.student_id))) {
         const columns = { points: item.points, is_absent: item.is_absent, feedback: item.feedback || null, recorded_at: recordedAt, recorded_by_membership_id: scope.viewer.membershipId }
-        await tx.testResult.upsert({
+        const result = await tx.testResult.upsert({
           where: { test_id_student_id: { test_id: current.id, student_id: item.student_id } },
           create: { organization_id: scope.organizationId, test_id: current.id, student_id: item.student_id, ...columns },
           update: columns,
+          select: { id: true },
         })
+        saved.push({ id: result.id, studentId: item.student_id })
       }
+      await NotificationEvents.testResultsRecorded({ tx, organizationId: scope.organizationId, actorMembershipId: scope.viewer.membershipId, testTitle: current.title, results: saved })
       return tx.test.findUniqueOrThrow({ where: { id: current.id }, select: testSelect })
     })
     return { ...toTest({ test, viewer: scope.viewer }), rows: await loadSheetRows({ organizationId: scope.organizationId, test }) }
