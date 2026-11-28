@@ -1,5 +1,5 @@
 // Official one-way notices. Who may write them and to whom is decided here, and who receives one is worked out when it is read (see announcement-audience).
-// A scheduled announcement needs no job: it is visible once its publish time has passed, which every read compares with the clock.
+// A scheduled announcement is visible once its publish time has passed, which every read compares with the clock; only its notifications wait for the sweep (see notifications).
 import type { Prisma } from '@generated/prisma/client.ts'
 import type {
   AnnouncementAudienceOptions,
@@ -14,6 +14,7 @@ import type {
 import { ANNOUNCEMENT_AUDIENCE_ROLES } from '@shigjetademy/shared/announcements'
 import { HttpError, refuseField } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
+import { NotificationEvents } from '@modules/notifications/notification-events.ts'
 import { audienceFilter, loadTaughtGroups, loadViewerProfile, countAudience } from './announcement-audience.ts'
 import type { ViewerProfile } from './announcement-audience.ts'
 import type { AnnouncementViewer, CreateAnnouncementInput, StoredAudience, UpdateAnnouncementInput } from './announcements.types.ts'
@@ -23,6 +24,8 @@ const LIST_LIMIT = 200
 
 const announcementSelect = {
   id: true,
+  organization_id: true,
+  notified_at: true,
   title: true,
   body: true,
   audience_kind: true,
@@ -271,9 +274,15 @@ export const AnnouncementService = {
     await assertCanAddress({ organizationId, viewer, audience })
     const now = new Date()
     const publishing = toPublishing({ mode: data.publish_mode, publishAt: data.publish_at, now })
-    const announcement = await prisma.announcement.create({
-      data: { organization_id: organizationId, author_membership_id: viewer.membershipId, title: data.title, body: data.body, ...audience, ...publishing },
-      select: announcementSelect,
+    const isPublishedNow = publishing.status === 'PUBLISHED'
+    // Published now notifies in the same transaction; a draft or a scheduled one notifies nobody yet
+    const announcement = await prisma.$transaction(async (tx) => {
+      const created = await tx.announcement.create({
+        data: { organization_id: organizationId, author_membership_id: viewer.membershipId, title: data.title, body: data.body, ...audience, ...publishing, notified_at: isPublishedNow ? now : null },
+        select: announcementSelect,
+      })
+      if (isPublishedNow) await NotificationEvents.announcementPublished({ tx, announcement: created })
+      return created
     })
     return toDetail({ announcement, organizationId, viewer, now, isUnread: false })
   },
@@ -296,8 +305,14 @@ export const AnnouncementService = {
       return toDetail({ announcement: updated, organizationId, viewer, now, isUnread: false })
     }
     await assertCanAddress({ organizationId, viewer, audience })
-    const publishing = data.publish_mode ? toPublishing({ mode: data.publish_mode, publishAt: data.publish_at, now }) : {}
-    const updated = await prisma.announcement.update({ where: { id: announcementId }, data: { ...content, ...publishing }, select: announcementSelect })
+    const publishing = data.publish_mode ? toPublishing({ mode: data.publish_mode, publishAt: data.publish_at, now }) : null
+    // Only the first time it goes out notifies; a notified one never does again
+    const isPublishedNow = publishing?.status === 'PUBLISHED' && !announcement.notified_at
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.announcement.update({ where: { id: announcementId }, data: { ...content, ...publishing, ...(isPublishedNow ? { notified_at: now } : {}) }, select: announcementSelect })
+      if (isPublishedNow) await NotificationEvents.announcementPublished({ tx, announcement: saved })
+      return saved
+    })
     return toDetail({ announcement: updated, organizationId, viewer, now, isUnread: false })
   },
 

@@ -4,6 +4,7 @@ import { Prisma } from '@generated/prisma/client.ts'
 import type { InboxContact, InboxConversation, InboxConversationSummary, InboxMessage, InboxUnreadCount, SendBlockedReason, StartedConversation } from '@shigjetademy/shared/inbox'
 import { HttpError } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
+import { NotificationEvents } from '@modules/notifications/notification-events.ts'
 import { canMessage } from './can-message.ts'
 import type { MessagingDirectory } from './messaging-directory.ts'
 import { loadMessagingDirectory } from './messaging-directory.ts'
@@ -121,18 +122,20 @@ const readUnreadCounts = async (membershipId: string) => {
 }
 
 type AppendMessageParams = {
+  organizationId: string
   conversationId: string
   membershipId: string
   body: string
 }
 
-/** Adds the message, moves the conversation to the top and counts everything up to it as read by its sender */
-const appendMessage = ({ conversationId, membershipId, body }: AppendMessageParams) =>
+/** Adds the message, moves the conversation to the top, counts everything up to it as read by its sender and notifies the other side, all or nothing */
+const appendMessage = ({ organizationId, conversationId, membershipId, body }: AppendMessageParams) =>
   prisma.$transaction(async (tx) => {
     const now = new Date()
     const message = await tx.message.create({ data: { conversation_id: conversationId, sender_membership_id: membershipId, body, created_at: now }, select: messageSelect })
     await tx.conversation.update({ where: { id: conversationId }, data: { last_message_at: now } })
     await tx.conversationParticipant.update({ where: { conversation_id_membership_id: { conversation_id: conversationId, membership_id: membershipId } }, data: { last_read_at: now } })
+    await NotificationEvents.inboxMessageSent({ tx, organizationId, conversationId, senderMembershipId: membershipId, body })
     return toMessageJson(message)
   })
 
@@ -215,7 +218,7 @@ export const InboxService = {
     const { other } = await findParticipation({ organizationId, membershipId, conversationId })
     const directory = await loadMessagingDirectory({ organizationId })
     assertAllowed(decide({ directory, senderId: membershipId, recipientId: other.membership.id }))
-    return appendMessage({ conversationId, membershipId, body: data.body })
+    return appendMessage({ organizationId, conversationId, membershipId, body: data.body })
   },
 
   // Creates the pair's conversation with the first message in one step; when the pair already has one, or the other side creates it at the same moment, the message goes into that one
@@ -228,26 +231,30 @@ export const InboxService = {
     const pairKey = toPairKey(membershipId, data.recipient_membership_id)
     const existing = await prisma.conversation.findUnique({ where: { organization_id_pair_key: { organization_id: organizationId, pair_key: pairKey } }, select: { id: true } })
     if (existing) {
-      return { conversation_id: existing.id, message: await appendMessage({ conversationId: existing.id, membershipId, body: data.body }) }
+      return { conversation_id: existing.id, message: await appendMessage({ organizationId, conversationId: existing.id, membershipId, body: data.body }) }
     }
     const now = new Date()
     try {
-      const conversation = await prisma.conversation.create({
-        data: {
-          organization_id: organizationId,
-          pair_key: pairKey,
-          last_message_at: now,
-          participants: { create: [{ membership_id: membershipId, last_read_at: now }, { membership_id: data.recipient_membership_id }] },
-          messages: { create: { sender_membership_id: membershipId, body: data.body, created_at: now } },
-        },
-        select: { id: true, messages: { select: messageSelect } },
+      const conversation = await prisma.$transaction(async (tx) => {
+        const created = await tx.conversation.create({
+          data: {
+            organization_id: organizationId,
+            pair_key: pairKey,
+            last_message_at: now,
+            participants: { create: [{ membership_id: membershipId, last_read_at: now }, { membership_id: data.recipient_membership_id }] },
+            messages: { create: { sender_membership_id: membershipId, body: data.body, created_at: now } },
+          },
+          select: { id: true, messages: { select: messageSelect } },
+        })
+        await NotificationEvents.inboxMessageSent({ tx, organizationId, conversationId: created.id, senderMembershipId: membershipId, body: data.body })
+        return created
       })
       return { conversation_id: conversation.id, message: toMessageJson(conversation.messages[0]) }
     } catch (error) {
       if (!isUniqueViolation(error)) throw error
       // The other side created it at the same moment
       const raced = await prisma.conversation.findUniqueOrThrow({ where: { organization_id_pair_key: { organization_id: organizationId, pair_key: pairKey } }, select: { id: true } })
-      return { conversation_id: raced.id, message: await appendMessage({ conversationId: raced.id, membershipId, body: data.body }) }
+      return { conversation_id: raced.id, message: await appendMessage({ organizationId, conversationId: raced.id, membershipId, body: data.body }) }
     }
   },
 

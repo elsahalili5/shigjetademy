@@ -15,7 +15,7 @@ type TeachingScope = OrganizationScope & {
   userId: string
 }
 
-const getToday = async ({ organizationId }: OrganizationScope) => toDate(await getOrganizationToday({ db: prisma, organizationId }))
+const getToday = async ({ db = prisma, organizationId }: OrganizationScope & { db?: Prisma.TransactionClient }) => toDate(await getOrganizationToday({ db, organizationId }))
 
 const groupSelect = { id: true, name: true, course: { select: { id: true, name: true } } } as const satisfies Prisma.GroupSelect
 
@@ -101,8 +101,13 @@ type CountAudienceParams = OrganizationScope & {
   authorMembershipId: string
 }
 
+type AudienceMembershipWhereParams = Omit<CountAudienceParams, 'announcementId'> & {
+  /** A transaction client when the caller works inside one */
+  db?: Prisma.TransactionClient
+}
+
 /** The memberships an announcement reaches (a course audience reaches nobody once its course is archived), as a filter the database counts with; only a group's or course's people are loaded, as logins */
-const audienceMembershipWhere = async ({ organizationId, audience, authorMembershipId }: Omit<CountAudienceParams, 'announcementId'>): Promise<Prisma.MembershipWhereInput> => {
+export const audienceMembershipWhere = async ({ db = prisma, organizationId, audience, authorMembershipId }: AudienceMembershipWhereParams): Promise<Prisma.MembershipWhereInput> => {
   const base: Prisma.MembershipWhereInput = { organization_id: organizationId, status: 'ACTIVE', user: { status: 'ACTIVE' }, id: { not: authorMembershipId } }
   switch (audience.audience_kind) {
     case 'SCHOOL':
@@ -111,14 +116,14 @@ const audienceMembershipWhere = async ({ organizationId, audience, authorMembers
       return { ...base, role: audience.audience_role ?? undefined }
     case 'GROUP':
     case 'COURSE': {
-      const today = await getToday({ organizationId })
+      const today = await getToday({ db, organizationId })
       const groups: Prisma.GroupWhereInput = { organization_id: organizationId, status: 'ACTIVE', ...(audience.audience_kind === 'GROUP' ? { id: audience.group_id ?? undefined } : { course_id: audience.course_id ?? undefined, course: { status: 'ACTIVE' } }) }
       const [enrolments, assignments] = await Promise.all([
-        prisma.groupEnrolment.findMany({
+        db.groupEnrolment.findMany({
           where: { ...activeEnrolments, group: groups, student: { organization_id: organizationId, status: 'ACTIVE' } },
           select: { student: { select: { user_id: true, guardians: { select: { guardian: { select: { user_id: true } } } } } } },
         }),
-        prisma.groupLecturerAssignment.findMany({
+        db.groupLecturerAssignment.findMany({
           where: { ...assignmentCoveringDay(today), group: groups, lecturer: { organization_id: organizationId, status: 'ACTIVE' } },
           select: { lecturer: { select: { user_id: true } } },
         }),

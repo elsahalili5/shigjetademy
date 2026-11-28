@@ -11,7 +11,7 @@ import { MEMBER_ROLE_NOUNS } from '../utils/labels'
 import { BreakdownList } from './breakdown-list'
 import { StatTile } from './stat-tile'
 import { WeeklyChart } from './weekly-chart'
-import { NotificationBell } from '#/components/NotificationBell'
+import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
 const SKELETON_ROWS = 3
 

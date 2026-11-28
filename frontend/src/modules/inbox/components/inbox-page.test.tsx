@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { AuthUser } from '@shigjetademy/shared/auth'
 import { editMessageSchema, sendMessageSchema, startConversationSchema } from '@shigjetademy/shared/inbox'
 import type { InboxContact, InboxConversation, InboxConversationSummary, InboxMessage } from '@shigjetademy/shared/inbox'
+import type { NotificationItem } from '@shigjetademy/shared/notifications'
 import { buildUser, DEFAULT_SETTINGS, OWNER_MEMBERSHIPS, signInAs } from '#/test/fixtures'
 import { renderRoute } from '#/test/render-route'
 import { server } from '#/test/server'
@@ -61,13 +62,13 @@ const STUDENT_MEMBERSHIPS: AuthUser['memberships'] = [
 
 const signInAsGuardian = () => signInAs(buildUser({ id: 'user-me', memberships: GUARDIAN_MEMBERSHIPS }))
 
-const ARBEN_SUMMARY = summary({ id: 'c-arben', other: ARBEN, last_message: ARBEN_MESSAGES[2], unread_count: 0, last_message_at: ARBEN_MESSAGES[2].created_at })
+const ARBEN_SUMMARY = summary({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, last_message: ARBEN_MESSAGES[2], unread_count: 0, last_message_at: ARBEN_MESSAGES[2].created_at })
 
 describe('the inbox: conversations', () => {
   it('lists conversations with the other person, their role, the last message and an unread count', async () => {
     signInAsGuardian()
     const drita = summary({
-      id: 'c-drita',
+      id: '9c1e0000-0000-4000-8000-000000000002',
       other: DRITA,
       last_message: message({ id: 'm9', body: 'Your invoice is ready', sender_membership_id: DRITA.membership_id }),
       unread_count: 2,
@@ -111,7 +112,7 @@ describe('the inbox: reading a conversation', () => {
   it('opens a conversation with its messages oldest first and clears its unread count', async () => {
     signInAsGuardian()
     serveConversations([{ ...ARBEN_SUMMARY, unread_count: 1 }])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }))
     const { user } = renderRoute('/dashboard/inbox')
 
     const conversation = await screen.findByRole('button', { name: /Arben Hoxha/ })
@@ -128,7 +129,7 @@ describe('the inbox: reading a conversation', () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
     // Opened between the member's two messages
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES, other_last_read_at: '2026-11-10T10:30:00.000Z' }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES, other_last_read_at: '2026-11-10T10:30:00.000Z' }))
     const { user } = renderRoute('/dashboard/inbox')
 
     await user.click(await screen.findByRole('button', { name: /Arben Hoxha/ }))
@@ -142,7 +143,7 @@ describe('the inbox: reading a conversation', () => {
   it('shows no Seen mark while the other person has never opened the conversation', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }))
     const { user } = renderRoute('/dashboard/inbox')
 
     await user.click(await screen.findByRole('button', { name: /Arben Hoxha/ }))
@@ -154,8 +155,8 @@ describe('the inbox: reading a conversation', () => {
   it('offers to try again when a conversation fails to load', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }))
-    server.use(http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () => HttpResponse.json({ error: 'Down' }, { status: 500 }), { once: true }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }))
+    server.use(http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () => HttpResponse.json({ error: 'Down' }, { status: 500 }), { once: true }))
     const { user } = renderRoute('/dashboard/inbox')
 
     await user.click(await screen.findByRole('button', { name: /Arben Hoxha/ }))
@@ -172,11 +173,11 @@ describe('the inbox: sending', () => {
     let threadReads = 0
     let sent: unknown
     server.use(
-      http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () => {
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () => {
         threadReads += 1
-        return HttpResponse.json({ data: thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }) })
+        return HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }) })
       }),
-      http.post('*/api/organizations/org-1/inbox/conversations/c-arben/messages', async ({ request }) => {
+      http.post('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages', async ({ request }) => {
         sent = sendMessageSchema.parse(await request.json())
         return HttpResponse.json({ data: message({ id: 'm4', body: 'Friday at four works', sender_membership_id: ME, created_at: '2026-11-10T12:00:00.000Z' }) }, { status: 201 })
       }),
@@ -200,8 +201,8 @@ describe('the inbox: sending', () => {
     serveConversations([ARBEN_SUMMARY])
     let sent: unknown
     server.use(
-      http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () => HttpResponse.json({ data: thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }) })),
-      http.post('*/api/organizations/org-1/inbox/conversations/c-arben/messages', async ({ request }) => {
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () => HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }) })),
+      http.post('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages', async ({ request }) => {
         sent = sendMessageSchema.parse(await request.json())
         return HttpResponse.json({ data: message({ id: 'm5', body: 'Line one\nLine two', sender_membership_id: ME, created_at: '2026-11-10T12:00:00.000Z' }) }, { status: 201 })
       }),
@@ -219,7 +220,7 @@ describe('the inbox: sending', () => {
   it('does not send a blank message', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }))
     const { user } = renderRoute('/dashboard/inbox')
 
     await user.click(await screen.findByRole('button', { name: /Arben Hoxha/ }))
@@ -231,8 +232,8 @@ describe('the inbox: sending', () => {
   it('shows the server’s reason and keeps the text when sending fails', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }))
-    server.use(http.post('*/api/organizations/org-1/inbox/conversations/c-arben/messages', () => HttpResponse.json({ error: 'You can’t message this person.' }, { status: 403 })))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }))
+    server.use(http.post('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages', () => HttpResponse.json({ error: 'You can’t message this person.' }, { status: 403 })))
     const { user } = renderRoute('/dashboard/inbox')
 
     await user.click(await screen.findByRole('button', { name: /Arben Hoxha/ }))
@@ -246,7 +247,7 @@ describe('the inbox: sending', () => {
   it('replaces the message box with a hint when the conversation is read-only', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES, can_send: false, send_blocked_reason: 'studentMessagingDisabled' }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES, can_send: false, send_blocked_reason: 'studentMessagingDisabled' }))
     const { user } = renderRoute('/dashboard/inbox')
 
     await user.click(await screen.findByRole('button', { name: /Arben Hoxha/ }))
@@ -282,12 +283,12 @@ describe('the inbox: new message', () => {
       http.post('*/api/organizations/org-1/inbox/conversations', async ({ request }) => {
         started = startConversationSchema.parse(await request.json())
         return HttpResponse.json(
-          { data: { conversation_id: 'c-new', message: message({ id: 'm1', body: 'Welcome to the term', sender_membership_id: ME }) } },
+          { data: { conversation_id: '9c1e0000-0000-4000-8000-000000000003', message: message({ id: 'm1', body: 'Welcome to the term', sender_membership_id: ME }) } },
           { status: 201 },
         )
       }),
-      http.get('*/api/organizations/org-1/inbox/conversations/c-new', () =>
-        HttpResponse.json({ data: thread({ id: 'c-new', other: ARBEN, messages: [message({ id: 'm1', body: 'Welcome to the term', sender_membership_id: ME })] }) }),
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000003', () =>
+        HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000003', other: ARBEN, messages: [message({ id: 'm1', body: 'Welcome to the term', sender_membership_id: ME })] }) }),
       ),
     )
     const { user } = renderRoute('/dashboard/inbox')
@@ -381,7 +382,7 @@ describe('the inbox: editing and removing own messages', () => {
   it('offers the message actions only on the member’s own messages that are not removed', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: [...ARBEN_MESSAGES, message({ id: 'm4', body: '', status: 'REMOVED', sender_membership_id: ME, created_at: '2026-11-10T12:00:00.000Z' })] }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: [...ARBEN_MESSAGES, message({ id: 'm4', body: '', status: 'REMOVED', sender_membership_id: ME, created_at: '2026-11-10T12:00:00.000Z' })] }))
     const { user, items } = await openArben()
     const [theirs, mine, , removed] = items
 
@@ -397,7 +398,7 @@ describe('the inbox: editing and removing own messages', () => {
   it('offers no message actions when the member can no longer send in the conversation', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES, can_send: false, send_blocked_reason: 'notAllowed' }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES, can_send: false, send_blocked_reason: 'notAllowed' }))
     await openArben()
 
     expect(screen.queryByRole('button', { name: 'Message actions' })).not.toBeInTheDocument()
@@ -409,11 +410,11 @@ describe('the inbox: editing and removing own messages', () => {
     let threadReads = 0
     let saved: unknown
     server.use(
-      http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () => {
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () => {
         threadReads += 1
-        return HttpResponse.json({ data: thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }) })
+        return HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }) })
       }),
-      http.put('*/api/organizations/org-1/inbox/conversations/c-arben/messages/m3', async ({ request }) => {
+      http.put('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages/m3', async ({ request }) => {
         saved = editMessageSchema.parse(await request.json())
         return HttpResponse.json({ data: { ...ARBEN_MESSAGES[2], body: 'Can we talk on Monday?', edited_at: '2026-11-10T11:30:00.000Z' } })
       }),
@@ -440,10 +441,10 @@ describe('the inbox: editing and removing own messages', () => {
   it('cancels an edit with Escape and with Cancel, sending nothing', async () => {
     signInAsGuardian()
     serveConversations([ARBEN_SUMMARY])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES }))
     let saves = 0
     server.use(
-      http.put('*/api/organizations/org-1/inbox/conversations/c-arben/messages/:messageId', () => {
+      http.put('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages/:messageId', () => {
         saves += 1
         return HttpResponse.json({}, { status: 500 })
       }),
@@ -469,10 +470,10 @@ describe('the inbox: editing and removing own messages', () => {
     serveConversations([ARBEN_SUMMARY])
     let removals = 0
     server.use(
-      http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () =>
-        HttpResponse.json({ data: thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES, other_last_read_at: '2026-11-10T11:30:00.000Z' }) }),
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () =>
+        HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES, other_last_read_at: '2026-11-10T11:30:00.000Z' }) }),
       ),
-      http.post('*/api/organizations/org-1/inbox/conversations/c-arben/messages/m3/remove', () => {
+      http.post('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages/m3/remove', () => {
         removals += 1
         return HttpResponse.json({ data: { ...ARBEN_MESSAGES[2], body: '', status: 'REMOVED' } })
       }),
@@ -500,12 +501,12 @@ describe('the inbox: editing and removing own messages', () => {
     serveConversations([ARBEN_SUMMARY])
     let threadReads = 0
     server.use(
-      http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () => {
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () => {
         threadReads += 1
         const messages = threadReads === 1 ? ARBEN_MESSAGES : [...ARBEN_MESSAGES.slice(0, 2), { ...ARBEN_MESSAGES[2], body: '', status: 'REMOVED' as const }]
-        return HttpResponse.json({ data: thread({ id: 'c-arben', other: ARBEN, messages }) })
+        return HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages }) })
       }),
-      http.put('*/api/organizations/org-1/inbox/conversations/c-arben/messages/m3', () => HttpResponse.json({ error: 'A removed message can’t be edited.' }, { status: 409 })),
+      http.put('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages/m3', () => HttpResponse.json({ error: 'A removed message can’t be edited.' }, { status: 409 })),
     )
     const { user, items } = await openArben()
     const last = items[2]
@@ -524,12 +525,12 @@ describe('the inbox: editing and removing own messages', () => {
     serveConversations([ARBEN_SUMMARY])
     let threadReads = 0
     server.use(
-      http.get('*/api/organizations/org-1/inbox/conversations/c-arben', () => {
+      http.get('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001', () => {
         threadReads += 1
         const blocked = threadReads === 1 ? {} : { can_send: false, send_blocked_reason: 'notAllowed' as const }
-        return HttpResponse.json({ data: thread({ id: 'c-arben', other: ARBEN, messages: ARBEN_MESSAGES, ...blocked }) })
+        return HttpResponse.json({ data: thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: ARBEN_MESSAGES, ...blocked }) })
       }),
-      http.post('*/api/organizations/org-1/inbox/conversations/c-arben/messages/m3/remove', () => HttpResponse.json({ error: 'You can’t message this person.' }, { status: 403 })),
+      http.post('*/api/organizations/org-1/inbox/conversations/9c1e0000-0000-4000-8000-000000000001/messages/m3/remove', () => HttpResponse.json({ error: 'You can’t message this person.' }, { status: 403 })),
     )
     const { user, items } = await openArben()
     const last = items[2]
@@ -548,12 +549,136 @@ describe('the inbox: editing and removing own messages', () => {
     const removed = message({ id: 'm9', body: '', status: 'REMOVED', created_at: '2026-11-10T12:00:00.000Z' })
     const edited = message({ id: 'm1', body: 'Alba is doing very well', edited_at: '2026-11-10T09:30:00.000Z' })
     serveConversations([{ ...ARBEN_SUMMARY, last_message: removed, last_message_at: removed.created_at }])
-    serveThread(thread({ id: 'c-arben', other: ARBEN, messages: [edited, ...ARBEN_MESSAGES.slice(1), removed] }))
+    serveThread(thread({ id: '9c1e0000-0000-4000-8000-000000000001', other: ARBEN, messages: [edited, ...ARBEN_MESSAGES.slice(1), removed] }))
     const { items } = await openArben()
 
     expect(within(screen.getByRole('button', { name: /Arben Hoxha/ })).getByText('Message removed')).toBeInTheDocument()
     expect(within(items[0]).getByText('(edited)')).toBeInTheDocument()
     expect(within(items[1]).queryByText('(edited)')).not.toBeInTheDocument()
     expect(within(items[3]).getByText('Message removed')).toBeInTheDocument()
+  })
+})
+
+const ARBEN_ID = '9c1e0000-0000-4000-8000-000000000001'
+const DRITA_ID = '9c1e0000-0000-4000-8000-000000000002'
+const STRANGER_ID = '9c1e0000-0000-4000-8000-0000000000ff'
+
+const DRITA_SUMMARY = summary({ id: DRITA_ID, other: DRITA, last_message: message({ id: 'm9', body: 'Your invoice is ready', sender_membership_id: DRITA.membership_id }), unread_count: 1 })
+
+const inboxNotification = (conversationId: string): NotificationItem => ({
+  id: `n-${conversationId}`,
+  type: 'INBOX_MESSAGE',
+  title: 'New message from Drita Berisha',
+  body: 'Your invoice is ready',
+  link: `/dashboard/inbox?conversation=${conversationId}`,
+  read_at: null,
+  created_at: new Date().toISOString(),
+})
+
+const serveNotifications = (notifications: NotificationItem[]) =>
+  server.use(
+    http.get('*/api/organizations/org-1/notifications', () => HttpResponse.json({ data: notifications })),
+    http.get('*/api/organizations/org-1/notifications/unread-count', () => HttpResponse.json({ data: { count: notifications.length } })),
+    http.patch('*/api/organizations/org-1/notifications/:notificationId/read', ({ params }) =>
+      HttpResponse.json({ data: { ...notifications.find((item) => item.id === params.notificationId), read_at: new Date().toISOString() } }),
+    ),
+  )
+
+/** Every conversation the page asks the server for, so a test can tell whether an id was opened (opening marks it read) */
+const recordThreadRequests = () => {
+  const requested: string[] = []
+  server.use(
+    http.get('*/api/organizations/org-1/inbox/conversations/:conversationId', ({ params }) => {
+      requested.push(String(params.conversationId))
+      return HttpResponse.json({ error: 'Not found' }, { status: 404 })
+    }),
+  )
+  return requested
+}
+
+const serveTwoConversations = () => {
+  signInAsGuardian()
+  serveConversations([DRITA_SUMMARY, ARBEN_SUMMARY])
+  serveThread(thread({ id: ARBEN_ID, other: ARBEN, messages: ARBEN_MESSAGES }))
+  serveThread(thread({ id: DRITA_ID, other: DRITA, messages: [message({ id: 'm9', body: 'Your invoice is ready', sender_membership_id: DRITA.membership_id })] }))
+}
+
+describe('the inbox: a conversation in the address', () => {
+  it('opens the conversation named in the address', async () => {
+    serveTwoConversations()
+    renderRoute(`/dashboard/inbox?conversation=${ARBEN_ID}`)
+
+    const messages = await screen.findByRole('list', { name: 'Messages with Arben Hoxha' })
+    expect(within(messages).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: /Arben Hoxha/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('opens nothing without a conversation in the address', async () => {
+    serveTwoConversations()
+    renderRoute('/dashboard/inbox')
+
+    expect(await screen.findByRole('button', { name: /Arben Hoxha/ })).not.toHaveAttribute('aria-current')
+    expect(screen.queryByRole('list', { name: /^Messages with/ })).not.toBeInTheDocument()
+  })
+
+  it('puts a conversation picked from the list in the address', async () => {
+    serveTwoConversations()
+    const { router, user } = renderRoute('/dashboard/inbox')
+
+    await user.click(await screen.findByRole('button', { name: /Drita Berisha/ }))
+
+    expect(await screen.findByRole('list', { name: 'Messages with Drita Berisha' })).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({ conversation: DRITA_ID })
+  })
+
+  it('opens the conversation of an inbox notification clicked in the bell', async () => {
+    serveTwoConversations()
+    serveNotifications([inboxNotification(DRITA_ID)])
+    const { user } = renderRoute('/dashboard/overview')
+    server.use(http.get('*/api/organizations/org-1/overview', () => HttpResponse.json({ data: { counts: { members: 1, admins: 0, pending_invitations: 0 }, pending_invitations: [], activity: [], members_by_role: { OWNER: 0, ADMIN: 0, LECTURER: 0, STUDENT: 0, GUARDIAN: 1 }, members_per_week: [] } })))
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }))
+    await user.click(await screen.findByRole('link', { name: /New message from Drita Berisha/ }))
+
+    expect(await screen.findByRole('list', { name: 'Messages with Drita Berisha' })).toBeInTheDocument()
+  })
+
+  it('switches to the notification’s conversation while another one is open', async () => {
+    serveTwoConversations()
+    serveNotifications([inboxNotification(DRITA_ID)])
+    const { user } = renderRoute(`/dashboard/inbox?conversation=${ARBEN_ID}`)
+    expect(await screen.findByRole('list', { name: 'Messages with Arben Hoxha' })).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }))
+    await user.click(await screen.findByRole('link', { name: /New message from Drita Berisha/ }))
+
+    expect(await screen.findByRole('list', { name: 'Messages with Drita Berisha' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Messages with Arben Hoxha' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['unknown', STRANGER_ID],
+    ['malformed', 'not-an-id'],
+  ])('opens nothing and reads nothing for a %s conversation id', async (_kind, id) => {
+    serveTwoConversations()
+    const requested = recordThreadRequests()
+    renderRoute(`/dashboard/inbox?conversation=${id}`)
+
+    expect(await screen.findByRole('button', { name: /Arben Hoxha/ })).not.toHaveAttribute('aria-current')
+    expect(screen.getByText('Pick a conversation')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(requested).toEqual([])
+  })
+
+  it('keeps the inbox working when the server refuses a conversation the list names', async () => {
+    signInAsGuardian()
+    serveConversations([ARBEN_SUMMARY])
+    server.use(http.get(`*/api/organizations/org-1/inbox/conversations/${ARBEN_ID}`, () => HttpResponse.json({ error: 'Forbidden' }, { status: 403 })))
+    renderRoute(`/dashboard/inbox?conversation=${ARBEN_ID}`)
+
+    expect(await screen.findByText('We couldn’t load the conversation.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Arben Hoxha/ })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /^Messages with/ })).not.toBeInTheDocument()
   })
 })

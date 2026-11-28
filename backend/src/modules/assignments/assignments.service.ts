@@ -9,6 +9,7 @@ import { prisma } from '@lib/prisma.ts'
 import type { StoredUpload } from '@lib/private-files.ts'
 import { activeEnrolments } from '@modules/groups/group-selects.ts'
 import { findViewerStudent, loadViewerGroups } from '@modules/groups/space-access.ts'
+import { NotificationEvents } from '@modules/notifications/notification-events.ts'
 import type { SpaceViewer } from '@modules/groups/space-access.ts'
 import { assignmentFiles } from './assignment-files.ts'
 import type { CreateAssignmentInput, HandInInput, MarkHandInInput, UpdateAssignmentInput } from './assignments.types.ts'
@@ -268,9 +269,19 @@ export const AssignmentService = {
 
   create: async ({ organizationId, viewer, data, file }: ViewerScope & { data: CreateAssignmentInput; file: StoredUpload | null }): Promise<Assignment> => {
     await requireSettableGroup({ organizationId, viewer, groupId: data.group_id })
-    const assignment = await prisma.assignment.create({
-      data: { organization_id: organizationId, group_id: data.group_id, author_membership_id: viewer.membershipId, ...detailColumns(data), ...fileColumns(file) },
-      select: assignmentSelect,
+    // Visible to the group's students the moment it is saved, so they are told in the same transaction
+    const assignment = await prisma.$transaction(async (tx) => {
+      const created = await tx.assignment.create({
+        data: { organization_id: organizationId, group_id: data.group_id, author_membership_id: viewer.membershipId, ...detailColumns(data), ...fileColumns(file) },
+        select: assignmentSelect,
+      })
+      await NotificationEvents.assignmentSet({
+        tx,
+        organizationId,
+        actorMembershipId: viewer.membershipId,
+        assignment: { id: created.id, title: created.title, groupId: created.group_id, groupName: created.group.name },
+      })
+      return created
     })
     return toAssignment({ assignment, viewer })
   },
@@ -363,10 +374,20 @@ export const AssignmentService = {
     const current = await prisma.assignmentSubmission.findFirst({ where: { id: submissionId, assignment_id: assignment.id, organization_id: scope.organizationId }, select: { id: true } })
     if (!current) throw new HttpError(404, 'Hand-in not found')
     checkPoints({ points: data.points, maxPoints: assignment.max_points })
-    const handIn = await prisma.assignmentSubmission.update({
-      where: { id: current.id },
-      data: { points: data.points, feedback: data.feedback || null, marked_at: new Date(), marked_by_membership_id: scope.viewer.membershipId },
-      select: { ...handInSelect, student: { select: handInStudentSelect } },
+    const handIn = await prisma.$transaction(async (tx) => {
+      const marked = await tx.assignmentSubmission.update({
+        where: { id: current.id },
+        data: { points: data.points, feedback: data.feedback || null, marked_at: new Date(), marked_by_membership_id: scope.viewer.membershipId },
+        select: { ...handInSelect, student: { select: handInStudentSelect } },
+      })
+      await NotificationEvents.assignmentMarked({
+        tx,
+        organizationId: scope.organizationId,
+        actorMembershipId: scope.viewer.membershipId,
+        handIn: { id: marked.id, studentId: marked.student.id },
+        assignmentTitle: assignment.title,
+      })
+      return marked
     })
     return toGroupHandIn({ student: handIn.student, handIn, dueAt: assignment.due_at })
   },
