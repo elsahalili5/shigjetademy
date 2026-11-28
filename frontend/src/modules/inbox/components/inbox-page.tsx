@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { MessageSquare } from 'lucide-react'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { TableAddButton } from '#/components/TableToolbar'
@@ -10,12 +10,16 @@ import { NewMessageDialog } from './new-message-dialog'
 interface InboxPageProps {
   organizationId: string
   organizationName: string
+  /** The conversation in the address; ignored unless it is one of the member's */
+  conversationId: string | undefined
+  onSelect: (conversationId: string) => void
 }
 
 /** Private messages: the member's conversations on the left, the open one on the right (below it on narrow screens) */
-export function InboxPage({ organizationId, organizationName }: InboxPageProps) {
+export function InboxPage({ organizationId, organizationName, conversationId, onSelect }: InboxPageProps) {
   const conversations = useInboxConversations(organizationId)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Only an id from the member's own list opens, so the page never asks for one it was not given
+  const selectedId = conversations.data?.find((conversation) => conversation.id === conversationId)?.id ?? null
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   return (
@@ -26,13 +30,13 @@ export function InboxPage({ organizationId, organizationName }: InboxPageProps) 
       </div>
       <div className="grid flex-1 grid-cols-[minmax(260px,360px)_minmax(0,1fr)] items-stretch px-[clamp(20px,3.4vw,44px)] pb-10 max-[1000px]:grid-cols-1">
         <section className="min-h-[320px] overflow-hidden rounded-l-card border border-rule max-[1000px]:rounded-card" aria-label="Your conversations">
-          <ConversationList status={conversations.status} conversations={conversations.data} selectedId={selectedId} onSelect={setSelectedId} onRetry={() => void conversations.refetch()} />
+          <ConversationList status={conversations.status} conversations={conversations.data} selectedId={selectedId} onSelect={onSelect} onRetry={() => void conversations.refetch()} />
         </section>
         <section className="flex min-h-[420px] min-w-0 flex-col rounded-r-card border border-l-0 border-rule max-[1000px]:mt-4 max-[1000px]:rounded-card max-[1000px]:border-l" aria-label="Conversation">
           {selectedId ? <ConversationThread key={selectedId} organizationId={organizationId} conversationId={selectedId} /> : <NoConversationSelected />}
         </section>
       </div>
-      <NewMessageDialog dialogRef={dialogRef} organizationId={organizationId} onStarted={setSelectedId} />
+      <NewMessageDialog dialogRef={dialogRef} organizationId={organizationId} onStarted={onSelect} />
     </div>
   )
 }

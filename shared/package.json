@@ -32,7 +32,8 @@
     "./materials": "./src/materials.ts",
     "./assignments": "./src/assignments.ts",
     "./grades": "./src/grades.ts",
-    "./tests": "./src/tests.ts"
+    "./tests": "./src/tests.ts",
+    "./notifications": "./src/notifications.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
