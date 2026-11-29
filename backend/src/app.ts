@@ -26,6 +26,7 @@ import locationRoutes from '@modules/location/location.routes.ts'
 import myChildrenRoutes from '@modules/my-children/my-children.routes.ts'
 import organizationRoutes from '@modules/organization/organization.routes.ts'
 import organizationSettingsRoutes from '@modules/organization-settings/organization-settings.routes.ts'
+import platformNotificationRoutes from '@modules/notifications/platform-notifications.routes.ts'
 import platformSettingsRoutes from '@modules/platform-settings/platform-settings.routes.ts'
 import roomRoutes from '@modules/rooms/room.routes.ts'
 import scheduleRoutes from '@modules/schedule/schedule.routes.ts'
@@ -53,6 +54,7 @@ app.use('/api/activity', activityRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/invitations', invitationRoutes)
 app.use('/api/organizations', organizationRoutes)
+app.use('/api/platform/notifications', platformNotificationRoutes)
 app.use('/api/platform', platformSettingsRoutes)
 app.use('/api/organizations', locationRoutes)
 app.use('/api/organizations', roomRoutes)
