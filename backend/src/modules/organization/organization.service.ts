@@ -5,6 +5,7 @@ import { HttpError } from '@lib/httpError.ts'
 import { DAY_MS } from '@lib/constants.ts'
 import { ActivityService } from '@modules/activity/activity.service.ts'
 import { PlatformSettingsService } from '@modules/platform-settings/platform-settings.service.ts'
+import { PlatformNotificationEvents } from '@modules/notifications/platform-notification-events.ts'
 import type { CreateOrganizationInput, UpdateMemberInput, UpdateOrganizationProfileInput, UpdateOrganizationStatusInput } from './organization.types.ts'
 
 // The form sends readable labels; the database stores enum values
@@ -130,17 +131,21 @@ export const OrganizationService = {
   // The trial length is a snapshot of the platform's current default: later changes to that default never touch an existing organization.
   createOrganization: async ({ userId, data }: CreateOrganizationParams) => {
     const { default_trial_days } = await PlatformSettingsService.getSettings()
-    return prisma.organization.create({
-      data: {
-        name: data.name,
-        type: ORGANIZATION_TYPE_VALUES[data.type],
-        country: data.country,
-        currency: data.currency,
-        size: data.size ?? null,
-        trial_ends_at: default_trial_days > 0 ? new Date(Date.now() + default_trial_days * DAY_MS) : null,
-        memberships: { create: { user_id: userId, role: 'OWNER' } },
-      },
-      select: { id: true, name: true, type: true, country: true, currency: true, status: true, created_at: true },
+    return prisma.$transaction(async (tx) => {
+      const organization = await tx.organization.create({
+        data: {
+          name: data.name,
+          type: ORGANIZATION_TYPE_VALUES[data.type],
+          country: data.country,
+          currency: data.currency,
+          size: data.size ?? null,
+          trial_ends_at: default_trial_days > 0 ? new Date(Date.now() + default_trial_days * DAY_MS) : null,
+          memberships: { create: { user_id: userId, role: 'OWNER' } },
+        },
+        select: { id: true, name: true, type: true, country: true, currency: true, status: true, created_at: true },
+      })
+      await PlatformNotificationEvents.organizationRegistered({ tx, actorUserId: userId, organization })
+      return organization
     })
   },
 
@@ -258,7 +263,9 @@ export const OrganizationService = {
         data: { status: data.status },
       })
       if (count > 0) {
-        await tx.activityLog.create({ data: { actor_id: actorId, action: STATUS_ACTIVITY[data.status], organization_id: organizationId } })
+        const log = await tx.activityLog.create({ data: { actor_id: actorId, action: STATUS_ACTIVITY[data.status], organization_id: organizationId }, select: { id: true } })
+        const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { id: true, name: true } })
+        await PlatformNotificationEvents.organizationStatusChanged({ tx, actorUserId: actorId, organization, status: data.status, changeId: log.id })
         return { id: organizationId, status: data.status }
       }
 
