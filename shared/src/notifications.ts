@@ -1,6 +1,11 @@
-// Notifications: what happened that a member should know about, shown in their bell. The endpoints that list them and the bell share these shapes.
+// Notifications: what happened that someone should know about, shown in their bell. A school member gets the school ones, a platform admin the platform ones.
+// The endpoints that list them and the bells share these shapes.
 
-export type NotificationType = 'ANNOUNCEMENT' | 'ASSIGNMENT' | 'ASSIGNMENT_MARKED' | 'TEST' | 'TEST_RESULT' | 'INBOX_MESSAGE'
+export type SchoolNotificationType = 'ANNOUNCEMENT' | 'ASSIGNMENT' | 'ASSIGNMENT_MARKED' | 'TEST' | 'TEST_RESULT' | 'INBOX_MESSAGE'
+
+export type PlatformNotificationType = 'ORGANIZATION_REGISTERED' | 'ORGANIZATION_STATUS_CHANGED' | 'ORGANIZATION_TRIAL_ENDING'
+
+export type NotificationType = SchoolNotificationType | PlatformNotificationType
 
 export type NotificationItem = {
   id: string

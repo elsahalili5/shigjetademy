@@ -53,3 +53,6 @@ export const getAnnouncementLink = () => ANNOUNCEMENTS_PAGE
 
 /** Every role has the same inbox page; the search opens the conversation */
 export const getInboxLink = (conversationId: string) => `${INBOX_PAGE}?conversation=${conversationId}`
+
+/** The platform admin's page for one client organization */
+export const getClientLink = (organizationId: string) => `/dashboard/clients/${organizationId}`

@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { OrganizationOverview } from '@shigjetademy/shared/organization'
 import type { NotificationItem } from '@shigjetademy/shared/notifications'
-import { buildUser, OWNER_MEMBERSHIPS, PLATFORM_ADMIN_ROLES, signInAs } from '#/test/fixtures'
+import { buildUser, OWNER_MEMBERSHIPS, signInAs } from '#/test/fixtures'
 import { renderRoute } from '#/test/render-route'
 import { server } from '#/test/server'
 import { NOTIFICATION_POLL_INTERVAL_MS } from '../utils/query-keys'
@@ -97,14 +97,6 @@ describe('NotificationBell', () => {
 
     const bell = await screen.findByRole('button', { name: 'Notifications, 120 unread' })
     expect(bell).toHaveTextContent('99+')
-  })
-
-  it('asks for nothing and stays closed-off for a user with no organization', async () => {
-    signInAs(buildUser({ memberships: [], user_roles: PLATFORM_ADMIN_ROLES }))
-    server.use(http.get('*/api/organizations', () => HttpResponse.json({ data: [] })), http.get('*/api/activity', () => HttpResponse.json({ data: [] })))
-    renderRoute('/dashboard/activity')
-
-    expect(await findBell()).toHaveAccessibleName('Notifications')
   })
 
   it('opens a list with unread notifications set apart from read ones', async () => {
