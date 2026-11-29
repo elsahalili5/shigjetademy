@@ -140,9 +140,10 @@ describe('notifyDueAnnouncements', () => {
 })
 
 describe('notificationJobs', () => {
-  it('runs the cleanup nightly at 03:00 and the sweep every minute, both on start', () => {
+  it('runs the cleanup and the trial notices nightly at 03:00 and the sweep every minute, all on start', () => {
     expect(notificationJobs.map(({ name, schedule }) => ({ name, schedule }))).toEqual([
       { name: 'cleanupOldNotifications', schedule: { kind: 'daily', hour: 3, minute: 0, runOnStart: true } },
+      { name: 'notifyTrialEnding', schedule: { kind: 'daily', hour: 3, minute: 0, runOnStart: true } },
       { name: 'notifyDueAnnouncements', schedule: { kind: 'every', intervalMs: 60_000, runOnStart: true } },
     ])
   })

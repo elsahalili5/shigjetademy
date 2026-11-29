@@ -290,6 +290,7 @@ model User {
   student_records      Student[]
   lecturer_records     Lecturer[]
   guardian_records     Guardian[]
+  notifications        Notification[]
 }
 
 /// Platform-wide roles (PLATFORM_ADMIN); organization roles live on Membership
@@ -1407,30 +1408,40 @@ enum NotificationType {
   TEST
   TEST_RESULT
   INBOX_MESSAGE
+  ORGANIZATION_REGISTERED
+  ORGANIZATION_STATUS_CHANGED
+  ORGANIZATION_TRIAL_ENDING
 }
 
-/// Something that happened and a member should know about, shown in their bell. Two partial unique indexes keep it from being sent twice, and
-/// Prisma cannot express them, so they live in the migration only: UNIQUE (membership_id, type, source_id) WHERE type <> 'INBOX_MESSAGE', and
-/// UNIQUE (membership_id, source_id) WHERE type = 'INBOX_MESSAGE' AND read_at IS NULL (a new message after a read one starts a new notification).
+/// Something that happened and someone should know about, shown in their bell. A school notification belongs to a membership (and its organization);
+/// a platform notification belongs to a platform admin user. Prisma cannot express the following, so they live in the migration only:
+/// CHECK: exactly one scope (membership_id and organization_id set with user_id null, or user_id set with both null), and the ORGANIZATION_* types only on platform rows;
+/// UNIQUE (membership_id, type, source_id) WHERE type <> 'INBOX_MESSAGE'; UNIQUE (membership_id, source_id) WHERE type = 'INBOX_MESSAGE' AND read_at IS NULL
+/// (a new message after a read one starts a new notification); UNIQUE (user_id, type, source_id) WHERE user_id IS NOT NULL.
 model Notification {
   id              String           @id @default(uuid()) @db.Uuid
-  organization_id String           @db.Uuid
-  /// The recipient
-  membership_id   String           @db.Uuid
+  /// School notifications only
+  organization_id String?          @db.Uuid
+  /// The recipient of a school notification
+  membership_id   String?          @db.Uuid
+  /// The recipient of a platform notification
+  user_id         String?          @db.Uuid
   type            NotificationType
   title           String
   body            String
   /// The page it opens, relative to the app
   link            String
-  /// The announcement, assignment, test or conversation it is about
+  /// The announcement, assignment, test, conversation or organization it is about
   source_id       String           @db.Uuid
   read_at         DateTime?
 
   created_at DateTime @default(now())
 
-  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  membership   Membership   @relation(fields: [membership_id], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  membership   Membership?   @relation(fields: [membership_id], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([membership_id, created_at(sort: Desc)])
+  @@index([user_id, created_at(sort: Desc)])
   @@index([created_at])
 }

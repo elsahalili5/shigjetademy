@@ -8,9 +8,12 @@ const noUnreadDiscussions = http.get('*/api/organizations/*/discussions/unread-c
 // The bell in every page header polls the member's notifications; a test that cares about them serves its own
 const noNotifications = http.get('*/api/organizations/*/notifications', () => HttpResponse.json({ data: [] }))
 const noUnreadNotifications = http.get('*/api/organizations/*/notifications/unread-count', () => HttpResponse.json({ data: { count: 0 } }))
+// A platform admin's bell polls the platform notifications; a test that cares about them serves its own
+const noPlatformNotifications = http.get('*/api/platform/notifications', () => HttpResponse.json({ data: [] }))
+const noUnreadPlatformNotifications = http.get('*/api/platform/notifications/unread-count', () => HttpResponse.json({ data: { count: 0 } }))
 
 // The students list loads its group filter's options; a test that filters by group serves its own
 const noStudentGroups = http.get('*/api/organizations/*/students/groups', () => HttpResponse.json({ data: [] }))
 
 // Each test adds the handlers it needs with server.use()
-export const server = setupServer(noUnreadMessages, noUnreadAnnouncements, noUnreadDiscussions, noNotifications, noUnreadNotifications, noStudentGroups)
+export const server = setupServer(noUnreadMessages, noUnreadAnnouncements, noUnreadDiscussions, noNotifications, noUnreadNotifications, noPlatformNotifications, noUnreadPlatformNotifications, noStudentGroups)

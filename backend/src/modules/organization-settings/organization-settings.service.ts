@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt'
 import type { Prisma } from '@generated/prisma/client.ts'
 import { prisma } from '@lib/prisma.ts'
 import { HttpError } from '@lib/httpError.ts'
+import { PlatformNotificationEvents } from '@modules/notifications/platform-notification-events.ts'
 import { PERMISSIONS } from '@shigjetademy/shared/auth'
 import { resolveOrganizationSettings } from '@shigjetademy/shared/organization-settings'
 import type { DeactivateOrganizationInput, ReactivateOrganizationInput, TransferOwnershipInput, UpdateOrganizationSettingsInput } from './organization-settings.types.ts'
@@ -122,7 +123,8 @@ export const OrganizationSettingsService = {
       if (count === 0) {
         throw new HttpError(409, 'Only an active organization can be deactivated')
       }
-      await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_DEACTIVATED_BY_OWNER', organization_id: organizationId } })
+      const log = await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_DEACTIVATED_BY_OWNER', organization_id: organizationId }, select: { id: true } })
+      await PlatformNotificationEvents.organizationStatusChanged({ tx, actorUserId: actorId, organization: { id: organizationId, name: organization.name }, status: 'DEACTIVATED', changeId: log.id })
     })
   },
 
@@ -134,7 +136,9 @@ export const OrganizationSettingsService = {
       if (count === 0) {
         throw new HttpError(409, 'This organization isn’t deactivated')
       }
-      await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_REACTIVATED_BY_OWNER', organization_id: organizationId } })
+      const log = await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_REACTIVATED_BY_OWNER', organization_id: organizationId }, select: { id: true } })
+      const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { id: true, name: true } })
+      await PlatformNotificationEvents.organizationStatusChanged({ tx, actorUserId: actorId, organization, status: 'ACTIVE', changeId: log.id })
     })
   },
 }

@@ -6,6 +6,7 @@ import { audienceMembershipWhere } from '@modules/announcements/announcement-aud
 import type { StoredAudience } from '@modules/announcements/announcements.types.ts'
 import { activeEnrolments } from '@modules/groups/group-selects.ts'
 import { getNotifiedLecturerIds } from './utils/get-notified-lecturer-ids.ts'
+import { ROLES } from '@lib/roles.ts'
 
 export type Recipient = {
   membershipId: string
@@ -115,4 +116,19 @@ export const findConversationRecipients = async ({ db, organizationId, conversat
     select: { id: true, role: true },
   })
   return memberships.map((membership) => ({ membershipId: membership.id, role: membership.role }))
+}
+
+type FindPlatformAdminRecipientsParams = {
+  db: Prisma.TransactionClient
+  /** The user who caused the event; never notified. Left out for events no one caused, like a trial ending. */
+  actorUserId?: string
+}
+
+/** Every active platform admin; never the actor */
+export const findPlatformAdminRecipients = async ({ db, actorUserId }: FindPlatformAdminRecipientsParams): Promise<string[]> => {
+  const users = await db.user.findMany({
+    where: { status: 'ACTIVE', user_roles: { some: { role: { name: ROLES.PLATFORM_ADMIN } } }, ...(actorUserId ? { id: { not: actorUserId } } : {}) },
+    select: { id: true },
+  })
+  return users.map((user) => user.id)
 }

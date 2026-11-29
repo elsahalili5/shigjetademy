@@ -83,7 +83,7 @@ const edit = async ({ key, id, audience, overrides }: { key: MemberKey; id: stri
   return response.body.data as AnnouncementDetail
 }
 
-const keyOfMembership = (membershipId: string) => MEMBER_KEYS.find((key) => membershipIds[key] === membershipId)
+const keyOfMembership = (membershipId: string | null) => MEMBER_KEYS.find((key) => membershipIds[key] === membershipId)
 
 /** Who holds a notification of the announcement, from the database (one row per person is asserted separately) */
 const notifiedKeys = async (announcementId: string) => {
