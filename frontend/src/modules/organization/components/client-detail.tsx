@@ -27,14 +27,18 @@ export function ClientDetail({ organizationId }: ClientDetailProps) {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <div className="px-[clamp(20px,3.4vw,44px)] pt-5">
-        <Link to="/dashboard/$module" params={{ module: 'clients' }} className="inline-flex items-center gap-1.5 text-[0.95rem] font-semibold text-ink-2 no-underline hover:text-ink">
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-          All clients
-        </Link>
-      </div>
       <ClientDetailBody query={client} />
     </div>
+  )
+}
+
+/** The way back to the client list, shown under the title */
+function BackToClientsLink() {
+  return (
+    <Link to="/dashboard/$module" params={{ module: 'clients' }} className="button button--ghost min-h-11 px-4 text-base print:hidden">
+      <ArrowLeft size={17} strokeWidth={2.2} aria-hidden="true" />
+      All clients
+    </Link>
   )
 }
 
@@ -59,6 +63,7 @@ function ClientDetailBody({ query }: ClientDetailBodyProps) {
             Try again
           </button>
         )}
+        <BackToClientsLink />
       </div>
     )
   }
@@ -90,9 +95,12 @@ function ClientProfile({ client }: ClientProfileProps) {
             </div>
           </div>
           <div className="flex items-center gap-3 self-center">
-            <StatusControl client={client} />
             <NotificationBell />
           </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <BackToClientsLink />
+          <StatusControl client={client} />
         </div>
       </header>
 
@@ -198,7 +206,7 @@ function StatusControl({ client }: StatusControlProps) {
 
   if (client.status === 'SUSPENDED') {
     return (
-      <div className="grid justify-items-end gap-2">
+      <div className="grid gap-2">
         <button type="button" className="button button--primary min-h-11 px-4 text-base" onClick={handleReactivate} disabled={updateStatus.isPending}>
           {updateStatus.isPending ? 'Reactivating…' : 'Reactivate'}
         </button>

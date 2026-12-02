@@ -97,6 +97,7 @@ describe('GET /me/children/:studentId', () => {
           academic_year: '2026–27',
           academic_term: 'Autumn term',
           location: 'Room 101',
+          lecturer: 'Arben Hoxha',
           schedule: [{ weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' }],
         },
       ],
@@ -120,16 +121,16 @@ describe('GET /me/children/:studentId', () => {
     expect(response.body.data).toMatchObject({ student: { id: besaId }, groups: [], rescheduled_lessons: [], attendance: [], summary: { rate: null } })
   })
 
-  it('returns only whitelisted fields: no notes, student number, lecturer, reason, invitations or user ids', async () => {
+  it('returns only whitelisted fields: no notes, student number, lecturer contact details, reason, invitations or user ids', async () => {
     const { data } = (await readChild('drita@family.test', artaId)).body
 
     expect(Object.keys(data).sort()).toEqual(['attendance', 'groups', 'rescheduled_lessons', 'student', 'summary'])
     expect(Object.keys(data.student).sort()).toEqual(['first_name', 'id', 'last_name'])
-    expect(Object.keys(data.groups[0]).sort()).toEqual(['academic_term', 'academic_year', 'course', 'id', 'location', 'name', 'schedule'])
+    expect(Object.keys(data.groups[0]).sort()).toEqual(['academic_term', 'academic_year', 'course', 'id', 'lecturer', 'location', 'name', 'schedule'])
     expect(Object.keys(data.attendance[0]).sort()).toEqual(['date', 'group', 'start_time', 'status'])
     expect(Object.keys(data.rescheduled_lessons[0]).sort()).toEqual(['group', 'id', 'new_date', 'new_end_time', 'new_start_time', 'original_date', 'original_start_time'])
     const text = JSON.stringify(data)
-    for (const secret of ['Private staff note', 'STU-0001', 'Staff-only', 'Hoxha', 'user_id', 'notes', 'student_number', 'invitation']) {
+    for (const secret of ['Private staff note', 'STU-0001', 'Staff-only', 'user_id', 'notes', 'student_number', 'invitation']) {
       expect(text, secret).not.toContain(secret)
     }
   })

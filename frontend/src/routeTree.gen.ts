@@ -51,10 +51,12 @@ import { Route as DashboardOrganizationSettingsRouteImport } from './routes/dash
 import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
 import { Route as DashboardPerformanceRouteImport } from './routes/dashboard/performance'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard/profile'
+import { Route as DashboardProgressRouteImport } from './routes/dashboard/progress'
 import { Route as DashboardScheduleRouteImport } from './routes/dashboard/schedule'
 import { Route as DashboardStudentNotesRouteImport } from './routes/dashboard/student-notes'
 import { Route as DashboardStudentsRouteImport } from './routes/dashboard/students'
 import { Route as DashboardTestsRouteImport } from './routes/dashboard/tests'
+import { Route as DashboardTimetableRouteImport } from './routes/dashboard/timetable'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as OrganizationsNewRouteImport } from './routes/organizations/new'
 import { Route as appPlatformIndexRouteImport } from './routes/(app)/platform/index'
@@ -280,6 +282,11 @@ const DashboardProfileRoute = DashboardProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardProgressRoute = DashboardProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardScheduleRoute = DashboardScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
@@ -298,6 +305,11 @@ const DashboardStudentsRoute = DashboardStudentsRouteImport.update({
 const DashboardTestsRoute = DashboardTestsRouteImport.update({
   id: '/tests',
   path: '/tests',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardTimetableRoute = DashboardTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -413,10 +425,12 @@ export interface FileRoutesByFullPath {
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/progress': typeof DashboardProgressRoute
   '/dashboard/schedule': typeof DashboardScheduleRoute
   '/dashboard/student-notes': typeof DashboardStudentNotesRoute
   '/dashboard/students': typeof DashboardStudentsRoute
   '/dashboard/tests': typeof DashboardTestsRoute
+  '/dashboard/timetable': typeof DashboardTimetableRoute
   '/invite/$token': typeof InviteTokenRoute
   '/organizations/new': typeof OrganizationsNewRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -471,10 +485,12 @@ export interface FileRoutesByTo {
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/progress': typeof DashboardProgressRoute
   '/dashboard/schedule': typeof DashboardScheduleRoute
   '/dashboard/student-notes': typeof DashboardStudentNotesRoute
   '/dashboard/students': typeof DashboardStudentsRoute
   '/dashboard/tests': typeof DashboardTestsRoute
+  '/dashboard/timetable': typeof DashboardTimetableRoute
   '/invite/$token': typeof InviteTokenRoute
   '/organizations/new': typeof OrganizationsNewRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -533,10 +549,12 @@ export interface FileRoutesById {
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/progress': typeof DashboardProgressRoute
   '/dashboard/schedule': typeof DashboardScheduleRoute
   '/dashboard/student-notes': typeof DashboardStudentNotesRoute
   '/dashboard/students': typeof DashboardStudentsRoute
   '/dashboard/tests': typeof DashboardTestsRoute
+  '/dashboard/timetable': typeof DashboardTimetableRoute
   '/invite/$token': typeof InviteTokenRoute
   '/organizations/new': typeof OrganizationsNewRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -594,10 +612,12 @@ export interface FileRouteTypes {
     | '/dashboard/overview'
     | '/dashboard/performance'
     | '/dashboard/profile'
+    | '/dashboard/progress'
     | '/dashboard/schedule'
     | '/dashboard/student-notes'
     | '/dashboard/students'
     | '/dashboard/tests'
+    | '/dashboard/timetable'
     | '/invite/$token'
     | '/organizations/new'
     | '/dashboard/'
@@ -652,10 +672,12 @@ export interface FileRouteTypes {
     | '/dashboard/overview'
     | '/dashboard/performance'
     | '/dashboard/profile'
+    | '/dashboard/progress'
     | '/dashboard/schedule'
     | '/dashboard/student-notes'
     | '/dashboard/students'
     | '/dashboard/tests'
+    | '/dashboard/timetable'
     | '/invite/$token'
     | '/organizations/new'
     | '/dashboard'
@@ -713,10 +735,12 @@ export interface FileRouteTypes {
     | '/dashboard/overview'
     | '/dashboard/performance'
     | '/dashboard/profile'
+    | '/dashboard/progress'
     | '/dashboard/schedule'
     | '/dashboard/student-notes'
     | '/dashboard/students'
     | '/dashboard/tests'
+    | '/dashboard/timetable'
     | '/invite/$token'
     | '/organizations/new'
     | '/dashboard/'
@@ -1039,6 +1063,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProfileRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/progress': {
+      id: '/dashboard/progress'
+      path: '/progress'
+      fullPath: '/dashboard/progress'
+      preLoaderRoute: typeof DashboardProgressRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/schedule': {
       id: '/dashboard/schedule'
       path: '/schedule'
@@ -1065,6 +1096,13 @@ declare module '@tanstack/react-router' {
       path: '/tests'
       fullPath: '/dashboard/tests'
       preLoaderRoute: typeof DashboardTestsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/timetable': {
+      id: '/dashboard/timetable'
+      path: '/timetable'
+      fullPath: '/dashboard/timetable'
+      preLoaderRoute: typeof DashboardTimetableRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/invite/$token': {
@@ -1232,10 +1270,12 @@ interface DashboardRouteRouteChildren {
   DashboardOverviewRoute: typeof DashboardOverviewRoute
   DashboardPerformanceRoute: typeof DashboardPerformanceRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
+  DashboardProgressRoute: typeof DashboardProgressRoute
   DashboardScheduleRoute: typeof DashboardScheduleRoute
   DashboardStudentNotesRoute: typeof DashboardStudentNotesRoute
   DashboardStudentsRoute: typeof DashboardStudentsRoute
   DashboardTestsRoute: typeof DashboardTestsRoute
+  DashboardTimetableRoute: typeof DashboardTimetableRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardAssignmentsAssignmentIdRoute: typeof DashboardAssignmentsAssignmentIdRoute
   DashboardClientsOrganizationIdRoute: typeof DashboardClientsOrganizationIdRoute
@@ -1275,10 +1315,12 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardOverviewRoute: DashboardOverviewRoute,
   DashboardPerformanceRoute: DashboardPerformanceRoute,
   DashboardProfileRoute: DashboardProfileRoute,
+  DashboardProgressRoute: DashboardProgressRoute,
   DashboardScheduleRoute: DashboardScheduleRoute,
   DashboardStudentNotesRoute: DashboardStudentNotesRoute,
   DashboardStudentsRoute: DashboardStudentsRoute,
   DashboardTestsRoute: DashboardTestsRoute,
+  DashboardTimetableRoute: DashboardTimetableRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardAssignmentsAssignmentIdRoute: DashboardAssignmentsAssignmentIdRoute,
   DashboardClientsOrganizationIdRoute: DashboardClientsOrganizationIdRoute,

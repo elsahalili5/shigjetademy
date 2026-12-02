@@ -17,7 +17,7 @@ export function FocusPage() {
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader icon={Timer} title="Focus" subtitle="Set a goal, start the timer and work on one thing until it rings." />
-      <div className="grid max-w-[1120px] items-start gap-5 px-[clamp(20px,3.4vw,44px)] pb-10 min-[1080px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10 min-[1080px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <FocusTimerCard
           status={status}
           minutes={focus.session.minutes}
@@ -28,9 +28,12 @@ export function FocusPage() {
           onPause={focus.pause}
           onReset={focus.reset}
         />
-        <div className="grid gap-5">
-          <FocusGoalCard goals={focus.session.goals} onAdd={focus.addGoal} onToggle={focus.toggleGoal} onRemove={focus.removeGoal} />
-          <FocusTipsCard />
+        {/* Wide: the column is exactly as tall as the timer, the goals scroll inside it and the tips keep their place */}
+        <div className="relative min-[1080px]:min-h-[34rem]">
+          <div className="grid gap-5 min-[1080px]:absolute min-[1080px]:inset-0 min-[1080px]:grid-rows-[minmax(0,1fr)_auto]">
+            <FocusGoalCard goals={focus.session.goals} onAdd={focus.addGoal} onToggle={focus.toggleGoal} onRemove={focus.removeGoal} />
+            <FocusTipsCard />
+          </div>
         </div>
       </div>
     </div>

@@ -150,23 +150,13 @@ describe('owner Overview', () => {
     expect(rows[1]).not.toHaveTextContent('at Oxford Academy')
   })
 
-  it('ticks off inviting an admin once there is one, and links the rest to their modules', async () => {
+  it('has no getting-started checklist', async () => {
     signInAsOwnerWithOverview(BUSY_OVERVIEW)
     renderRoute('/dashboard/overview')
 
-    const checklist = await screen.findByRole('region', { name: 'Getting started' })
-    expect(await within(checklist).findByRole('link', { name: /Invite your first admin, done/ })).toHaveAttribute('href', '/dashboard/members')
-    expect(within(checklist).getByRole('link', { name: /Add students, to do/ })).toHaveAttribute('href', '/dashboard/students')
-    expect(within(checklist).getByRole('link', { name: /Plan the timetable, to do/ })).toHaveAttribute('href', '/dashboard/schedule')
-    expect(within(checklist).getByRole('link', { name: /Set up payments, to do/ })).toHaveAttribute('href', '/dashboard/payments')
-  })
-
-  it('leaves inviting an admin to do while the organization has none', async () => {
-    signInAsOwnerWithOverview(EMPTY_OVERVIEW)
-    renderRoute('/dashboard/overview')
-
-    const checklist = await screen.findByRole('region', { name: 'Getting started' })
-    expect(await within(checklist).findByRole('link', { name: /Invite your first admin, to do/ })).toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Recent activity' })
+    expect(screen.queryByRole('region', { name: 'Getting started' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Invite your first admin')).not.toBeInTheDocument()
   })
 
   it('offers to try again when the overview fails to load', async () => {
