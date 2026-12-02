@@ -17,5 +17,5 @@ function DashboardMyChildrenPage() {
   // Switching to an organization where they aren't a guardian, here or in another tab, sends them to its home
   if (!membership || !isOrganizationGuardian(membership)) return <Navigate to="/dashboard" />
   const { organization } = membership
-  return <MyChildrenPage organizationId={organization.id} organizationName={organization.name} />
+  return <MyChildrenPage organizationId={organization.id} organizationName={organization.name} weekStart={organization.week_start} timeZone={organization.time_zone} />
 }

@@ -7,6 +7,7 @@ import type { Prisma } from '@generated/prisma/client.ts'
 import { toDate } from '@lib/calendar-day.ts'
 import { getOrganizationToday } from '@lib/current-period.ts'
 import { prisma } from '@lib/prisma.ts'
+import type { AuthRequest } from '@lib/types.ts'
 import { activeEnrolments, assignmentCoveringDay } from './group-selects.ts'
 
 type OrganizationScope = {
@@ -18,7 +19,21 @@ export type SpaceViewer = {
   membershipId: string
   userId: string
   role: MemberRole
+  /** The student record a STUDENT viewer reads as, when it isn't the one linked to their login: a guardian reading a linked child, who may have no login of their own */
+  studentId?: string
 }
+
+/** The caller's seat in the organization of the path; a guardian on a child route reads as that child, a student */
+export const findSpaceViewer = (req: AuthRequest): SpaceViewer | null => {
+  const membership = req.user?.memberships.find((item) => item.organization.id === req.params.organizationId)
+  if (!req.user || !membership) return null
+  if (req.childStudentId) return { membershipId: membership.id, userId: req.user.id, role: 'STUDENT', studentId: req.childStudentId }
+  return { membershipId: membership.id, userId: req.user.id, role: membership.role }
+}
+
+/** Which student record a STUDENT viewer is: the child a guardian reads as, else the one linked to their login */
+const viewerStudentWhere = ({ organizationId, viewer }: { organizationId: string; viewer: SpaceViewer }) =>
+  viewer.studentId ? { organization_id: organizationId, status: 'ACTIVE' as const, id: viewer.studentId } : { organization_id: organizationId, status: 'ACTIVE' as const, user_id: viewer.userId }
 
 /** The columns a row stored in a space selects to name its space and tell whether it is archived */
 export const spaceSelect = {
@@ -69,7 +84,7 @@ const loadMemberGroups = async ({ organizationId, viewer }: LoadViewerSpacesPara
   switch (viewer.role) {
     case 'STUDENT':
       return prisma.group.findMany({
-        where: { organization_id: organizationId, enrolments: { some: { ...activeEnrolments, student: { organization_id: organizationId, status: 'ACTIVE', user_id: viewer.userId } } } },
+        where: { organization_id: organizationId, enrolments: { some: { ...activeEnrolments, student: viewerStudentWhere({ organizationId, viewer }) } } },
         select: memberGroupSelect,
       })
     case 'LECTURER': {
@@ -134,7 +149,7 @@ export const loadViewerGroups = async (params: LoadViewerSpacesParams): Promise<
 
 /** The viewer's active student record in the organization, or null for a login without one */
 export const findViewerStudent = ({ organizationId, viewer }: LoadViewerSpacesParams) =>
-  prisma.student.findFirst({ where: { organization_id: organizationId, user_id: viewer.userId, status: 'ACTIVE' }, select: { id: true } })
+  prisma.student.findFirst({ where: viewerStudentWhere({ organizationId, viewer }), select: { id: true } })
 
 type SpaceKey = Pick<Space, 'kind' | 'id'>
 

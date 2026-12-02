@@ -6,6 +6,7 @@ import { todayDay } from './calendar-day.ts'
 import type { CurrentPeriod } from './academic-periods.ts'
 import type { GroupScheduleEntry, RescheduledLesson } from './groups.ts'
 import { optionalText } from './organization.ts'
+import type { StudentAttendanceEntry, StudentAttendanceSummary } from './student-roster.ts'
 
 export const STUDENT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const
 
@@ -102,7 +103,7 @@ export type StudentPage = {
   counts: Record<StudentStatus, number>
 }
 
-/** A group as one of its students reads it: no lecturer history, staff notes or other students */
+/** A group as one of its students reads it: the lecturer teaching today, but no lecturer history, staff notes or other students */
 export type MySchoolGroup = {
   id: string
   name: string
@@ -111,6 +112,8 @@ export type MySchoolGroup = {
   /** The group runs for this term, or the whole school year when null */
   academic_term: string | null
   location: string | null
+  /** The lecturer teaching the group today, a substitute if one covers it; null when none is assigned */
+  lecturer: string | null
   /** In the organization's week */
   schedule: GroupScheduleEntry[]
 }
@@ -127,4 +130,10 @@ export type MySchool = {
   groups: MySchoolGroup[]
   /** Lessons of those groups moved to today or later, by the day and time they moved to */
   rescheduled_lessons: RescheduledLesson[]
+}
+
+/** A student's own attendance across every group they were ever in, newest first, with the share of marked sessions they attended */
+export type MyAttendance = {
+  attendance: StudentAttendanceEntry[]
+  summary: StudentAttendanceSummary
 }

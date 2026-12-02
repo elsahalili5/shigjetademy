@@ -3,12 +3,16 @@
 import type { Prisma } from '@generated/prisma/client.ts'
 import type { WeekStart } from '@shigjetademy/shared/organization-settings'
 import type { MySchoolGroup } from '@shigjetademy/shared/students'
+import { toDay } from '@lib/calendar-day.ts'
 import { prisma } from '@lib/prisma.ts'
 import { activeEnrolments } from '@modules/groups/group-selects.ts'
 import { meetingsSelect, toScheduleJson } from '@modules/groups/group-schedule.ts'
+import { getEffectiveTeacher } from '@modules/schedule/effective-teacher.ts'
 import { byNewSlot, rescheduledLessonSelect, toRescheduledLesson, upcomingReschedules } from '@modules/groups/rescheduled-lessons.ts'
 
-// What a student reads of a group: no lecturer history, staff notes or other students
+const lecturerSelect = { id: true, first_name: true, last_name: true } as const
+
+// What a student reads of a group: the lecturer teaching today, but no lecturer history, staff notes or other students
 const schoolGroupSelect = {
   id: true,
   name: true,
@@ -17,6 +21,8 @@ const schoolGroupSelect = {
   academic_term: { select: { name: true } },
   room: { select: { name: true } },
   meetings: meetingsSelect,
+  lecturer_assignments: { select: { start_date: true, end_date: true, lecturer: { select: lecturerSelect } } },
+  substitutions: { select: { start_date: true, end_date: true, cancelled_at: true, lecturer: { select: lecturerSelect } } },
 } as const satisfies Prisma.GroupSelect
 
 type GetStudentGroupsParams = {
@@ -40,17 +46,19 @@ export const getStudentGroups = async ({ organizationId, studentId, today, weekS
     prisma.lessonReschedule.findMany({ where: { ...upcomingReschedules(today), group: where }, orderBy: byNewSlot, select: rescheduledLessonSelect }),
   ])
   return {
-    groups: groups.map(
-      (group): MySchoolGroup => ({
+    groups: groups.map((group): MySchoolGroup => {
+      const teacher = getEffectiveTeacher({ assignments: group.lecturer_assignments, substitutions: group.substitutions, today: toDay(today) })
+      return {
         id: group.id,
         name: group.name,
         course: group.course.name,
         academic_year: group.academic_year.name,
         academic_term: group.academic_term?.name ?? null,
         location: group.room?.name ?? null,
+        lecturer: teacher ? `${teacher.first_name} ${teacher.last_name}` : null,
         schedule: toScheduleJson({ meetings: group.meetings, weekStart }),
-      }),
-    ),
+      }
+    }),
     rescheduled_lessons: reschedules.map(toRescheduledLesson),
   }
 }

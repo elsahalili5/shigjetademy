@@ -4,7 +4,7 @@ import { HttpError, sendError } from '@lib/httpError.ts'
 import type { FieldErrors } from '@lib/httpError.ts'
 import { sendStoredFile, toStoredUpload } from '@lib/private-files.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
-import type { SpaceViewer } from '@modules/groups/space-access.ts'
+import { findSpaceViewer } from '@modules/groups/space-access.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { assignmentFiles, runAssignmentUpload } from './assignment-files.ts'
 import { createAssignmentSchema, handInSchema, updateAssignmentSchema } from './assignments.schema.ts'
@@ -37,13 +37,6 @@ const parseFields = <TSchema extends z.ZodType>({ schema, body }: ParseFieldsPar
   throw new HttpError(400, 'Validation failed', { fieldErrors })
 }
 
-/** The caller's seat in the organization of the path; the route already checked they may use assignments there */
-const findViewer = (req: AuthRequest): SpaceViewer | null => {
-  const membership = req.user?.memberships.find((item) => item.organization.id === req.params.organizationId)
-  if (!req.user || !membership) return null
-  return { membershipId: membership.id, userId: req.user.id, role: membership.role }
-}
-
 type SaveUpload<TResult> = (file: ReturnType<typeof toStoredUpload> | null) => Promise<TResult>
 
 /** Reads the multipart form, then saves it; a refused save takes its stored file away again */
@@ -61,7 +54,7 @@ const withUpload = async <TResult>({ req, res, save }: { req: AuthRequest; res: 
 export const AssignmentController = {
   listGroups: async (req: OrganizationRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const groups = await AssignmentService.listGroups({ organizationId: req.params.organizationId, viewer })
       return res.status(200).json({ data: groups })
@@ -72,7 +65,7 @@ export const AssignmentController = {
 
   list: async (req: ListRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const assignments = await AssignmentService.list({ organizationId: req.params.organizationId, viewer, groupId: req.query.group_id })
       return res.status(200).json({ data: assignments })
@@ -83,7 +76,7 @@ export const AssignmentController = {
 
   create: async (req: OrganizationRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       // Students hand in instead, so their form is refused before anything is written to disk
       AssignmentService.requireSetter(viewer)
@@ -100,7 +93,7 @@ export const AssignmentController = {
 
   update: async (req: AssignmentRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       AssignmentService.requireSetter(viewer)
       const assignment = await withUpload({ req, res, save: (file) => AssignmentService.update({ ...req.params, viewer, data: parseFields({ schema: updateAssignmentSchema, body: req.body }), file }) })
@@ -112,7 +105,7 @@ export const AssignmentController = {
 
   remove: async (req: AssignmentRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const removed = await AssignmentService.remove({ ...req.params, viewer })
       return res.status(200).json({ data: removed })
@@ -123,7 +116,7 @@ export const AssignmentController = {
 
   getDetail: async (req: AssignmentRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const assignment = await AssignmentService.getDetail({ ...req.params, viewer })
       return res.status(200).json({ data: assignment })
@@ -134,7 +127,7 @@ export const AssignmentController = {
 
   downloadHandIn: async (req: SubmissionRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const file = await AssignmentService.getHandInFile({ ...req.params, viewer })
       return sendStoredFile({ res, file, fallback: 'Failed to download the file' })
@@ -145,7 +138,7 @@ export const AssignmentController = {
 
   mark: async (req: MarkRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const row = await AssignmentService.mark({ ...req.params, viewer, data: req.body })
       return res.status(200).json({ data: row })
@@ -156,7 +149,7 @@ export const AssignmentController = {
 
   listMine: async (req: OrganizationRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const assignments = await AssignmentService.listMine({ organizationId: req.params.organizationId, viewer })
       return res.status(200).json({ data: assignments })
@@ -167,7 +160,7 @@ export const AssignmentController = {
 
   handIn: async (req: AssignmentRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       // Lecturers and staff set instead, so their form is refused before anything is written to disk
       AssignmentService.requireStudent(viewer)
@@ -180,7 +173,7 @@ export const AssignmentController = {
 
   download: async (req: AssignmentRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const file = await AssignmentService.getFile({ ...req.params, viewer })
       return sendStoredFile({ res, file, fallback: 'Failed to download the file' })

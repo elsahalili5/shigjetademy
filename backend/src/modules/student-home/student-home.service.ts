@@ -1,9 +1,10 @@
 import { todayIn } from '@shigjetademy/shared/calendar-day'
 import { resolveOrganizationSettings } from '@shigjetademy/shared/organization-settings'
-import type { MySchool } from '@shigjetademy/shared/students'
+import type { MyAttendance, MySchool } from '@shigjetademy/shared/students'
 import { toDate } from '@lib/calendar-day.ts'
 import { periodSelect, toPeriodJson } from '@lib/current-period.ts'
 import { prisma } from '@lib/prisma.ts'
+import { getStudentAttendance } from '@modules/student-roster/student-attendance.ts'
 import { getStudentGroups } from './student-groups.ts'
 
 type GetMySchoolParams = {
@@ -37,5 +38,13 @@ export const StudentHomeService = {
       groups,
       rescheduled_lessons,
     }
+  },
+
+  /** The signed-in student's own marks in every group they were ever in, ended enrolments included; nothing when no record is linked to their login */
+  getMyAttendance: async ({ organizationId, userId }: GetMySchoolParams): Promise<MyAttendance> => {
+    const student = await prisma.student.findFirst({ where: { organization_id: organizationId, user_id: userId }, select: { id: true } })
+    if (!student) return { attendance: [], summary: { present: 0, tardy: 0, absent: 0, rate: null } }
+    const groups = await prisma.group.findMany({ where: { organization_id: organizationId, enrolments: { some: { student_id: student.id } } }, select: { id: true } })
+    return getStudentAttendance({ studentId: student.id, groupIds: groups.map((group) => group.id) })
   },
 }

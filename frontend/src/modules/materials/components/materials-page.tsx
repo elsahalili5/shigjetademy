@@ -21,14 +21,22 @@ interface MaterialsPageProps {
 
 /** Files, links and notes shared with the member's groups and courses, one group or course at a time */
 export function MaterialsPage({ organizationId, organizationName }: MaterialsPageProps) {
-  const spaces = useMaterialSpaces(organizationId)
-
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader icon={BookOpen} title="Learning materials" subtitle={`${organizationName} · files, links and notes for your groups and courses`} />
-      <MaterialsBody organizationId={organizationId} status={spaces.status} spaces={spaces.data} onRetry={() => void spaces.refetch()} />
+      <MaterialsBrowser organizationId={organizationId} />
     </div>
   )
+}
+
+interface MaterialsBrowserProps {
+  organizationId: string
+}
+
+/** The space picker and the chosen space's materials, without the page's header, so a guardian can read a child's materials under their own */
+export function MaterialsBrowser({ organizationId }: MaterialsBrowserProps) {
+  const spaces = useMaterialSpaces(organizationId)
+  return <MaterialsBody organizationId={organizationId} status={spaces.status} spaces={spaces.data} onRetry={() => void spaces.refetch()} />
 }
 
 interface MaterialsBodyProps {

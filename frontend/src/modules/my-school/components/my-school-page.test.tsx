@@ -27,6 +27,7 @@ const GROUP_A: MySchoolGroup = {
   academic_year: '2026–27',
   academic_term: 'Autumn term',
   location: 'Main campus',
+  lecturer: null,
   schedule: [
     { weekday: 'MONDAY', start_time: '17:00', end_time: '18:30' },
     { weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' },
@@ -67,13 +68,13 @@ describe('My school', () => {
     expect(within(welcome).getByText('Oxford Academy · Student')).toBeInTheDocument()
   })
 
-  it('shows a student My school, Learning materials, Assignments, Tests, Grades and Focus in the sidebar', async () => {
+  it('shows a student My school, Timetable, Learning materials, Assignments, Tests, Grades and Focus in the sidebar', async () => {
     signInAs(STUDENT)
     serveMySchool()
     renderRoute('/dashboard/my-school')
 
     const modules = await screen.findByRole('navigation', { name: 'Modules' })
-    expect(within(modules).getAllByRole('link').map((link) => link.textContent)).toEqual(['My school', 'Learning materials', 'Assignments', 'Tests', 'Grades', 'Focus'])
+    expect(within(modules).getAllByRole('link').map((link) => link.textContent)).toEqual(['My school', 'Timetable', 'Learning materials', 'Assignments', 'Tests', 'Grades', 'My progress', 'Focus'])
   })
 
   it('says when no record is linked yet, or no term is running', async () => {
