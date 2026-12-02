@@ -18,7 +18,7 @@ const BESA: MyChild = { id: 'student-2', first_name: 'Besa', last_name: 'Gashi' 
 
 const DETAIL: MyChildDetail = {
   student: ARTA,
-  groups: [{ id: 'group-a', name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Room 101', schedule: [{ weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' }] }],
+  groups: [{ id: 'group-a', name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Room 101', lecturer: 'Arben Hoxha', schedule: [{ weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' }] }],
   rescheduled_lessons: [
     { id: 'move-1', group: { id: 'group-a', name: 'Group A', course: 'Mathematics' }, original_date: '2026-11-04', original_start_time: '17:00', new_date: '2026-11-06', new_start_time: '16:00', new_end_time: '17:30' },
   ],
@@ -62,6 +62,7 @@ type ServeParams = {
 const serve = ({ detail = DETAIL, children = [ARTA, BESA], notes = [], grades = [] }: ServeParams = {}) =>
   server.use(
     http.get(`*/api/organizations/org-1/me/children/${ARTA.id}/notes`, () => HttpResponse.json({ data: notes })),
+    http.get(`*/api/organizations/org-1/me/children/${ARTA.id}/assignments`, () => HttpResponse.json({ data: [] })),
     http.get(`*/api/organizations/org-1/me/children/${ARTA.id}/grades`, () => HttpResponse.json({ data: grades })),
     http.get('*/api/organizations/org-1/me/children', () => HttpResponse.json({ data: children })),
     http.get(`*/api/organizations/org-1/me/children/${ARTA.id}`, () => HttpResponse.json({ data: detail })),
@@ -188,7 +189,7 @@ describe('MyChildPage', () => {
   it('shows the child’s marks and test results with feedback and average in each group', async () => {
     signInAs(buildUser({ memberships: GUARDIAN_MEMBERSHIPS }))
     serve({ grades: GRADES })
-    renderRoute(PATH)
+    renderRoute(`${PATH}?tab=progress`)
 
     const grades = within(await screen.findByRole('region', { name: 'Grades' }))
     const groupA = within(await grades.findByRole('region', { name: 'Group A · Mathematics' }))
@@ -201,10 +202,21 @@ describe('MyChildPage', () => {
     expect(within(items[3]).getByText('Absent')).toBeInTheDocument()
   })
 
+  it('shows the child’s overall average and their marks over time above the groups', async () => {
+    signInAs(buildUser({ memberships: GUARDIAN_MEMBERSHIPS }))
+    serve({ grades: GRADES })
+    renderRoute(`${PATH}?tab=progress`)
+
+    const grades = within(await screen.findByRole('region', { name: 'Grades' }))
+    expect(await grades.findByText('Overall average')).toBeInTheDocument()
+    expect(grades.getByText('45 of 60 points across one group')).toBeInTheDocument()
+    expect(grades.getByRole('figure', { name: 'Marks over the term' })).toBeInTheDocument()
+  })
+
   it('says when the child has no grades yet', async () => {
     signInAs(buildUser({ memberships: GUARDIAN_MEMBERSHIPS }))
     serve()
-    renderRoute(PATH)
+    renderRoute(`${PATH}?tab=progress`)
 
     expect(await screen.findByText('No grades yet')).toBeInTheDocument()
   })

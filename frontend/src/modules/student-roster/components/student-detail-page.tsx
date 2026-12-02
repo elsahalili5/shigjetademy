@@ -70,11 +70,13 @@ export function StudentDetailPage({ organizationId, studentId, viewer, renderExt
 interface StudentDetailViewProps<TDetail extends StudentRosterDetail> {
   detail: UseQueryResult<TDetail>
   viewer: StudentDetailViewer
+  /** Shown between the header and the sections, like a guardian's child switcher and tabs */
+  belowHeader?: ReactNode
   renderExtraSections?: (detail: TDetail) => ReactNode
 }
 
 /** The student detail layout over any viewer's answer: header, groups, the viewer's own sections, then attendance */
-export function StudentDetailView<TDetail extends StudentRosterDetail>({ detail, viewer, renderExtraSections }: StudentDetailViewProps<TDetail>) {
+export function StudentDetailView<TDetail extends StudentRosterDetail>({ detail, viewer, belowHeader, renderExtraSections }: StudentDetailViewProps<TDetail>) {
   const copy = STUDENT_DETAIL_COPY[viewer]
   const isNotFound = isApiError(detail.error) && NOT_FOUND_STATUSES.includes(detail.error.response?.status ?? 0)
 
@@ -82,6 +84,7 @@ export function StudentDetailView<TDetail extends StudentRosterDetail>({ detail,
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader icon={UserRound} title={detail.data ? getStudentName(detail.data.student) : 'Student'} subtitle={copy.subtitle} backTo={copy.backTo} />
       <div className="grid max-w-[880px] min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
+        {belowHeader}
         <StudentDetailContent detail={detail} isNotFound={isNotFound} copy={copy} renderExtraSections={renderExtraSections} />
       </div>
     </div>
@@ -140,7 +143,8 @@ interface AttendanceSummaryProps {
   summary: StudentAttendanceSummary
 }
 
-function AttendanceSummary({ summary }: AttendanceSummaryProps) {
+/** The attendance rate as a bar with the counts under it, for any viewer */
+export function AttendanceSummary({ summary }: AttendanceSummaryProps) {
   if (summary.rate === null) {
     return <p className="px-5 py-4 text-ink-2">No attendance recorded yet.</p>
   }

@@ -49,27 +49,27 @@ export function ActivityModule() {
             <NotificationBell />
           </div>
         </div>
-
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <FilterSelect label="Filter by client" value={organizationId} onChange={setOrganizationId}>
-            <option value="">All clients</option>
-            {(clients.data ?? []).map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.name}
-              </option>
-            ))}
-          </FilterSelect>
-
-          <FilterSelect label="Filter by action" value={action} onChange={handleActionChange}>
-            <option value="">All actions</option>
-            {Object.entries(ACTIVITY_ACTION_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </FilterSelect>
-        </div>
       </header>
+
+      <div className="flex flex-wrap items-center gap-3 px-[clamp(20px,3.4vw,44px)] pb-5">
+        <FilterSelect label="Filter by client" value={organizationId} onChange={setOrganizationId}>
+          <option value="">All clients</option>
+          {(clients.data ?? []).map((client) => (
+            <option key={client.id} value={client.id}>
+              {client.name}
+            </option>
+          ))}
+        </FilterSelect>
+
+        <FilterSelect label="Filter by action" value={action} onChange={handleActionChange}>
+          <option value="">All actions</option>
+          {Object.entries(ACTIVITY_ACTION_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </FilterSelect>
+      </div>
 
       <div className="px-[clamp(20px,3.4vw,44px)] pb-8">
         <ActivityList

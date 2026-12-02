@@ -14,22 +14,25 @@ type UploadParams = {
 
 type ListParams = MaterialSpaceInput & {
   organizationId: string
+  /** A guardian reading as their linked child */
+  studentId?: string | null
 }
 
 type MaterialParams = {
   organizationId: string
   materialId: string
+  studentId?: string | null
 }
 
 type UpdateParams = UpdateMaterialInput & MaterialParams
 
-const materialsPath = (organizationId: string) => `/organizations/${organizationId}/materials`
+const materialsPath = (organizationId: string, studentId?: string | null) => (studentId ? `/organizations/${organizationId}/me/children/${studentId}/materials` : `/organizations/${organizationId}/materials`)
 
-const materialPath = ({ organizationId, materialId }: MaterialParams) => `${materialsPath(organizationId)}/${materialId}`
+const materialPath = ({ organizationId, materialId, studentId }: MaterialParams) => `${materialsPath(organizationId, studentId)}/${materialId}`
 
 export const materialsApi = {
-  listSpaces: (organizationId: string) => apiClient.get<MaterialSpace[]>(`${materialsPath(organizationId)}/spaces`),
-  list: ({ organizationId, ...space }: ListParams) => apiClient.get<Material[]>(materialsPath(organizationId), { params: space }),
+  listSpaces: ({ organizationId, studentId }: { organizationId: string; studentId: string | null }) => apiClient.get<MaterialSpace[]>(`${materialsPath(organizationId, studentId)}/spaces`),
+  list: ({ organizationId, studentId, ...space }: ListParams) => apiClient.get<Material[]>(materialsPath(organizationId, studentId), { params: space }),
   create: ({ organizationId, ...input }: CreateParams) => apiClient.post<Material, CreateMaterialInput>(materialsPath(organizationId), input),
   upload: ({ organizationId, fields, file }: UploadParams) => uploadForm<Material>({ url: `${materialsPath(organizationId)}/files`, fields, file }),
   download: (params: MaterialParams) => downloadFile(`${materialPath(params)}/download`),

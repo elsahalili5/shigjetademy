@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
-import { Award, BookOpen, ChevronDown, ClipboardCheck, FileQuestion, GraduationCap, List, LogOut, Menu, MessageSquareText, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, School, TrendingUp, Users, UsersRound, X } from 'lucide-react'
+import { Award, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, FileQuestion, GraduationCap, List, LogOut, Menu, MessageSquareText, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, School, TrendingUp, Users, UsersRound, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { hasOrganizationPermission } from '@shigjetademy/shared/auth'
 import type { Permission } from '@shigjetademy/shared/auth'
@@ -345,7 +345,7 @@ function SidebarNavigation({ membership, isAdmin }: SidebarNavigationProps) {
   return <ModuleNavigation isAdmin={isAdmin} hiddenSlugs={getHiddenModuleSlugs(membership)} />
 }
 
-/** Students have My school, Learning materials, Assignments, Tests, Grades, Focus and Communication; their profile is at the bottom of the sidebar like everyone's */
+/** Students have My school, Timetable, Learning materials, Assignments, Tests, Grades, My progress, Focus and Communication; their profile is at the bottom of the sidebar like everyone's */
 function StudentNavigation() {
   const sidebar = useSidebarRail()
   return (
@@ -356,12 +356,18 @@ function StudentNavigation() {
       <Link to="/dashboard/my-school" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My school' : undefined}>
         <SidebarLinkContent icon={School} label="My school" />
       </Link>
+      <Link to="/dashboard/timetable" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Timetable' : undefined}>
+        <SidebarLinkContent icon={CalendarDays} label="Timetable" />
+      </Link>
       <Link to="/dashboard/materials" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Learning materials' : undefined}>
         <SidebarLinkContent icon={BookOpen} label="Learning materials" />
       </Link>
       <AssignmentsLink />
       <TestsLink />
       <GradesLink />
+      <Link to="/dashboard/progress" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My progress' : undefined}>
+        <SidebarLinkContent icon={TrendingUp} label="My progress" />
+      </Link>
       <FocusNavLink className={SIDEBAR_LINK_CLASS} />
       <CommunicationNavGroup linkClassName={SIDEBAR_LINK_CLASS} />
     </>

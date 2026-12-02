@@ -1,15 +1,29 @@
 import { useEffect, useState } from "react";
-import { LogIn, Menu, X } from "lucide-react";
+import { ChevronDown, CircleHelp, FileText, Lock, LogIn, Menu, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
 ;
 
+const RESOURCE_GROUPS = [
+  { links: [{ href: "/resources", label: "FAQ", hint: "Answers before you get started", icon: CircleHelp }] },
+  {
+    links: [
+      { href: "/security", label: "Security", hint: "How your data is protected", icon: ShieldCheck },
+      { href: "/privacy", label: "Privacy Policy", hint: "What we collect and why", icon: Lock },
+      { href: "/terms", label: "Terms of Service", hint: "The rules for using Shigjetademy", icon: FileText },
+    ],
+  },
+];
+
 const LINKS = [
   { href: "/platform", label: "Platform" },
   { href: "/solutions", label: "Solutions" },
-  { href: "/resources", label: "Resources" },
+  { href: "/resources", label: "Resources", groups: RESOURCE_GROUPS },
   { href: "/contact", label: "Contact" },
 ];
+
+const navLinkClass =
+  "relative px-1.5 py-2.5 text-[1.099rem] font-semibold text-on-navy/78 no-underline transition-colors duration-200 after:absolute after:right-1.5 after:bottom-0.5 after:left-1.5 after:h-0.5 after:scale-x-0 after:rounded-xs after:bg-kraft after:transition-transform after:duration-[260ms] after:ease-out after:content-[''] hover:text-white hover:after:scale-x-50 aria-[current=page]:text-white aria-[current=page]:after:scale-x-100 group-data-solid/nav:text-ink-2 group-data-solid/nav:hover:text-ink group-data-solid/nav:aria-[current=page]:text-ink";
 
 /* Tabs: haze blocks over the panel's corners, with concave curves (the ::before/::after notches)
    where they meet the navy. Once the bar is solid they dissolve into it. */
@@ -69,16 +83,51 @@ export function Nav() {
 
         {/* Links: white on the navy, the current page underlined in kraft */}
         <nav className="flex h-(--nav-h) items-center gap-[clamp(8px,2vw,28px)] max-[1000px]:hidden" aria-label="Main">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              to={l.href}
-              activeOptions={{ exact: true }}
-              className="relative px-1.5 py-2.5 text-[1.099rem] font-semibold text-on-navy/78 no-underline transition-colors duration-200 after:absolute after:right-1.5 after:bottom-0.5 after:left-1.5 after:h-0.5 after:scale-x-0 after:rounded-xs after:bg-kraft after:transition-transform after:duration-[260ms] after:ease-out after:content-[''] hover:text-white hover:after:scale-x-50 aria-[current=page]:text-white aria-[current=page]:after:scale-x-100 group-data-solid/nav:text-ink-2 group-data-solid/nav:hover:text-ink group-data-solid/nav:aria-[current=page]:text-ink"
-            >
-              {l.label}
-            </Link>
-          ))}
+          {LINKS.map((l) =>
+            l.groups ? (
+              <div key={l.href} className="group/dd relative">
+                <Link to={l.href} activeOptions={{ exact: true }} className={`${navLinkClass} inline-flex items-center gap-1`}>
+                  {l.label}
+                  <ChevronDown
+                    size={15}
+                    strokeWidth={2.2}
+                    className="transition-transform duration-200 ease-out group-focus-within/dd:rotate-180 group-hover/dd:rotate-180"
+                    aria-hidden="true"
+                  />
+                </Link>
+                {/* pt bridges the gap so the menu stays open while the pointer travels to it */}
+                <div className="invisible absolute top-full left-1/2 -translate-x-1/2 translate-y-1 pt-3 opacity-0 blur-[2px] transition-[opacity,translate,filter,visibility] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-focus-within/dd:visible group-focus-within/dd:translate-y-0 group-focus-within/dd:opacity-100 group-focus-within/dd:blur-none group-hover/dd:visible group-hover/dd:translate-y-0 group-hover/dd:opacity-100 group-hover/dd:blur-none">
+                  <div className="w-[21rem] rounded-[20px] bg-haze p-2 shadow-[0_1px_2px_rgba(20,42,61,0.08),0_24px_48px_-20px_rgba(20,42,61,0.5)]">
+                    {l.groups.map((group, index) => (
+                      <ul key={index} className="grid gap-0.5 not-first:mt-2 not-first:border-t not-first:border-rule not-first:pt-2">
+                        {group.links.map((link) => (
+                          <li key={link.href}>
+                            <Link
+                              to={link.href}
+                              activeOptions={{ exact: true }}
+                              className="group/item flex items-center gap-3 rounded-xl p-2.5 text-ink no-underline transition-colors duration-150 hover:bg-mist focus-visible:bg-mist"
+                            >
+                              <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-green-wash text-green-deep transition-colors duration-150 group-hover/item:bg-white group-aria-[current=page]/item:bg-green-deep group-aria-[current=page]/item:text-white">
+                                <link.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                              </span>
+                              <span className="grid min-w-0 leading-tight">
+                                <span className="text-[1.05rem] font-semibold">{link.label}</span>
+                                <span className="mt-0.5 text-[0.9rem] text-ink-3">{link.hint}</span>
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <Link key={l.href} to={l.href} activeOptions={{ exact: true }} className={navLinkClass}>
+                {l.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         {/* Matching tab in the top-right corner */}
@@ -116,15 +165,32 @@ export function Nav() {
         hidden={!open}
       >
         {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            to={l.href}
-            activeOptions={{ exact: true }}
-            onClick={() => setOpen(false)}
-            className="border-b border-rule px-1 py-3.5 font-display text-[1.35rem] font-semibold no-underline aria-[current=page]:text-green-deep"
-          >
-            {l.label}
-          </Link>
+          <div key={l.href} className="grid">
+            <Link
+              to={l.href}
+              activeOptions={{ exact: true }}
+              onClick={() => setOpen(false)}
+              className="border-b border-rule px-1 py-3.5 font-display text-[1.35rem] font-semibold no-underline aria-[current=page]:text-green-deep"
+            >
+              {l.label}
+            </Link>
+            {l.groups
+              ? l.groups
+                  .flatMap((group) => group.links)
+                  .filter((link) => link.href !== l.href)
+                  .map((link) => (
+                    <Link
+                      key={link.href}
+                      to={link.href}
+                      activeOptions={{ exact: true }}
+                      onClick={() => setOpen(false)}
+                      className="border-b border-rule py-3 pr-1 pl-5 text-[1.1rem] font-semibold text-ink-2 no-underline aria-[current=page]:text-green-deep"
+                    >
+                      {link.label}
+                    </Link>
+                  ))
+              : null}
+          </div>
         ))}
         <div className="mt-3 grid grid-cols-1 gap-2.5">
           <Link

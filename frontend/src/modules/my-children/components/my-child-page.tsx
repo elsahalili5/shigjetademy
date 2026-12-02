@@ -1,33 +1,61 @@
 import type { ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
+import { UserRound } from 'lucide-react'
 import type { MyChildDetail } from '@shigjetademy/shared/guardians'
+import type { WeekStart } from '@shigjetademy/shared/organization-settings'
+import { DashboardPageHeader } from '#/components/DashboardPageHeader'
+import { LearningChildProvider } from '#/lib/learning-child-provider'
+import { StudentAssignments } from '#/modules/assignments/components/student-assignments'
+import { MaterialsBrowser } from '#/modules/materials/components/materials-page'
+import { StudentTests } from '#/modules/tests/components/student-tests'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
 import { SectionCard } from '#/components/SectionCard'
 import { getScheduleLabel } from '#/modules/groups/utils/schedule-label'
 import { StudentDetailView } from '#/modules/student-roster/components/student-detail-page'
 import { useMyChild } from '../hooks/use-my-child'
 import { useMyChildNotes } from '../hooks/use-my-child-notes'
-import { useMyChildren } from '../hooks/use-my-children'
-import { MyChildGrades } from './my-child-grades'
+import type { ChildTab } from '../utils/child-tabs'
+import { ChildNavigation } from './child-navigation'
+import { ChildProgress } from './child-progress'
+import { ChildTimetable } from './child-timetable'
 import { MyChildNotes } from './my-child-notes'
 
 interface MyChildPageProps {
   organizationId: string
   studentId: string
+  tab: ChildTab
+  /** The organization's week and time zone, for the child's timetable */
+  weekStart: WeekStart
+  timeZone: string
 }
 
-/** One linked child as their guardian reads it: groups, weekly schedule, grades, notes, moved lessons and attendance, read-only */
-export function MyChildPage({ organizationId, studentId }: MyChildPageProps) {
+/** One linked child as their guardian reads it: an overview, then their timetable, assignments, tests and materials as the child sees them, read-only apart from handing in */
+export function MyChildPage({ organizationId, studentId, tab, weekStart, timeZone }: MyChildPageProps) {
+  const navigation = <ChildNavigation organizationId={organizationId} studentId={studentId} tab={tab} />
+
+  if (tab === 'overview') return <ChildOverview organizationId={organizationId} studentId={studentId} belowHeader={navigation} />
+
+  return (
+    <LearningChildProvider studentId={studentId}>
+      <ChildLearning organizationId={organizationId} studentId={studentId} tab={tab} weekStart={weekStart} timeZone={timeZone} navigation={navigation} />
+    </LearningChildProvider>
+  )
+}
+
+interface ChildOverviewProps {
+  organizationId: string
+  studentId: string
+  belowHeader: ReactNode
+}
+
+function ChildOverview({ organizationId, studentId, belowHeader }: ChildOverviewProps) {
   const child = useMyChild({ organizationId, studentId })
   const notes = useMyChildNotes({ organizationId, studentId })
 
   const renderSections = (detail: MyChildDetail): ReactNode => (
     <>
-      <ChildSwitcher organizationId={organizationId} studentId={studentId} />
       <SectionCard title="Weekly schedule">
         <WeeklySchedule groups={detail.groups} />
       </SectionCard>
-      <MyChildGrades organizationId={organizationId} studentId={studentId} />
       <MyChildNotes notes={notes} />
       <SectionCard title="Rescheduled lessons">
         <RescheduledLessons lessons={detail.rescheduled_lessons} />
@@ -35,7 +63,57 @@ export function MyChildPage({ organizationId, studentId }: MyChildPageProps) {
     </>
   )
 
-  return <StudentDetailView detail={child} viewer="GUARDIAN" renderExtraSections={renderSections} />
+  return <StudentDetailView detail={child} viewer="GUARDIAN" belowHeader={belowHeader} renderExtraSections={renderSections} />
+}
+
+interface ChildLearningProps {
+  organizationId: string
+  studentId: string
+  tab: Exclude<ChildTab, 'overview'>
+  weekStart: WeekStart
+  timeZone: string
+  navigation: ReactNode
+}
+
+/** One tab of the child's learning, under their name; everything inside reads and hands in as that child alone */
+function ChildLearning({ organizationId, studentId, tab, weekStart, timeZone, navigation }: ChildLearningProps) {
+  const child = useMyChild({ organizationId, studentId })
+  const name = child.data ? `${child.data.student.first_name} ${child.data.student.last_name}` : 'Child'
+
+  return (
+    <div className="flex h-full min-w-0 flex-col overflow-y-auto">
+      <DashboardPageHeader icon={UserRound} title={name} subtitle="Their lessons, assignments, tests and materials." backTo={{ to: '/dashboard/my-children', label: 'Back to My children' }} />
+      <div className="px-[clamp(20px,3.4vw,44px)] pb-5">{navigation}</div>
+      <ChildTabContent organizationId={organizationId} studentId={studentId} tab={tab} weekStart={weekStart} timeZone={timeZone} />
+    </div>
+  )
+}
+
+interface ChildTabContentProps {
+  organizationId: string
+  studentId: string
+  tab: Exclude<ChildTab, 'overview'>
+  weekStart: WeekStart
+  timeZone: string
+}
+
+function ChildTabContent({ organizationId, studentId, tab, weekStart, timeZone }: ChildTabContentProps) {
+  switch (tab) {
+    case 'timetable':
+      return <ChildTimetable organizationId={organizationId} studentId={studentId} weekStart={weekStart} timeZone={timeZone} />
+    case 'assignments':
+      return <StudentAssignments organizationId={organizationId} />
+    case 'tests':
+      return <StudentTests organizationId={organizationId} />
+    case 'progress':
+      return <ChildProgress organizationId={organizationId} studentId={studentId} />
+    case 'materials':
+      return <MaterialsBrowser organizationId={organizationId} />
+    default: {
+      const unhandled: never = tab
+      return unhandled
+    }
+  }
 }
 
 interface WeeklyScheduleProps {
@@ -54,31 +132,5 @@ function WeeklySchedule({ groups }: WeeklyScheduleProps) {
         </li>
       ))}
     </ul>
-  )
-}
-
-interface ChildSwitcherProps {
-  organizationId: string
-  studentId: string
-}
-
-/** Links to each of the guardian's children, so switching never goes through the list; only shown with more than one child */
-function ChildSwitcher({ organizationId, studentId }: ChildSwitcherProps) {
-  const children = useMyChildren(organizationId)
-  if (!children.data || children.data.length < 2) return null
-  return (
-    <nav aria-label="Switch child" className="flex flex-wrap gap-2">
-      {children.data.map((child) => (
-        <Link
-          key={child.id}
-          to="/dashboard/my-children/$studentId"
-          params={{ studentId: child.id }}
-          aria-current={child.id === studentId ? 'page' : undefined}
-          className="chip chip--navy no-underline aria-[current=page]:ring-2 aria-[current=page]:ring-green-deep"
-        >
-          {child.first_name} {child.last_name}
-        </Link>
-      ))}
-    </nav>
   )
 }

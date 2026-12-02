@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
-import { AlertCircle, Circle, CircleCheck, History, LayoutDashboard, Mail, RotateCw, ShieldCheck } from 'lucide-react'
+import { AlertCircle, History, LayoutDashboard, Mail, RotateCw, ShieldCheck } from 'lucide-react'
 import { MEMBER_ROLES } from '@shigjetademy/shared/auth'
 import type { OrganizationOverview as Overview, OverviewInvitation } from '@shigjetademy/shared/organization'
-import type { ModuleSlug } from '#/lib/modules'
 import { useFormatDate } from '#/lib/use-format-date'
 import { ActivityRow, ActivityRowSkeleton } from '#/modules/activity/components/activity-row'
 import { useOrganizationOverview } from '../hooks/use-organization-overview'
@@ -14,15 +12,6 @@ import { WeeklyChart } from './weekly-chart'
 import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
 const SKELETON_ROWS = 3
-
-const STEP_LINK_CLASS = 'flex items-center gap-3 px-5 py-4 text-ink no-underline transition-colors duration-150 hover:bg-mist'
-
-// Modules that are not built yet link to their page and are never done
-const UNBUILT_STEPS = [
-  { label: 'Add students', module: 'students' },
-  { label: 'Plan the timetable', module: 'schedule' },
-  { label: 'Set up payments', module: 'payments' },
-] as const satisfies readonly { label: string; module: ModuleSlug }[]
 
 interface OrganizationOverviewProps {
   organizationId: string
@@ -107,17 +96,12 @@ function OverviewContent({ status, overview, onRetry }: OverviewContentProps) {
         </section>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-6 max-[1100px]:grid-cols-1">
-        <div className="grid gap-6">
-          <OverviewCard id="overview-attention" title="Needs attention">
-            {overview ? <AttentionList invitations={overview.pending_invitations} /> : <SkeletonRows />}
-          </OverviewCard>
-          <OverviewCard id="overview-activity" title="Recent activity">
-            {overview ? <RecentActivity activity={overview.activity} /> : <SkeletonRows />}
-          </OverviewCard>
-        </div>
-        <OverviewCard id="overview-getting-started" title="Getting started">
-          {overview ? <GettingStarted hasAdmin={overview.counts.admins > 0} /> : <SkeletonRows />}
+      <div className="grid gap-6">
+        <OverviewCard id="overview-attention" title="Needs attention">
+          {overview ? <AttentionList invitations={overview.pending_invitations} /> : <SkeletonRows />}
+        </OverviewCard>
+        <OverviewCard id="overview-activity" title="Recent activity">
+          {overview ? <RecentActivity activity={overview.activity} /> : <SkeletonRows />}
         </OverviewCard>
       </div>
     </div>
@@ -209,45 +193,6 @@ function RecentActivity({ activity }: RecentActivityProps) {
         <ActivityRow key={entry.id} entry={entry} shouldLinkOrganization={false} />
       ))}
     </ol>
-  )
-}
-
-interface GettingStartedProps {
-  hasAdmin: boolean
-}
-
-function GettingStarted({ hasAdmin }: GettingStartedProps) {
-  return (
-    <ol>
-      <li className="border-b border-rule">
-        <Link to="/dashboard/members" className={STEP_LINK_CLASS}>
-          <StepContent label="Invite your first admin" isDone={hasAdmin} />
-        </Link>
-      </li>
-      {UNBUILT_STEPS.map((step) => (
-        <li key={step.module} className="border-b border-rule last:border-b-0">
-          <Link to="/dashboard/$module" params={{ module: step.module }} className={STEP_LINK_CLASS}>
-            <StepContent label={step.label} isDone={false} />
-          </Link>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-interface StepContentProps {
-  label: string
-  isDone: boolean
-}
-
-function StepContent({ label, isDone }: StepContentProps) {
-  const Icon = isDone ? CircleCheck : Circle
-  return (
-    <>
-      <Icon className={isDone ? 'flex-none text-green-deep' : 'flex-none text-ink-3'} size={20} strokeWidth={1.9} aria-hidden="true" />
-      <span className={isDone ? 'text-ink-3 line-through' : 'font-[550]'}>{label}</span>
-      <span className="sr-only">{isDone ? ', done' : ', to do'}</span>
-    </>
   )
 }
 

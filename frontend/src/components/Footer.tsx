@@ -42,7 +42,7 @@ export function Footer() {
   ].filter(Boolean) as { icon: typeof Mail; label: string; href: string | null }[]
 
   return (
-    <footer className="mx-auto max-w-(--max) px-(--gutter) pt-16 pb-9">
+    <footer className="mx-(--frame) px-(--gutter) pt-16 pb-9">
       <div className="grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-x-[clamp(24px,4vw,64px)] gap-y-10 max-[900px]:grid-cols-3 max-[520px]:grid-cols-2">
         <div className="max-[900px]:col-span-full">
           <img className="block h-11 w-auto" src={wordmark} alt="Shigjetademy" width={192} height={48} />

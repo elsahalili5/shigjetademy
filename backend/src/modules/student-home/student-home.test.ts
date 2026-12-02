@@ -158,9 +158,61 @@ describe('My school: groups', () => {
       { weekday: 'SUNDAY', start_time: '09:00', end_time: '10:00' },
     ]
     expect(groups).toEqual([
-      { id: groupA.id, name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: null, location: null, schedule },
-      { id: groupB.id, name: 'Group B', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Main campus', schedule },
+      { id: groupA.id, name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: null, location: null, lecturer: null, schedule },
+      { id: groupB.id, name: 'Group B', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Main campus', lecturer: null, schedule },
     ])
+  })
+
+  describe('lecturer', () => {
+    const readLecturer = async () => (await readMySchool('arta@student.test')).body.data.groups[0].lecturer
+
+    const addLecturer = (firstName: string, lastName: string) =>
+      prisma.lecturer.create({ data: { organization_id: organizationId, first_name: firstName, last_name: lastName, employment_type: 'FULL_TIME', notes: 'Staff-only lecturer note' } })
+
+    let groupId: string
+    let arbenId: string
+
+    beforeEach(async () => {
+      groupId = (await addGroup({ name: 'Group A' })).id
+      await enrol({ groupId, studentId: artaId })
+      arbenId = (await addLecturer('Arben', 'Hoxha')).id
+    })
+
+    it('shows the lecturer teaching the group today', async () => {
+      await prisma.groupLecturerAssignment.create({ data: { group_id: groupId, lecturer_id: arbenId, start_date: new Date('2026-09-01') } })
+
+      expect(await readLecturer()).toBe('Arben Hoxha')
+    })
+
+    it('shows none while no lecturer is assigned or the assignment has not started', async () => {
+      expect(await readLecturer()).toBeNull()
+
+      await prisma.groupLecturerAssignment.create({ data: { group_id: groupId, lecturer_id: arbenId, start_date: new Date('2026-11-15') } })
+
+      expect(await readLecturer()).toBeNull()
+    })
+
+    it('shows the substitute on the days they cover and the permanent lecturer otherwise', async () => {
+      const teutaId = (await addLecturer('Teuta', 'Krasniqi')).id
+      await prisma.groupLecturerAssignment.create({ data: { group_id: groupId, lecturer_id: arbenId, start_date: new Date('2026-09-01') } })
+      await prisma.groupSubstitution.create({ data: { group_id: groupId, lecturer_id: teutaId, start_date: new Date('2026-10-31'), end_date: new Date('2026-10-31') } })
+
+      expect(await readLecturer()).toBe('Teuta Krasniqi')
+
+      await prisma.groupSubstitution.updateMany({ where: { group_id: groupId }, data: { cancelled_at: new Date() } })
+
+      expect(await readLecturer()).toBe('Arben Hoxha')
+    })
+
+    it('gives a student the name only, nothing else about the lecturer', async () => {
+      await prisma.groupLecturerAssignment.create({ data: { group_id: groupId, lecturer_id: arbenId, start_date: new Date('2026-09-01') } })
+
+      const text = JSON.stringify((await readMySchool('arta@student.test')).body.data)
+
+      for (const secret of ['Staff-only lecturer note', 'lecturer_id', 'employment_type']) {
+        expect(text, secret).not.toContain(secret)
+      }
+    })
   })
 
   it('orders each schedule in the organization’s week', async () => {
@@ -259,5 +311,79 @@ describe('My school: groups', () => {
     await addReschedule({ groupId: archived.id, originalDate: '2026-11-02', newDate: '2026-11-04' })
 
     expect((await readMySchool('arta@student.test')).body.data.rescheduled_lessons).toEqual([])
+  })
+})
+
+describe('My attendance', () => {
+  let groupId: string
+  let otherGroupId: string
+  let artaId: string
+  let besaId: string
+
+  const readAttendance = async (email: string) => request(app).get(`${mySchoolPath}/attendance`).set('Authorization', await loginAs(email))
+
+  type MarkParams = {
+    studentId: string
+    groupId: string
+    date: string
+    status: 'PRESENT' | 'TARDY' | 'ABSENT'
+  }
+
+  const mark = ({ studentId, groupId: markGroupId, date, status }: MarkParams) =>
+    prisma.attendanceRecord.create({ data: { group_id: markGroupId, student_id: studentId, date: new Date(date), start_time: new Date('1970-01-01T17:00:00.000Z'), status } })
+
+  beforeEach(async () => {
+    const yearId = (await prisma.academicYear.findFirstOrThrow({ where: { organization_id: organizationId } })).id
+    const courseId = (await createCourse({ organizationId, name: 'Mathematics' })).id
+    groupId = (await prisma.group.create({ data: { organization_id: organizationId, course_id: courseId, name: 'Group A', academic_year_id: yearId } })).id
+    otherGroupId = (await prisma.group.create({ data: { organization_id: organizationId, course_id: courseId, name: 'Group B', academic_year_id: yearId } })).id
+    artaId = (await prisma.student.findFirstOrThrow({ where: { first_name: 'Arta' } })).id
+    besaId = (await prisma.student.findFirstOrThrow({ where: { first_name: 'Besa' } })).id
+    for (const id of [groupId, otherGroupId]) {
+      await prisma.groupEnrolment.create({ data: { group_id: id, student_id: artaId, enrolled_on: new Date('2026-09-01') } })
+    }
+  })
+
+  it('gives the student their marks, newest first, and the share they attended', async () => {
+    await mark({ studentId: artaId, groupId, date: '2026-10-05', status: 'PRESENT' })
+    await mark({ studentId: artaId, groupId, date: '2026-10-12', status: 'TARDY' })
+    await mark({ studentId: artaId, groupId: otherGroupId, date: '2026-10-19', status: 'ABSENT' })
+    await mark({ studentId: artaId, groupId, date: '2026-10-26', status: 'PRESENT' })
+
+    const response = await readAttendance('arta@student.test')
+
+    expect(response.status).toBe(200)
+    expect(response.body.data.summary).toEqual({ present: 2, tardy: 1, absent: 1, rate: 75 })
+    expect(response.body.data.attendance.map((entry: { date: string }) => entry.date)).toEqual(['2026-10-26', '2026-10-19', '2026-10-12', '2026-10-05'])
+    expect(response.body.data.attendance[1]).toEqual({ date: '2026-10-19', start_time: '17:00', status: 'ABSENT', group: { id: otherGroupId, name: 'Group B' } })
+  })
+
+  it('keeps marks from groups the student has left', async () => {
+    await prisma.groupEnrolment.updateMany({ where: { group_id: otherGroupId, student_id: artaId }, data: { withdrawn_on: new Date('2026-10-20') } })
+    await mark({ studentId: artaId, groupId: otherGroupId, date: '2026-10-05', status: 'ABSENT' })
+
+    expect((await readAttendance('arta@student.test')).body.data.summary).toEqual({ present: 0, tardy: 0, absent: 1, rate: 0 })
+  })
+
+  it('never includes another student’s marks', async () => {
+    await prisma.groupEnrolment.create({ data: { group_id: groupId, student_id: besaId, enrolled_on: new Date('2026-09-01') } })
+    await mark({ studentId: besaId, groupId, date: '2026-10-05', status: 'ABSENT' })
+
+    const { data } = (await readAttendance('arta@student.test')).body
+
+    expect(data.attendance).toEqual([])
+    expect(data.summary).toEqual({ present: 0, tardy: 0, absent: 0, rate: null })
+  })
+
+  it('answers with nothing for a student whose login has no linked record', async () => {
+    const { data } = (await readAttendance('unlinked@student.test')).body
+
+    expect(data).toEqual({ attendance: [], summary: { present: 0, tardy: 0, absent: 0, rate: null } })
+  })
+
+  it('refuses the owner, staff and a student of another organization', async () => {
+    expect((await readAttendance('owner@oxford.test')).status).toBe(403)
+    expect((await readAttendance('admin@oxford.test')).status).toBe(403)
+    expect((await readAttendance('owner@yllka.test')).status).toBe(403)
   })
 })

@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import { z } from 'zod'
 import { HttpError, sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
+import { findSpaceViewer } from '@modules/groups/space-access.ts'
 import type { SpaceViewer } from '@modules/groups/space-access.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { sendStoredFile, toStoredUpload } from '@lib/private-files.ts'
@@ -46,17 +47,10 @@ const shareUpload = async ({ req, viewer, file }: ShareUploadParams) => {
   }
 }
 
-/** The caller's seat in the organization of the path; the route already checked they may use materials there */
-const findViewer = (req: AuthRequest): SpaceViewer | null => {
-  const membership = req.user?.memberships.find((item) => item.organization.id === req.params.organizationId)
-  if (!req.user || !membership) return null
-  return { membershipId: membership.id, userId: req.user.id, role: membership.role }
-}
-
 export const MaterialController = {
   listSpaces: async (req: OrganizationRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const spaces = await MaterialService.listSpaces({ organizationId: req.params.organizationId, viewer })
       return res.status(200).json({ data: spaces })
@@ -67,7 +61,7 @@ export const MaterialController = {
 
   list: async (req: ListRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const materials = await MaterialService.list({ organizationId: req.params.organizationId, viewer, space: req.query })
       return res.status(200).json({ data: materials })
@@ -78,7 +72,7 @@ export const MaterialController = {
 
   create: async (req: CreateRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const material = await MaterialService.create({ organizationId: req.params.organizationId, viewer, data: req.body })
       return res.status(201).json({ data: material })
@@ -89,7 +83,7 @@ export const MaterialController = {
 
   upload: async (req: OrganizationRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       // Students only read, so their upload is refused before anything is written to disk
       MaterialService.requireSharer(viewer)
@@ -103,7 +97,7 @@ export const MaterialController = {
 
   download: async (req: MaterialRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const file = await MaterialService.getFile({ ...req.params, viewer })
       return sendStoredFile({ res, file, fallback: 'Failed to download the file' })
@@ -114,7 +108,7 @@ export const MaterialController = {
 
   update: async (req: UpdateRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const material = await MaterialService.update({ ...req.params, viewer, data: req.body })
       return res.status(200).json({ data: material })
@@ -125,7 +119,7 @@ export const MaterialController = {
 
   remove: async (req: MaterialRequest, res: Response) => {
     try {
-      const viewer = findViewer(req)
+      const viewer = findSpaceViewer(req)
       if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
       const removed = await MaterialService.remove({ ...req.params, viewer })
       return res.status(200).json({ data: removed })
