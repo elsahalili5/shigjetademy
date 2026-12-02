@@ -34,7 +34,8 @@ export const testsApi = {
   create: ({ organizationId, input }: CreateParams) => apiClient.post<Test, CreateTestInput>(testsPath(organizationId), input),
   update: ({ input, ...params }: UpdateParams) => apiClient.put<Test, UpdateTestInput>(testPath(params), input),
   remove: (params: TestParams) => apiClient.delete<{ id: string }>(testPath(params)),
-  listMine: (organizationId: string) => apiClient.get<StudentTest[]>(`${testsPath(organizationId)}/mine`),
+  listMine: ({ organizationId, studentId }: { organizationId: string; studentId: string | null }) =>
+    apiClient.get<StudentTest[]>(studentId ? `/organizations/${organizationId}/me/children/${studentId}/tests` : `${testsPath(organizationId)}/mine`),
   get: (params: TestParams) => apiClient.get<TestSheet>(testPath(params)),
   recordResults: ({ input, ...params }: RecordParams) => apiClient.put<TestSheet, RecordTestResultsInput>(`${testPath(params)}/results`, input),
 }

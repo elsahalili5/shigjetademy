@@ -9,5 +9,6 @@ import { StudentHomeController } from './student-home.controller.ts'
 const router = Router()
 
 router.get('/:organizationId/me/student', authMiddleware, validateRequestMiddleware(organizationIdParamSchema, 'params'), requireMembership(['STUDENT']), StudentHomeController.getMySchool)
+router.get('/:organizationId/me/student/attendance', authMiddleware, validateRequestMiddleware(organizationIdParamSchema, 'params'), requireMembership(['STUDENT']), StudentHomeController.getMyAttendance)
 
 export default router

@@ -17,4 +17,17 @@ export const StudentHomeController = {
       return sendError({ res, error, fallback: 'Failed to fetch your school' })
     }
   },
+
+  getMyAttendance: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      const userId = req.user?.id
+      if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' })
+      }
+      const attendance = await StudentHomeService.getMyAttendance({ organizationId: req.params.organizationId, userId })
+      return res.status(200).json({ data: attendance })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch your attendance' })
+    }
+  },
 }

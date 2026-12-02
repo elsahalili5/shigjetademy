@@ -5,6 +5,8 @@ import type { Assignment, AssignmentDetail, AssignmentGroup, CreateAssignmentFie
 type AssignmentParams = {
   organizationId: string
   assignmentId: string
+  /** A guardian reading as their linked child */
+  studentId?: string | null
 }
 
 type ListParams = {
@@ -38,7 +40,11 @@ type HandInParams = AssignmentParams & {
 
 const assignmentsPath = (organizationId: string) => `/organizations/${organizationId}/assignments`
 
-const assignmentPath = ({ organizationId, assignmentId }: AssignmentParams) => `${assignmentsPath(organizationId)}/${assignmentId}`
+const childPath = ({ organizationId, studentId }: { organizationId: string; studentId: string }) => `/organizations/${organizationId}/me/children/${studentId}`
+
+// A child's assignments live under the guardian's own route, which answers as the child
+const assignmentPath = ({ organizationId, assignmentId, studentId }: AssignmentParams) =>
+  `${studentId ? `${childPath({ organizationId, studentId })}/assignments` : assignmentsPath(organizationId)}/${assignmentId}`
 
 // Setting and changing an assignment send a multipart form, with or without a file
 export const assignmentsApi = {
@@ -48,7 +54,8 @@ export const assignmentsApi = {
   update: ({ fields, file, ...params }: UpdateParams) => uploadForm<Assignment>({ url: assignmentPath(params), fields, file, method: 'put' }),
   remove: (params: AssignmentParams) => apiClient.delete<{ id: string }>(assignmentPath(params)),
   download: (params: AssignmentParams) => downloadFile(`${assignmentPath(params)}/download`),
-  listMine: (organizationId: string) => apiClient.get<StudentAssignment[]>(`${assignmentsPath(organizationId)}/mine`),
+  listMine: ({ organizationId, studentId }: { organizationId: string; studentId: string | null }) =>
+    apiClient.get<StudentAssignment[]>(studentId ? `${childPath({ organizationId, studentId })}/assignments` : `${assignmentsPath(organizationId)}/mine`),
   get: (params: AssignmentParams) => apiClient.get<AssignmentDetail>(assignmentPath(params)),
   downloadHandIn: ({ submissionId, ...params }: SubmissionParams) => downloadFile(`${assignmentPath(params)}/submissions/${submissionId}/download`),
   mark: ({ submissionId, input, ...params }: MarkParams) => apiClient.put<GroupHandIn, MarkHandInInput>(`${assignmentPath(params)}/submissions/${submissionId}/mark`, input),
