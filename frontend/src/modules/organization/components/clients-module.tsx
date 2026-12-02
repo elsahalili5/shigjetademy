@@ -76,53 +76,52 @@ export function ClientsModule() {
             ? `${numberFormat.format(allClients.length)} ${allClients.length === 1 ? 'organization' : 'organizations'} · ${numberFormat.format(membersTotal)} ${membersTotal === 1 ? 'member' : 'members'}`
             : 'Every organization on Shigjetademy'
         }
-      >
-        {/* Full width, so the filters wrap onto their own row under the title */}
-        <div className="mt-2 flex w-full flex-wrap items-center gap-3">
-          <div className="flex max-w-full overflow-x-auto rounded-full bg-mist p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by status">
-            {FILTERS.map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                aria-pressed={statusFilter === filter.value}
-                onClick={() => setStatusFilter(filter.value)}
-                className="inline-flex min-h-9 flex-none items-center gap-2 rounded-full px-3.5 text-[0.95rem] font-semibold text-ink-2 transition-[background-color,color,box-shadow] duration-200 hover:text-ink aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgba(22,34,46,0.08),0_4px_10px_-6px_rgba(22,34,46,0.3)]"
-              >
-                {filter.label}
-                <span className="tabular text-[0.85rem] text-ink-3">{countFor(filter.value)}</span>
-              </button>
-            ))}
-          </div>
+      />
 
-          <label className="relative ml-auto flex min-w-[220px] flex-1 items-center max-[700px]:ml-0 min-[1100px]:max-w-[320px]">
-            <span className="sr-only">Search clients</span>
-            <Search className="pointer-events-none absolute left-3.5 text-ink-3" size={17} strokeWidth={2} aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by name or owner"
-              className="min-h-11 w-full rounded-full border border-rule-strong bg-white pr-4 pl-10 text-[0.98rem] transition-[border-color,box-shadow] duration-200 placeholder:text-ink-3 hover:border-ink-3 focus:border-green-deep focus:shadow-[0_0_0_3px_var(--green-wash)] focus:outline-none"
-            />
-          </label>
-
-          <label className="flex items-center">
-            <span className="sr-only">Filter by type</span>
-            <select
-              value={type}
-              onChange={(event) => handleTypeChange(event.target.value)}
-              className="min-h-11 cursor-pointer rounded-full border border-rule-strong bg-white px-4 text-[0.98rem] font-medium transition-[border-color,box-shadow] duration-200 hover:border-ink-3 focus:border-green-deep focus:shadow-[0_0_0_3px_var(--green-wash)] focus:outline-none"
+      <div className="flex w-full flex-wrap items-center gap-3 px-[clamp(20px,3.4vw,44px)] pb-5">
+        <div className="flex max-w-full overflow-x-auto rounded-full bg-mist p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by status">
+          {FILTERS.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              aria-pressed={statusFilter === filter.value}
+              onClick={() => setStatusFilter(filter.value)}
+              className="inline-flex min-h-9 flex-none items-center gap-2 rounded-full px-3.5 text-[0.95rem] font-semibold text-ink-2 transition-[background-color,color,box-shadow] duration-200 hover:text-ink aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgba(22,34,46,0.08),0_4px_10px_-6px_rgba(22,34,46,0.3)]"
             >
-              <option value="">All types</option>
-              {Object.entries(ORGANIZATION_TYPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+              {filter.label}
+              <span className="tabular text-[0.85rem] text-ink-3">{countFor(filter.value)}</span>
+            </button>
+          ))}
         </div>
-      </DashboardPageHeader>
+
+        <label className="relative ml-auto flex min-w-[220px] flex-1 items-center max-[700px]:ml-0 min-[1100px]:max-w-[320px]">
+          <span className="sr-only">Search clients</span>
+          <Search className="pointer-events-none absolute left-3.5 text-ink-3" size={17} strokeWidth={2} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by name or owner"
+            className="min-h-11 w-full rounded-full border border-rule-strong bg-white pr-4 pl-10 text-[0.98rem] transition-[border-color,box-shadow] duration-200 placeholder:text-ink-3 hover:border-ink-3 focus:border-green-deep focus:shadow-[0_0_0_3px_var(--green-wash)] focus:outline-none"
+          />
+        </label>
+
+        <label className="flex items-center">
+          <span className="sr-only">Filter by type</span>
+          <select
+            value={type}
+            onChange={(event) => handleTypeChange(event.target.value)}
+            className="min-h-11 cursor-pointer rounded-full border border-rule-strong bg-white px-4 text-[0.98rem] font-medium transition-[border-color,box-shadow] duration-200 hover:border-ink-3 focus:border-green-deep focus:shadow-[0_0_0_3px_var(--green-wash)] focus:outline-none"
+          >
+            <option value="">All types</option>
+            {Object.entries(ORGANIZATION_TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       <div className="px-[clamp(20px,3.4vw,44px)] pb-8">
         <ClientsTable
