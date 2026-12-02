@@ -28,7 +28,7 @@ export function FocusGoalCard({ goals, onAdd, onToggle, onRemove }: FocusGoalCar
   }
 
   return (
-    <section aria-label="Your goals" className={`rounded-[28px] border p-6 transition-colors duration-300 ease-out ${isAllDone ? 'border-green/40 bg-green-wash/60' : 'border-rule bg-white shadow-card'}`}>
+    <section aria-label="Your goals" className={`flex min-h-0 flex-col rounded-[28px] border p-6 transition-colors duration-300 ease-out ${isAllDone ? 'border-green/40 bg-green-wash/60' : 'border-rule bg-white shadow-card'}`}>
       <div className="flex items-center gap-3">
         <span className="grid size-11 flex-none place-items-center rounded-2xl bg-green-wash text-green-deep" aria-hidden="true">
           <Target size={21} strokeWidth={1.9} />
@@ -66,7 +66,7 @@ export function FocusGoalCard({ goals, onAdd, onToggle, onRemove }: FocusGoalCar
       </form>
 
       {hasGoals ? (
-        <ul className="mt-4 grid gap-2">
+        <ul className="mt-4 grid max-h-72 content-start gap-2 overflow-y-auto overscroll-contain pr-1 min-[1080px]:max-h-none min-[1080px]:min-h-0 min-[1080px]:flex-1" aria-label="Goals">
           {goals.map((goal) => (
             <FocusGoalItem key={goal.id} goal={goal} onToggle={onToggle} onRemove={onRemove} />
           ))}
