@@ -58,8 +58,8 @@ describe('A student’s payments', () => {
     expect(within(toPay).getByText('Mathematics, instalment 1')).toBeInTheDocument()
     expect(within(toPay).getByText('€120.00')).toBeInTheDocument()
     const history = screen.getByRole('region', { name: 'History' })
-    expect(within(history).getByText('Physics')).toBeInTheDocument()
-    expect(within(history).getByText('20 Nov 2026')).toBeInTheDocument()
+    expect(within(history).getByRole('heading', { name: 'Physics' })).toBeInTheDocument()
+    expect(within(history).getAllByText('20 Nov 2026').length).toBeGreaterThan(0)
     expect(within(history).queryByRole('button', { name: /Pay/ })).not.toBeInTheDocument()
   })
 
@@ -99,6 +99,21 @@ describe('A student’s payments', () => {
 
     expect(await screen.findByText('€25.00 refunded')).toBeInTheDocument()
     expect(screen.getByText('Refunded in full')).toBeInTheDocument()
+  })
+
+  it('opens a receipt for a paid invoice with who paid for what, and no receipt for an unpaid one', async () => {
+    serveStudent([OPEN, PAID])
+    const { user } = renderRoute('/dashboard/my-payments')
+
+    await user.click(await screen.findByRole('button', { name: 'Receipt for Physics' }))
+
+    const receipt = await screen.findByRole('dialog', { name: 'Receipt' })
+    expect(within(receipt).getByText('Oxford Academy')).toBeInTheDocument()
+    expect(within(receipt).getByText('Physics')).toBeInTheDocument()
+    expect(within(receipt).getByText('€120.00')).toBeInTheDocument()
+    expect(within(receipt).getByText('20 Nov 2026')).toBeInTheDocument()
+    expect(within(receipt).getByText(/^RC-/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Receipt for Mathematics, instalment 1' })).not.toBeInTheDocument()
   })
 
   it('flags an overdue invoice', async () => {

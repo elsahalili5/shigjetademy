@@ -1,8 +1,11 @@
+import { useRef } from 'react'
 import { Receipt } from 'lucide-react'
 import type { Invoice } from '@shigjetademy/shared/payments'
 import { formatMoney } from '#/lib/payment-terms'
 import { useFormatDate, useFormatDay } from '#/lib/use-format-date'
+import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
 import { PayInvoiceButton } from './pay-invoice-button'
+import { ReceiptDialog } from './receipt-dialog'
 
 interface InvoiceItemProps {
   organizationId: string
@@ -38,6 +41,8 @@ const getRefundNote = (invoice: Invoice) =>
 export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
   const formatDay = useFormatDay()
   const formatDate = useFormatDate()
+  const membership = useActiveMembership()
+  const receiptRef = useRef<HTMLDialogElement>(null)
   const badge = getBadge(invoice)
   const isPayable = invoice.status === 'OPEN' && !invoice.has_pending_payment
 
@@ -66,6 +71,14 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
       </div>
       <p className="tabular font-semibold">{formatMoney({ minor: invoice.amount_minor, currency: invoice.currency })}</p>
       <span className={`w-fit rounded-full px-2 py-0.5 text-[0.85rem] font-semibold ${badge.className}`}>{badge.label}</span>
+      {invoice.status === 'PAID' ? (
+        <>
+          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Receipt for ${invoice.description}`} onClick={() => receiptRef.current?.showModal()}>
+            Receipt
+          </button>
+          <ReceiptDialog dialogRef={receiptRef} organizationName={membership?.organization.name ?? ''} invoice={invoice} />
+        </>
+      ) : null}
       {isPayable ? <PayInvoiceButton organizationId={organizationId} invoiceId={invoice.id} description={invoice.description} /> : null}
     </li>
   )

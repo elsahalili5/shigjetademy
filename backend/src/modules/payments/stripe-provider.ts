@@ -35,6 +35,27 @@ const toPaymentEvent = ({ event, outcome, reason }: { event: Stripe.Event; outco
   }
 }
 
+/** A refund the provider reports as done. One we started carries our refund id and is settled by the refund service itself; one made in the provider's dashboard has none. */
+const toRefundEvent = (event: Stripe.Event): PaymentEvent | null => {
+  const refund = event.data.object as Stripe.Refund
+  if (refund.status !== 'succeeded') return null
+  const intent = refund.payment_intent
+  return {
+    eventId: event.id,
+    eventType: event.type,
+    outcome: 'refunded',
+    paymentId: null,
+    checkoutId: null,
+    providerPaymentId: typeof intent === 'string' ? intent : (intent?.id ?? null),
+    amountMinor: refund.amount,
+    currency: refund.currency.toUpperCase(),
+    reason: refund.reason ?? null,
+    providerRefundId: refund.id,
+    ourRefundId: refund.metadata?.refund_id ?? null,
+    payload: event,
+  }
+}
+
 /** The webhook events that decide a payment: paid now, paid later (a bank method), failed later, or never completed */
 const mapEvent = (event: Stripe.Event): PaymentEvent | null => {
   switch (event.type) {
@@ -49,6 +70,9 @@ const mapEvent = (event: Stripe.Event): PaymentEvent | null => {
       return toPaymentEvent({ event, outcome: 'failed', reason: 'The payment failed.' })
     case 'checkout.session.expired':
       return toPaymentEvent({ event, outcome: 'failed', reason: 'The checkout expired before it was paid.' })
+    case 'refund.created':
+    case 'refund.updated':
+      return toRefundEvent(event)
     default:
       return null
   }

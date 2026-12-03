@@ -4,8 +4,9 @@ import type { Prisma } from '@generated/prisma/client.ts'
 import { splitPayment } from '@shigjetademy/shared/money'
 import { prisma } from '@lib/prisma.ts'
 import type { PaymentEvent, PaymentProvider } from './payment-provider.ts'
+import { recordProviderRefund } from './refunds.service.ts'
 
-export type WebhookOutcome = 'paid' | 'failed' | 'duplicate' | 'ignored' | 'unknown_payment' | 'mismatch' | 'invoice_not_open' | 'already_processed'
+export type WebhookOutcome = 'paid' | 'failed' | 'refunded' | 'duplicate' | 'ignored' | 'unknown_payment' | 'mismatch' | 'invoice_not_open' | 'already_processed'
 
 const isUniqueViolation = (error: unknown) => typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
 
@@ -55,6 +56,28 @@ const applyFailure = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome>
   return count > 0 ? 'failed' : 'already_processed'
 }
 
+const applyRefund = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome> => {
+  // A refund we started is settled by the refund service when the provider answers it; this event is only its echo
+  if (event.ourRefundId) return 'already_processed'
+  if (!event.providerPaymentId || !event.providerRefundId || event.amountMinor === null) return 'unknown_payment'
+  return recordProviderRefund({ tx, providerPaymentId: event.providerPaymentId, providerRefundId: event.providerRefundId, amountMinor: event.amountMinor, currency: event.currency, reason: event.reason })
+}
+
+const applyEvent = (params: ApplyParams): Promise<WebhookOutcome> => {
+  switch (params.event.outcome) {
+    case 'succeeded':
+      return applySuccess(params)
+    case 'failed':
+      return applyFailure(params)
+    case 'refunded':
+      return applyRefund(params)
+    default: {
+      const unhandled: never = params.event.outcome
+      return unhandled
+    }
+  }
+}
+
 type HandleWebhookParams = {
   provider: PaymentProvider
   rawBody: Buffer
@@ -69,7 +92,7 @@ export const handlePaymentWebhook = async ({ provider, rawBody, signature }: Han
   const run = async (): Promise<WebhookOutcome> =>
     prisma.$transaction(async (tx) => {
       const record = await tx.paymentWebhookEvent.create({ data: { provider: provider.name, event_id: event.eventId, event_type: event.eventType, payload: event.payload as Prisma.InputJsonValue }, select: { id: true } })
-      const outcome = event.outcome === 'succeeded' ? await applySuccess({ tx, event }) : await applyFailure({ tx, event })
+      const outcome = await applyEvent({ tx, event })
       await tx.paymentWebhookEvent.update({ where: { id: record.id }, data: { outcome, processed_at: new Date() } })
       return outcome
     })

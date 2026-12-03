@@ -45,6 +45,15 @@ describe('the Stripe provider', () => {
       expect(provider.parseWebhook(signed(event('checkout.session.expired', session({ payment_status: 'unpaid' }))))).toMatchObject({ outcome: 'failed', reason: expect.stringContaining('expired') })
     })
 
+    it('reads a finished refund, with our refund id when we started it and none when it came from the dashboard', () => {
+      const refund = (overrides: object) => ({ id: 're_1', object: 'refund', status: 'succeeded', amount: 2_500, currency: 'eur', payment_intent: 'pi_test_1', metadata: {}, ...overrides })
+      const refundEvent = (type: string, object: object) => ({ id: `evt_${type}`, object: 'event', type, data: { object } })
+
+      expect(provider.parseWebhook(signed(refundEvent('refund.created', refund({}))))).toMatchObject({ outcome: 'refunded', providerPaymentId: 'pi_test_1', providerRefundId: 're_1', amountMinor: 2_500, currency: 'EUR', ourRefundId: null })
+      expect(provider.parseWebhook(signed(refundEvent('refund.updated', refund({ metadata: { refund_id: 'ours-1' } }))))).toMatchObject({ outcome: 'refunded', ourRefundId: 'ours-1' })
+      expect(provider.parseWebhook(signed(refundEvent('refund.created', refund({ status: 'pending' }))))).toBeNull()
+    })
+
     it('ignores events that decide nothing', () => {
       expect(provider.parseWebhook(signed(event('customer.created', session())))).toBeNull()
     })

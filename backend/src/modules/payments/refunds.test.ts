@@ -139,3 +139,60 @@ describe('refunding a payment', () => {
     expect((await refund(world.artaInvoice.id)).status).toBe(503)
   })
 })
+
+describe('a refund made in the provider’s own dashboard', () => {
+  const dashboardRefund = async ({ payment, id, amountMinor, ourRefundId, eventId = `evt_${id}` }: { payment: { provider_payment_id: string | null }; id: string; amountMinor: number; ourRefundId?: string; eventId?: string }) => {
+    const { body, signature } = signedWebhook({ id: eventId, type: 'refunded', paymentId: null, providerPaymentId: payment.provider_payment_id ?? undefined, amountMinor, currency: 'EUR', providerRefundId: id, ourRefundId })
+    return request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').set('stripe-signature', signature).send(body)
+  }
+
+  it('is recorded in the ledger with the fee reversed in proportion', async () => {
+    const payment = await payInvoice(world.artaInvoice.id)
+
+    const response = await dashboardRefund({ payment, id: 're_dash_1', amountMinor: 4_000 })
+
+    expect(response.body.outcome).toBe('refunded')
+    expect(await prisma.ledgerEntry.findFirstOrThrow({ where: { payment_id: payment.id, kind: 'REFUND' } })).toMatchObject({ gross_minor: -4_000, fee_minor: -120, net_minor: -3_880 })
+    expect(await prisma.refund.findFirstOrThrow({ where: { payment_id: payment.id } })).toMatchObject({ status: 'SUCCEEDED', provider_refund_id: 're_dash_1', requested_by_user_id: null })
+  })
+
+  it('counts once however often the provider reports it', async () => {
+    const payment = await payInvoice(world.artaInvoice.id)
+
+    await dashboardRefund({ payment, id: 're_dash_1', amountMinor: 4_000 })
+    const sameEvent = await dashboardRefund({ payment, id: 're_dash_1', amountMinor: 4_000 })
+    const again = await dashboardRefund({ payment, id: 're_dash_1', amountMinor: 4_000, eventId: 'evt_update' })
+    expect(sameEvent.body.outcome).toBe('duplicate')
+
+    expect(again.body.outcome).toBe('already_processed')
+    expect(await prisma.ledgerEntry.count({ where: { payment_id: payment.id, kind: 'REFUND' } })).toBe(1)
+  })
+
+  it('leaves alone the echo of a refund staff started here', async () => {
+    const payment = await payInvoice(world.artaInvoice.id)
+    await refund(world.artaInvoice.id, { amount_minor: 2_500 })
+    const ours = await prisma.refund.findFirstOrThrow({ where: { payment_id: payment.id } })
+
+    const echo = await dashboardRefund({ payment, id: ours.provider_refund_id ?? 're_x', amountMinor: 2_500, ourRefundId: ours.id })
+
+    expect(echo.body.outcome).toBe('already_processed')
+    expect(await prisma.ledgerEntry.count({ where: { payment_id: payment.id, kind: 'REFUND' } })).toBe(1)
+  })
+
+  it('is not recorded when it is for more than was left to refund', async () => {
+    const payment = await payInvoice(world.artaInvoice.id)
+    await refund(world.artaInvoice.id, { amount_minor: 9_000 })
+
+    const response = await dashboardRefund({ payment, id: 're_dash_2', amountMinor: 2_000 })
+
+    expect(response.body.outcome).toBe('mismatch')
+    expect(await prisma.refund.count({ where: { payment_id: payment.id } })).toBe(1)
+  })
+
+  it('is ignored for a payment we don’t know', async () => {
+    const response = await dashboardRefund({ payment: { provider_payment_id: 'pi_unknown' }, id: 're_dash_3', amountMinor: 1_000 })
+
+    expect(response.body.outcome).toBe('unknown_payment')
+  })
+})
+
