@@ -66,7 +66,7 @@ export const PaymentController = {
       if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
       const studentId = await findOwnStudentId({ organizationId: req.params.organizationId, userId: req.user.id })
       if (!studentId) throw new HttpError(403, 'Your school hasn’t linked a student record to your login yet.')
-      const session = await startCheckout({ ...req.params, studentId, payerUserId: req.user.id, returnPath: '/dashboard/my-school' })
+      const session = await startCheckout({ ...req.params, studentId, payerUserId: req.user.id, returnPath: '/dashboard/my-payments' })
       return res.status(200).json({ data: session })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to start the payment' })
@@ -88,7 +88,7 @@ export const PaymentController = {
   checkoutChild: async (req: AuthRequest & TypedRequest<unknown, InvoiceParam & { studentId: string }>, res: Response) => {
     try {
       if (!req.user || !req.childStudentId) return res.status(401).json({ error: 'Unauthorized' })
-      const session = await startCheckout({ organizationId: req.params.organizationId, invoiceId: req.params.invoiceId, studentId: req.childStudentId, payerUserId: req.user.id, returnPath: `/dashboard/my-children/${req.childStudentId}` })
+      const session = await startCheckout({ organizationId: req.params.organizationId, invoiceId: req.params.invoiceId, studentId: req.childStudentId, payerUserId: req.user.id, returnPath: `/dashboard/my-children/${req.childStudentId}?tab=payments` })
       return res.status(200).json({ data: session })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to start the payment' })

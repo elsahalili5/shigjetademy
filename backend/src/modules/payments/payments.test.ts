@@ -138,6 +138,14 @@ describe('what students and parents read', () => {
 })
 
 describe('starting a payment', () => {
+  it('sends a student back to their payments page and a parent back to the child’s payments tab', async () => {
+    await as({ email: 'arta@student.test', method: 'post', url: org(`me/invoices/${world.artaInvoice.id}/checkout`) })
+    await as({ email: 'parent@family.test', method: 'post', url: org(`me/children/${world.besa.id}/invoices/${world.besaInvoice.id}/checkout`) })
+
+    expect(fake.checkouts[0]?.successUrl).toMatch(/\/dashboard\/my-payments\?payment=success$/)
+    expect(fake.checkouts[1]?.cancelUrl).toMatch(new RegExp(`/dashboard/my-children/${world.besa.id}\\?tab=payments&payment=cancelled$`))
+  })
+
   it('opens a hosted checkout for the invoice’s own amount and currency, and leaves it unpaid', async () => {
     const response = await as({ email: 'arta@student.test', method: 'post', url: org(`me/invoices/${world.artaInvoice.id}/checkout`) })
 
