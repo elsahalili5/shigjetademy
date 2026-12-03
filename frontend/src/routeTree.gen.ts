@@ -50,6 +50,7 @@ import { Route as DashboardMyTeachingRouteImport } from './routes/dashboard/my-t
 import { Route as DashboardOrganizationProfileRouteImport } from './routes/dashboard/organization-profile'
 import { Route as DashboardOrganizationSettingsRouteImport } from './routes/dashboard/organization-settings'
 import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
+import { Route as DashboardPaymentsRouteImport } from './routes/dashboard/payments'
 import { Route as DashboardPerformanceRouteImport } from './routes/dashboard/performance'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard/profile'
 import { Route as DashboardProgressRouteImport } from './routes/dashboard/progress'
@@ -278,6 +279,11 @@ const DashboardOverviewRoute = DashboardOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardPaymentsRoute = DashboardPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardPerformanceRoute = DashboardPerformanceRouteImport.update({
   id: '/performance',
   path: '/performance',
@@ -430,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/organization-profile': typeof DashboardOrganizationProfileRoute
   '/dashboard/organization-settings': typeof DashboardOrganizationSettingsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/progress': typeof DashboardProgressRoute
@@ -491,6 +498,7 @@ export interface FileRoutesByTo {
   '/dashboard/organization-profile': typeof DashboardOrganizationProfileRoute
   '/dashboard/organization-settings': typeof DashboardOrganizationSettingsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/progress': typeof DashboardProgressRoute
@@ -556,6 +564,7 @@ export interface FileRoutesById {
   '/dashboard/organization-profile': typeof DashboardOrganizationProfileRoute
   '/dashboard/organization-settings': typeof DashboardOrganizationSettingsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/progress': typeof DashboardProgressRoute
@@ -620,6 +629,7 @@ export interface FileRouteTypes {
     | '/dashboard/organization-profile'
     | '/dashboard/organization-settings'
     | '/dashboard/overview'
+    | '/dashboard/payments'
     | '/dashboard/performance'
     | '/dashboard/profile'
     | '/dashboard/progress'
@@ -681,6 +691,7 @@ export interface FileRouteTypes {
     | '/dashboard/organization-profile'
     | '/dashboard/organization-settings'
     | '/dashboard/overview'
+    | '/dashboard/payments'
     | '/dashboard/performance'
     | '/dashboard/profile'
     | '/dashboard/progress'
@@ -745,6 +756,7 @@ export interface FileRouteTypes {
     | '/dashboard/organization-profile'
     | '/dashboard/organization-settings'
     | '/dashboard/overview'
+    | '/dashboard/payments'
     | '/dashboard/performance'
     | '/dashboard/profile'
     | '/dashboard/progress'
@@ -1068,6 +1080,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardOverviewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/payments': {
+      id: '/dashboard/payments'
+      path: '/payments'
+      fullPath: '/dashboard/payments'
+      preLoaderRoute: typeof DashboardPaymentsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/performance': {
       id: '/dashboard/performance'
       path: '/performance'
@@ -1288,6 +1307,7 @@ interface DashboardRouteRouteChildren {
   DashboardOrganizationProfileRoute: typeof DashboardOrganizationProfileRoute
   DashboardOrganizationSettingsRoute: typeof DashboardOrganizationSettingsRoute
   DashboardOverviewRoute: typeof DashboardOverviewRoute
+  DashboardPaymentsRoute: typeof DashboardPaymentsRoute
   DashboardPerformanceRoute: typeof DashboardPerformanceRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardProgressRoute: typeof DashboardProgressRoute
@@ -1334,6 +1354,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardOrganizationProfileRoute: DashboardOrganizationProfileRoute,
   DashboardOrganizationSettingsRoute: DashboardOrganizationSettingsRoute,
   DashboardOverviewRoute: DashboardOverviewRoute,
+  DashboardPaymentsRoute: DashboardPaymentsRoute,
   DashboardPerformanceRoute: DashboardPerformanceRoute,
   DashboardProfileRoute: DashboardProfileRoute,
   DashboardProgressRoute: DashboardProgressRoute,

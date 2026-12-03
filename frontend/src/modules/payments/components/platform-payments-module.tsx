@@ -1,0 +1,77 @@
+import { Wallet } from 'lucide-react'
+import type { PlatformPaymentsSummary } from '@shigjetademy/shared/payments'
+import { DashboardPageHeader } from '#/components/DashboardPageHeader'
+import { LoadError } from '#/components/LoadError'
+import { SectionCard } from '#/components/SectionCard'
+import { SkeletonRows } from '#/components/SkeletonRows'
+import { formatMoney } from '#/lib/payment-terms'
+import { usePlatformPaymentsSummary } from '../hooks/use-payments-summary'
+import { PaymentTotalsView } from './payment-totals'
+import { TransactionsSection } from './transactions-section'
+
+/** Payments for the platform admin: everything processed, Shigjetademy's fee, what is owed to institutions, each institution's share and every transaction */
+export function PlatformPaymentsModule() {
+  const summary = usePlatformPaymentsSummary()
+
+  return (
+    <div className="flex h-full min-w-0 flex-col overflow-y-auto">
+      <DashboardPageHeader icon={Wallet} title="Payments" subtitle="Money processed across Shigjetademy" />
+      <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
+        {summary.status === 'error' ? <LoadError what="payment totals" onRetry={() => void summary.refetch()} /> : null}
+        {summary.data ? <PaymentTotalsView totals={summary.data.totals} payableLabel="Owed to institutions" /> : null}
+        {summary.data ? (
+          <SectionCard title="By institution">
+            <InstitutionBreakdown organizations={summary.data.organizations} />
+          </SectionCard>
+        ) : summary.status === 'pending' ? (
+          <SkeletonRows />
+        ) : null}
+        <section aria-labelledby="platform-transactions">
+          <h2 id="platform-transactions" className="mb-2.5 text-[1.15rem] font-[650]">
+            Transactions
+          </h2>
+          <TransactionsSection organizationId={null} />
+        </section>
+      </div>
+    </div>
+  )
+}
+
+interface InstitutionBreakdownProps {
+  organizations: PlatformPaymentsSummary['organizations']
+}
+
+function InstitutionBreakdown({ organizations }: InstitutionBreakdownProps) {
+  if (organizations.length === 0) return <p className="px-5 py-4 text-ink-2">No institution has been paid yet.</p>
+  return (
+    <div className="w-full overflow-x-auto">
+      <table className="w-full border-collapse" aria-label="Commission by institution">
+        <thead className="border-b border-rule">
+          <tr>
+            <th scope="col" className="px-5 py-3 text-left text-[0.87rem] font-[650] text-ink-3">
+              Institution
+            </th>
+            {['Collected', 'Refunded', 'Platform fee', 'Owed to institution'].map((heading) => (
+              <th key={heading} scope="col" className="px-5 py-3 text-right text-[0.87rem] font-[650] text-ink-3">
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {organizations.flatMap(({ organization, totals }) =>
+            totals.map((row) => (
+              <tr key={`${organization.id}-${row.currency}`} className="border-b border-rule last:border-b-0">
+                <td className="px-5 py-3.5">{organization.name}</td>
+                <td className="tabular px-5 py-3.5 text-right">{formatMoney({ minor: row.collected_minor, currency: row.currency })}</td>
+                <td className="tabular px-5 py-3.5 text-right">{formatMoney({ minor: row.refunded_minor, currency: row.currency })}</td>
+                <td className="tabular px-5 py-3.5 text-right">{formatMoney({ minor: row.fee_minor, currency: row.currency })}</td>
+                <td className="tabular px-5 py-3.5 text-right">{formatMoney({ minor: row.payable_minor, currency: row.currency })}</td>
+              </tr>
+            )),
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}

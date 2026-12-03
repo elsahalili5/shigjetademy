@@ -48,6 +48,7 @@ const BUILT_MODULE_PAGES = {
   grades: '/dashboard/grades',
   tests: '/dashboard/tests',
   performance: '/dashboard/performance',
+  payments: '/dashboard/payments',
 } as const
 
 const isBuiltModule = (slug: string): slug is keyof typeof BUILT_MODULE_PAGES => slug in BUILT_MODULE_PAGES
@@ -67,6 +68,7 @@ const MODULE_PERMISSIONS = {
   grades: ['MANAGE_GRADES'],
   tests: ['MANAGE_TESTS'],
   performance: ['MANAGE_GRADES'],
+  payments: ['MANAGE_PAYMENTS'],
 } as const satisfies Partial<Record<ModuleSlug, readonly Permission[]>>
 
 const isGatedModule = (slug: ModuleSlug): slug is keyof typeof MODULE_PERMISSIONS => slug in MODULE_PERMISSIONS
