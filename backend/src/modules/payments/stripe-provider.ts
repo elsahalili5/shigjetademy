@@ -2,13 +2,14 @@
 // the 97% owed to an institution is tracked in the ledger, so nothing here depends on Stripe Connect.
 import Stripe from 'stripe'
 import { HttpError } from '@lib/httpError.ts'
-import type { CreateCheckoutParams, CreatedCheckout, ParseWebhookParams, PaymentEvent, PaymentProvider } from './payment-provider.ts'
+import type { CreateCheckoutParams, CreatedCheckout, CreateRefundParams, CreatedRefund, ParseWebhookParams, PaymentEvent, PaymentProvider } from './payment-provider.ts'
 
 export const STRIPE_PROVIDER = 'STRIPE'
 
 /** What the adapter uses of the Stripe client, so a test can stand in for it */
 export type StripeClient = {
   checkout: { sessions: { create: (params: Stripe.Checkout.SessionCreateParams, options: Stripe.RequestOptions) => Promise<Stripe.Checkout.Session> } }
+  refunds: { create: (params: Stripe.RefundCreateParams, options: Stripe.RequestOptions) => Promise<Stripe.Refund> }
   webhooks: { constructEvent: (payload: Buffer, signature: string, secret: string) => Stripe.Event }
 }
 
@@ -71,6 +72,11 @@ export const createStripeProvider = ({ client, webhookSecret }: StripeProviderPa
     )
     if (!session.url) throw new Error('Stripe returned a checkout without a link')
     return { checkoutId: session.id, url: session.url }
+  },
+
+  createRefund: async ({ refundId, providerPaymentId, amountMinor }: CreateRefundParams): Promise<CreatedRefund> => {
+    const refund = await client.refunds.create({ payment_intent: providerPaymentId, amount: amountMinor, metadata: { refund_id: refundId } }, { idempotencyKey: `refund-${refundId}` })
+    return { providerRefundId: refund.id }
   },
 
   parseWebhook: ({ rawBody, signature }: ParseWebhookParams) => {

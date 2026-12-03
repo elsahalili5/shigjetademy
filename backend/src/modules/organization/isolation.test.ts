@@ -185,6 +185,7 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'get', route: '/:organizationId/me/student/attendance' },
   { method: 'get', route: '/:organizationId/invoices' },
   { method: 'post', route: '/:organizationId/invoices/:invoiceId/void' },
+  { method: 'post', route: '/:organizationId/invoices/:invoiceId/refund' },
   { method: 'get', route: '/:organizationId/me/invoices' },
   { method: 'post', route: '/:organizationId/me/invoices/:invoiceId/checkout' },
   { method: 'get', route: '/:organizationId/me/children/:studentId/invoices' },

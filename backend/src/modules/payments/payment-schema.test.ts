@@ -74,8 +74,25 @@ describe('payment tables', () => {
     const entry = { organization_id: fixture.organization.id, payment_id: payment.id, invoice_id: fixture.invoice.id, currency: 'EUR', fee_rate_bps: 300 }
     await prisma.ledgerEntry.create({ data: { ...entry, kind: 'PAYMENT', gross_minor: 10_000, fee_minor: 300, net_minor: 9_700 } })
 
-    await expect(prisma.ledgerEntry.create({ data: { ...entry, kind: 'REFUND', gross_minor: -5_000, fee_minor: -150, net_minor: -4_850 } })).resolves.toBeDefined()
-    await expect(prisma.ledgerEntry.create({ data: { ...entry, kind: 'REFUND', gross_minor: -5_000, fee_minor: -150, net_minor: -4_850 } })).resolves.toBeDefined()
+    const refundRow = () => prisma.refund.create({ data: { organization_id: fixture.organization.id, payment_id: payment.id, invoice_id: fixture.invoice.id, amount_minor: 5_000, currency: 'EUR', status: 'SUCCEEDED' } })
+    const refundEntry = { ...entry, kind: 'REFUND' as const, gross_minor: -5_000, fee_minor: -150, net_minor: -4_850 }
+
+    await expect(prisma.ledgerEntry.create({ data: { ...refundEntry, refund_id: (await refundRow()).id } })).resolves.toBeDefined()
+    await expect(prisma.ledgerEntry.create({ data: { ...refundEntry, refund_id: (await refundRow()).id } })).resolves.toBeDefined()
+  })
+
+  it('ties a refund entry to its refund, once, and keeps the payment’s own entry free of one', async () => {
+    const fixture = await createPaymentFixture()
+    const payment = await addPayment(fixture)
+    const entry = { organization_id: fixture.organization.id, payment_id: payment.id, invoice_id: fixture.invoice.id, currency: 'EUR', fee_rate_bps: 300 }
+    const refund = await prisma.refund.create({ data: { organization_id: fixture.organization.id, payment_id: payment.id, invoice_id: fixture.invoice.id, amount_minor: 5_000, currency: 'EUR', status: 'SUCCEEDED' } })
+    const refundEntry = { ...entry, kind: 'REFUND' as const, gross_minor: -5_000, fee_minor: -150, net_minor: -4_850 }
+
+    await expect(prisma.ledgerEntry.create({ data: refundEntry })).rejects.toThrow()
+    await expect(prisma.ledgerEntry.create({ data: { ...entry, kind: 'PAYMENT', gross_minor: 10_000, fee_minor: 300, net_minor: 9_700, refund_id: refund.id } })).rejects.toThrow()
+    await prisma.ledgerEntry.create({ data: { ...refundEntry, refund_id: refund.id } })
+    await expect(prisma.ledgerEntry.create({ data: { ...refundEntry, refund_id: refund.id } })).rejects.toThrow()
+    await expect(prisma.refund.create({ data: { organization_id: fixture.organization.id, payment_id: payment.id, invoice_id: fixture.invoice.id, amount_minor: 0, currency: 'EUR' } })).rejects.toThrow()
   })
 
   it('keeps a webhook event to one record per provider and event id', async () => {

@@ -32,6 +32,7 @@ const buildInvoice = (overrides: Partial<Invoice>): Invoice => ({
   course: { id: 'course-1', name: 'Mathematics' },
   is_overdue: false,
   has_pending_payment: false,
+  refunded_minor: 0,
   ...overrides,
 })
 
@@ -90,6 +91,14 @@ describe('A student’s payments', () => {
 
     expect(await screen.findByText('Payment processing')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Pay/ })).not.toBeInTheDocument()
+  })
+
+  it('shows what was refunded on a paid invoice', async () => {
+    serveStudent([buildInvoice({ id: 'a', description: 'Physics', status: 'PAID', paid_at: '2026-11-20T09:00:00.000Z', refunded_minor: 2500 }), buildInvoice({ id: 'b', description: 'Biology', status: 'PAID', paid_at: '2026-11-21T09:00:00.000Z', refunded_minor: 12000 })])
+    renderRoute('/dashboard/my-payments')
+
+    expect(await screen.findByText('€25.00 refunded')).toBeInTheDocument()
+    expect(screen.getByText('Refunded in full')).toBeInTheDocument()
   })
 
   it('flags an overdue invoice', async () => {

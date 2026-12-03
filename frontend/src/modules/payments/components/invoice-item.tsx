@@ -31,6 +31,9 @@ const getBadge = (invoice: Invoice): InvoiceBadge => {
   }
 }
 
+const getRefundNote = (invoice: Invoice) =>
+  invoice.refunded_minor >= invoice.amount_minor ? 'Refunded in full' : `${formatMoney({ minor: invoice.refunded_minor, currency: invoice.currency })} refunded`
+
 /** One invoice: what it is for, the amount, when it falls due or was paid, and a way to pay while it is open */
 export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
   const formatDay = useFormatDay()
@@ -59,6 +62,7 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
             </span>
           )}
         </p>
+        {invoice.refunded_minor > 0 ? <p className="text-[0.93rem] text-ink-2">{getRefundNote(invoice)}</p> : null}
       </div>
       <p className="tabular font-semibold">{formatMoney({ minor: invoice.amount_minor, currency: invoice.currency })}</p>
       <span className={`w-fit rounded-full px-2 py-0.5 text-[0.85rem] font-semibold ${badge.className}`}>{badge.label}</span>

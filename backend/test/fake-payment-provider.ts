@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { HttpError } from '@lib/httpError.ts'
-import type { CreateCheckoutParams, ParseWebhookParams, PaymentEvent, PaymentProvider } from '@modules/payments/payment-provider.ts'
+import type { CreateCheckoutParams, CreateRefundParams, ParseWebhookParams, PaymentEvent, PaymentProvider } from '@modules/payments/payment-provider.ts'
 
 const SECRET = 'whsec_test_fake'
 
@@ -25,7 +25,9 @@ export const signedWebhook = (event: FakeEvent, { isTampered = false } = {}) => 
 
 export const createFakePaymentProvider = () => {
   const checkouts: CreateCheckoutParams[] = []
+  const refunds: CreateRefundParams[] = []
   let isFailing = false
+  let isRefundFailing = false
 
   const provider: PaymentProvider = {
     name: 'FAKE',
@@ -33,6 +35,11 @@ export const createFakePaymentProvider = () => {
       if (isFailing) throw new Error('The provider is down')
       checkouts.push(params)
       return { checkoutId: `cs_fake_${params.paymentId}`, url: `https://checkout.fake.test/${params.paymentId}` }
+    },
+    createRefund: async (params) => {
+      if (isRefundFailing) throw new Error('The provider refused the refund')
+      refunds.push(params)
+      return { providerRefundId: `re_fake_${params.refundId}` }
     },
     parseWebhook: ({ rawBody, signature }: ParseWebhookParams): PaymentEvent | null => {
       const expected = Buffer.from(sign(rawBody.toString('utf8')))
@@ -57,6 +64,10 @@ export const createFakePaymentProvider = () => {
   return {
     provider,
     checkouts,
+    refunds,
+    failNextRefunds: (value: boolean) => {
+      isRefundFailing = value
+    },
     failNextCheckouts: (value: boolean) => {
       isFailing = value
     },

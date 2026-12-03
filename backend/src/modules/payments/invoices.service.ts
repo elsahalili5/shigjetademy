@@ -35,9 +35,10 @@ type ToInvoiceParams = {
   invoice: StoredInvoice
   today: string
   pendingInvoiceIds: Set<string>
+  refundedByInvoice: Map<string, number>
 }
 
-const toInvoiceJson = ({ invoice, today, pendingInvoiceIds }: ToInvoiceParams): Invoice => {
+const toInvoiceJson = ({ invoice, today, pendingInvoiceIds, refundedByInvoice }: ToInvoiceParams): Invoice => {
   if (!isPaymentCurrency(invoice.currency)) throw new Error(`Unsupported currency ${invoice.currency}`)
   const dueDate = toDay(invoice.due_date)
   return {
@@ -54,6 +55,7 @@ const toInvoiceJson = ({ invoice, today, pendingInvoiceIds }: ToInvoiceParams): 
     course: invoice.course,
     is_overdue: invoice.status === 'OPEN' && dueDate < today,
     has_pending_payment: pendingInvoiceIds.has(invoice.id),
+    refunded_minor: refundedByInvoice.get(invoice.id) ?? 0,
   }
 }
 
@@ -71,12 +73,14 @@ export const listInvoices = async ({ organizationId, studentId, status }: ListIn
     select: invoiceSelect,
     take: 500,
   })
-  const [today, pending] = await Promise.all([
+  const [today, pending, refunds] = await Promise.all([
     getOrganizationToday({ db: prisma, organizationId }),
     prisma.payment.findMany({ where: { invoice_id: { in: invoices.map((invoice) => invoice.id) }, status: 'PENDING', created_at: { gt: getPendingSince() } }, select: { invoice_id: true } }),
+    prisma.refund.groupBy({ by: ['invoice_id'], where: { invoice_id: { in: invoices.map((invoice) => invoice.id) }, status: 'SUCCEEDED' }, _sum: { amount_minor: true } }),
   ])
   const pendingInvoiceIds = new Set(pending.map((payment) => payment.invoice_id))
-  return invoices.map((invoice) => toInvoiceJson({ invoice, today, pendingInvoiceIds }))
+  const refundedByInvoice = new Map(refunds.map((row) => [row.invoice_id, row._sum.amount_minor ?? 0]))
+  return invoices.map((invoice) => toInvoiceJson({ invoice, today, pendingInvoiceIds, refundedByInvoice }))
 }
 
 type VoidInvoiceParams = {
@@ -99,5 +103,5 @@ export const voidInvoice = async ({ organizationId, invoiceId }: VoidInvoicePara
     return tx.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: invoiceSelect })
   })
   const today = await getOrganizationToday({ db: prisma, organizationId })
-  return toInvoiceJson({ invoice: voided, today, pendingInvoiceIds: new Set() })
+  return toInvoiceJson({ invoice: voided, today, pendingInvoiceIds: new Set(), refundedByInvoice: new Map() })
 }
