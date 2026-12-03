@@ -134,7 +134,7 @@ describe('refunding a payment', () => {
 
   it('refuses a refund when no payment provider is set up', async () => {
     await payInvoice(world.artaInvoice.id)
-    setPaymentProvider(undefined)
+    setPaymentProvider(null)
 
     expect((await refund(world.artaInvoice.id)).status).toBe(503)
   })
