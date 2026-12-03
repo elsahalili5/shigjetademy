@@ -24,6 +24,7 @@ import materialRoutes from '@modules/materials/materials.routes.ts'
 import lessonPlanRoutes from '@modules/attendance/lesson-plans.routes.ts'
 import locationRoutes from '@modules/location/location.routes.ts'
 import myChildrenRoutes from '@modules/my-children/my-children.routes.ts'
+import simulatedPaymentRoutes from '@modules/payments/simulated-payments.routes.ts'
 import paymentRoutes, { platformPaymentRoutes } from '@modules/payments/payments.routes.ts'
 import { PaymentController } from '@modules/payments/payments.controller.ts'
 import organizationRoutes from '@modules/organization/organization.routes.ts'
@@ -61,6 +62,8 @@ app.use('/api/invitations', invitationRoutes)
 app.use('/api/organizations', organizationRoutes)
 app.use('/api/platform', platformSettingsRoutes)
 app.use('/api/platform', platformPaymentRoutes)
+// The pages of the simulated payment provider; they answer 404 unless it is the one in use
+app.use('/api/dev', simulatedPaymentRoutes)
 app.use('/api/organizations', locationRoutes)
 app.use('/api/organizations', roomRoutes)
 app.use('/api/organizations', scheduleRoutes)
