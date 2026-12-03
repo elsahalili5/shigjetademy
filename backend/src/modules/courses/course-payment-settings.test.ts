@@ -110,6 +110,19 @@ describe('a course’s payment settings', () => {
     expect(versions[0]?.installments).toHaveLength(2)
   })
 
+  it('invoices the students already enrolled as soon as a price is saved, once', async () => {
+    const courseId = (await addCourse()).body.data.id
+    const year = await prisma.academicYear.create({ data: { organization_id: organizationId, name: '2026–27', start_date: new Date('2026-09-01'), end_date: new Date('2027-06-30'), is_current: true } })
+    const group = await prisma.group.create({ data: { organization_id: organizationId, course_id: courseId, name: 'Group A', academic_year_id: year.id } })
+    const student = await prisma.student.create({ data: { organization_id: organizationId, first_name: 'Elsa', last_name: 'Halili', student_number: 'STU-1' } })
+    await prisma.groupEnrolment.create({ data: { group_id: group.id, student_id: student.id, enrolled_on: new Date('2026-09-05') } })
+
+    await editCourse({ courseId, payment: ONE_TIME })
+    await editCourse({ courseId, payment: ONE_TIME })
+
+    expect(await prisma.invoice.findMany({ where: { student_id: student.id }, select: { amount_minor: true, status: true } })).toEqual([{ amount_minor: 12_000, status: 'OPEN' }])
+  })
+
   it('leaves the terms as they are when an edit says nothing about payment', async () => {
     const courseId = (await addCourse(ONE_TIME)).body.data.id as string
 

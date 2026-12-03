@@ -78,13 +78,13 @@ export const issueInvoicesForEnrolment = async ({ tx, enrolmentId, today }: Issu
   return created
 }
 
-/** The daily run: every active enrolment of a course with a paid plan, in its own transaction so one failure leaves the others issued. Returns how many invoices it issued. */
-export const issueDueInvoices = async () => {
+/** The daily run, and the run when a course's terms are saved (for that course only): every active enrolment of a course with a paid plan, in its own transaction so one failure leaves the others issued. Returns how many invoices it issued. */
+export const issueDueInvoices = async ({ courseId }: { courseId?: string } = {}) => {
   const enrolments = await prisma.groupEnrolment.findMany({
     where: {
       withdrawn_on: null,
       student: { status: 'ACTIVE' },
-      group: { status: 'ACTIVE', course: { payment_plans: { some: { payment_type: { not: 'FREE' } } } } },
+      group: { status: 'ACTIVE', course_id: courseId, course: { payment_plans: { some: { payment_type: { not: 'FREE' } } } } },
     },
     select: { id: true, group: { select: { organization_id: true } } },
   })
