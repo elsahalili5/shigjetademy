@@ -73,6 +73,8 @@ export type Invoice = {
   is_overdue: boolean
   /** A payment has been started and not yet confirmed */
   has_pending_payment: boolean
+  /** What has been given back so far, in minor units; zero when nothing was */
+  refunded_minor: number
 }
 
 /** Where to send the payer to pay an invoice */

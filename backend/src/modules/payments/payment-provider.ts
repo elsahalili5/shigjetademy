@@ -40,9 +40,23 @@ export type ParseWebhookParams = {
   signature: string | undefined
 }
 
+export type CreateRefundParams = {
+  /** Our refund id: sent as the idempotency key, so a retry never refunds twice */
+  refundId: string
+  providerPaymentId: string
+  amountMinor: number
+  currency: PaymentCurrency
+}
+
+export type CreatedRefund = {
+  providerRefundId: string
+}
+
 export type PaymentProvider = {
   name: string
   createCheckout: (params: CreateCheckoutParams) => Promise<CreatedCheckout>
+  /** Gives money back for a payment the provider took; throws when the provider refuses */
+  createRefund: (params: CreateRefundParams) => Promise<CreatedRefund>
   /** Verifies the signature on the raw body and returns the event, or null for an event type we don't act on; throws when the signature is wrong */
   parseWebhook: (params: ParseWebhookParams) => PaymentEvent | null
 }

@@ -292,6 +292,7 @@ model User {
   lecturer_records     Lecturer[]
   guardian_records     Guardian[]
   payments_made        Payment[]
+  refunds_requested    Refund[]
 }
 
 /// Platform-wide roles (PLATFORM_ADMIN); organization roles live on Membership
@@ -402,6 +403,7 @@ model Organization {
   billing              OrganizationBilling?
   invoices             Invoice[]
   payments             Payment[]
+  refunds              Refund[]
   ledger_entries       LedgerEntry[]
 }
 
@@ -1556,6 +1558,7 @@ model Invoice {
   plan         CoursePaymentPlan @relation(fields: [plan_id], references: [id], onDelete: Restrict)
   payments     Payment[]
   ledger       LedgerEntry[]
+  refunds      Refund[]
 
   @@unique([student_id, course_id, period_key])
   @@index([organization_id, status, due_date])
@@ -1601,6 +1604,7 @@ model Payment {
   payer        User?         @relation(fields: [payer_user_id], references: [id], onDelete: SetNull)
   guardian     Guardian?     @relation(fields: [guardian_id], references: [id], onDelete: SetNull)
   ledger       LedgerEntry[]
+  refunds      Refund[]
 
   @@unique([provider, provider_checkout_id])
   @@unique([provider, provider_payment_id])
@@ -1613,6 +1617,41 @@ enum LedgerEntryKind {
   REFUND
 }
 
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// Money given back for a successful payment, in part or in full. It is SUCCEEDED once the provider has accepted the refund, and only then does the ledger get its negative
+/// entry. The sum of PENDING and SUCCEEDED refunds of a payment never passes what was paid (checked under a row lock). Refunds are kept, never deleted.
+model Refund {
+  id                   String       @id @default(uuid()) @db.Uuid
+  organization_id      String       @db.Uuid
+  payment_id           String       @db.Uuid
+  invoice_id           String       @db.Uuid
+  amount_minor         Int
+  currency             String       @db.Char(3)
+  status               RefundStatus @default(PENDING)
+  reason               String?
+  provider_refund_id   String?
+  failure_reason       String?
+  requested_by_user_id String?      @db.Uuid
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  payment      Payment       @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  invoice      Invoice       @relation(fields: [invoice_id], references: [id], onDelete: Restrict)
+  requested_by User?         @relation(fields: [requested_by_user_id], references: [id], onDelete: SetNull)
+  ledger       LedgerEntry[]
+
+  @@unique([payment_id, provider_refund_id])
+  @@index([organization_id, status])
+  @@index([invoice_id])
+}
+
 /// The money movement of a successful payment, written once when it succeeds: the gross amount, Shigjetademy's fee and the net the institution is owed, with the
 /// rate used so a later rate change never rewrites it. A refund adds a negative entry. CHECK in the migration: gross = fee + net. A partial unique index allows one
 /// PAYMENT entry per payment.
@@ -1621,6 +1660,7 @@ model LedgerEntry {
   organization_id String          @db.Uuid
   payment_id      String          @db.Uuid
   invoice_id      String          @db.Uuid
+  refund_id       String?         @unique @db.Uuid
   kind            LedgerEntryKind
   gross_minor     Int
   fee_minor       Int
@@ -1633,6 +1673,7 @@ model LedgerEntry {
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   payment      Payment      @relation(fields: [payment_id], references: [id], onDelete: Restrict)
   invoice      Invoice      @relation(fields: [invoice_id], references: [id], onDelete: Restrict)
+  refund       Refund?      @relation(fields: [refund_id], references: [id], onDelete: Restrict)
 
   @@index([organization_id, created_at])
   @@index([payment_id])

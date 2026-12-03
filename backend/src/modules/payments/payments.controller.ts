@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import { z } from 'zod'
+import { MAX_AMOUNT_MINOR } from '@shigjetademy/shared/money'
 import { INVOICE_STATUSES } from '@shigjetademy/shared/payments'
 import { HttpError, sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
@@ -7,6 +8,7 @@ import { prisma } from '@lib/prisma.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { startCheckout } from './checkout.service.ts'
 import { listInvoices, voidInvoice } from './invoices.service.ts'
+import { refundInvoice } from './refunds.service.ts'
 import { handlePaymentWebhook } from './payment-webhook.service.ts'
 import { getPaymentProvider } from './provider-registry.ts'
 
@@ -17,9 +19,18 @@ export const listInvoicesQuerySchema = z.object({
 
 export const invoiceParamSchema = z.object({ organizationId: z.uuid('Invalid organization id'), invoiceId: z.uuid('Invalid invoice id') })
 
+export const refundBodySchema = z.object({
+  amount_minor: z.number().int().min(1).max(MAX_AMOUNT_MINOR).optional(),
+  reason: z.string().trim().max(500).optional(),
+})
+  // Asking for a refund with no body refunds everything that is left
+  .default({})
+
 type InvoiceParam = z.infer<typeof invoiceParamSchema>
 
 type ListRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam, z.infer<typeof listInvoicesQuerySchema>>
+
+type RefundRequest = AuthRequest & TypedRequest<z.infer<typeof refundBodySchema>, InvoiceParam>
 
 type InvoiceRequest = AuthRequest & TypedRequest<unknown, InvoiceParam>
 
@@ -46,6 +57,17 @@ export const PaymentController = {
       return res.status(200).json({ data: invoice })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to void the invoice' })
+    }
+  },
+
+  // Gives money back for a paid invoice: all of what is left by default, or the amount asked for
+  refundInvoice: async (req: RefundRequest, res: Response) => {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const refund = await refundInvoice({ ...req.params, requestedByUserId: req.user.id, amountMinor: req.body.amount_minor, reason: req.body.reason })
+      return res.status(201).json({ data: refund })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to refund the payment' })
     }
   },
 
