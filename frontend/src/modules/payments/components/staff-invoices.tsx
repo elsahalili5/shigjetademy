@@ -5,8 +5,8 @@ import type { InvoiceStatus } from '@shigjetademy/shared/payments'
 import { EmptyMessage } from '#/components/EmptyMessage'
 import { LoadError } from '#/components/LoadError'
 import { SkeletonRows } from '#/components/SkeletonRows'
-import { StatusTabs } from '#/components/StatusTabs'
 import { useStaffInvoices } from '../hooks/use-staff-invoices'
+import { FilterChips } from './filter-chips'
 import { StaffInvoiceRow } from './staff-invoice-row'
 
 interface StaffInvoicesProps {
@@ -22,7 +22,7 @@ export function StaffInvoices({ organizationId }: StaffInvoicesProps) {
 
   return (
     <div className="grid gap-4">
-      <StatusTabs label="Invoice status" statuses={INVOICE_STATUSES} labels={STATUS_LABELS} current={status} onChange={setStatus} />
+      <FilterChips label="Invoice status" options={INVOICE_STATUSES} labels={STATUS_LABELS} current={status} onChange={setStatus} />
       <InvoiceList organizationId={organizationId} status={status} query={invoices} />
     </div>
   )

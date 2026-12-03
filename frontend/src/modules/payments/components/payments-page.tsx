@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { LoadError } from '#/components/LoadError'
-import { StatusTabs } from '#/components/StatusTabs'
 import { usePaymentsSummary } from '../hooks/use-payments-summary'
 import { PaymentTotalsView } from './payment-totals'
+import { UnderlineTabs } from './underline-tabs'
 import { StaffInvoices } from './staff-invoices'
 import { TransactionsSection } from './transactions-section'
 
@@ -30,7 +30,7 @@ export function PaymentsPage({ organizationId, organizationName }: PaymentsPageP
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         {summary.status === 'error' ? <LoadError what="payment totals" onRetry={() => void summary.refetch()} /> : null}
         {summary.data ? <PaymentTotalsView totals={summary.data.totals} payableLabel="Owed to you" /> : null}
-        <StatusTabs label="Payments sections" statuses={SECTIONS} labels={SECTION_LABELS} current={section} onChange={setSection} />
+        <UnderlineTabs label="Payments sections" tabs={SECTIONS} labels={SECTION_LABELS} current={section} onChange={setSection} />
         {section === 'transactions' ? <TransactionsSection organizationId={organizationId} /> : <StaffInvoices organizationId={organizationId} />}
       </div>
     </div>
