@@ -24,9 +24,9 @@ An invoice is never marked paid from the browser. Only the signed webhook does t
    - Otherwise download the binary for your system from https://github.com/stripe/stripe-cli/releases and put `stripe` on your PATH.
 4. Get the webhook signing secret and keep the forwarder running:
    ```
-   stripe listen --api-key "$STRIPE_SECRET_KEY" --forward-to localhost:3001/api/webhooks/stripe
+   cd backend && npm run stripe:listen
    ```
-   (or `npm run stripe:listen` in `backend/`). It prints `whsec_...`. Put it in `backend/.env`:
+   (it reads `STRIPE_SECRET_KEY` from `backend/.env`, so no `stripe login` is needed). It prints `whsec_...`. Put it in `backend/.env`:
    ```
    STRIPE_WEBHOOK_SECRET=whsec_...
    ```
