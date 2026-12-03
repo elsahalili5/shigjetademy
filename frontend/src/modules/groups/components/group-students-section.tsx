@@ -5,6 +5,7 @@ import { ConfirmGroup } from '#/components/ConfirmGroup'
 import { FormAlert } from '#/components/FormAlert'
 import { LoadError } from '#/components/LoadError'
 import { NoticeBar } from '#/components/NoticeBar'
+import { PaymentTerms } from '#/components/PaymentTerms'
 import type { Notice } from '#/components/NoticeBar'
 import { SelectField } from '#/components/SelectField'
 import { SkeletonRows } from '#/components/SkeletonRows'
@@ -52,9 +53,25 @@ export function GroupStudentsSection({ organizationId, group }: GroupStudentsSec
     <div className="grid gap-5 px-5 py-4">
       {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}
       <ActiveStudents organizationId={organizationId} groupId={group.id} enrolments={active} isReadOnly={isReadOnly} onWithdrawn={handleNotice} onMove={handleMove} />
+      {isReadOnly ? null : <EnrolmentTerms group={group} />}
       {isReadOnly ? null : <EnrolStudent organizationId={organizationId} group={group} activeStudentIds={active.map((enrolment) => enrolment.student.id)} onEnrolled={(name) => handleNotice(`Enrolled ${name}.`)} />}
       {withdrawn.length > 0 ? <WithdrawnStudents enrolments={withdrawn} /> : null}
       <GroupMoveDialog dialogRef={moveDialogRef} organizationId={organizationId} group={group} mode={moveMode} onMoved={handleNotice} />
+    </div>
+  )
+}
+
+interface EnrolmentTermsProps {
+  group: Group
+}
+
+/** What enrolling a student here will invoice, so staff see the terms the family will be asked to pay before they confirm */
+function EnrolmentTerms({ group }: EnrolmentTermsProps) {
+  if (group.payment.payment_type === 'FREE') return null
+  return (
+    <div className="grid gap-1 rounded-xl bg-mist px-4 py-3">
+      <p className="text-[0.93rem] text-ink-2">Enrolling a student here invoices them under {group.course.name}’s payment terms:</p>
+      <PaymentTerms payment={group.payment} label={group.course.name} />
     </div>
   )
 }

@@ -1,0 +1,64 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { HttpError } from '@lib/httpError.ts'
+import type { CreateCheckoutParams, ParseWebhookParams, PaymentEvent, PaymentProvider } from '@modules/payments/payment-provider.ts'
+
+const SECRET = 'whsec_test_fake'
+
+const sign = (body: string) => createHmac('sha256', SECRET).update(body).digest('hex')
+
+export type FakeEvent = {
+  id: string
+  type: 'succeeded' | 'failed'
+  paymentId: string | null
+  checkoutId?: string | null
+  providerPaymentId?: string
+  amountMinor?: number | null
+  currency?: string | null
+  reason?: string
+}
+
+/** The body and signature a provider would send for this event; a wrong signature is for testing the refusal */
+export const signedWebhook = (event: FakeEvent, { isTampered = false } = {}) => {
+  const body = JSON.stringify(event)
+  return { body, signature: isTampered ? 'bad-signature' : sign(body) }
+}
+
+export const createFakePaymentProvider = () => {
+  const checkouts: CreateCheckoutParams[] = []
+  let isFailing = false
+
+  const provider: PaymentProvider = {
+    name: 'FAKE',
+    createCheckout: async (params) => {
+      if (isFailing) throw new Error('The provider is down')
+      checkouts.push(params)
+      return { checkoutId: `cs_fake_${params.paymentId}`, url: `https://checkout.fake.test/${params.paymentId}` }
+    },
+    parseWebhook: ({ rawBody, signature }: ParseWebhookParams): PaymentEvent | null => {
+      const expected = Buffer.from(sign(rawBody.toString('utf8')))
+      const given = Buffer.from(signature ?? '')
+      if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new HttpError(400, 'Invalid signature')
+      const event = JSON.parse(rawBody.toString('utf8')) as FakeEvent
+      return {
+        eventId: event.id,
+        eventType: `fake.${event.type}`,
+        outcome: event.type,
+        paymentId: event.paymentId,
+        checkoutId: event.checkoutId === undefined ? (event.paymentId ? `cs_fake_${event.paymentId}` : null) : event.checkoutId,
+        providerPaymentId: event.providerPaymentId ?? (event.paymentId ? `pi_fake_${event.paymentId}` : null),
+        amountMinor: event.amountMinor ?? null,
+        currency: event.currency ?? null,
+        reason: event.reason ?? null,
+        payload: event,
+      }
+    },
+  }
+
+  return {
+    provider,
+    checkouts,
+    failNextCheckouts: (value: boolean) => {
+      isFailing = value
+    },
+  }
+}

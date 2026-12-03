@@ -24,6 +24,8 @@ import materialRoutes from '@modules/materials/materials.routes.ts'
 import lessonPlanRoutes from '@modules/attendance/lesson-plans.routes.ts'
 import locationRoutes from '@modules/location/location.routes.ts'
 import myChildrenRoutes from '@modules/my-children/my-children.routes.ts'
+import paymentRoutes from '@modules/payments/payments.routes.ts'
+import { PaymentController } from '@modules/payments/payments.controller.ts'
 import organizationRoutes from '@modules/organization/organization.routes.ts'
 import organizationSettingsRoutes from '@modules/organization-settings/organization-settings.routes.ts'
 import platformSettingsRoutes from '@modules/platform-settings/platform-settings.routes.ts'
@@ -38,6 +40,10 @@ import userRoutes from '@modules/users/user.routes.ts'
 export const app = express()
 
 app.use(cors())
+
+// A provider's webhook is verified over the exact bytes it sent, so this route reads the raw body and must come before the JSON parser
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }), PaymentController.receiveWebhook)
+
 app.use(express.json({ limit: '20kb' }))
 
 // Serves uploaded files (e.g. profile avatars) stored on local disk; nosniff stops a browser from
@@ -80,6 +86,7 @@ app.use('/api/organizations', materialRoutes)
 app.use('/api/organizations', assignmentRoutes)
 app.use('/api/organizations', gradeRoutes)
 app.use('/api/organizations', testRoutes)
+app.use('/api/organizations', paymentRoutes)
 app.use('/api/users', userRoutes)
 
 app.get('/api/health', (_req, res) => {

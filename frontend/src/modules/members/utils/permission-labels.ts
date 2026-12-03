@@ -31,6 +31,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    title: 'Money',
+    permissions: [{ value: 'MANAGE_PAYMENTS', label: 'Payments', hint: 'See invoices and payments, and void unpaid invoices' }],
+  },
+  {
     title: 'Reports',
     permissions: [
       { value: 'VIEW_PERFORMANCE', label: 'Performance', hint: 'Follow how students are doing' },

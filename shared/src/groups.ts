@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { nameSchema } from './auth.ts'
 import { optionalText } from './organization.ts'
 import type { CourseOption } from './courses.ts'
+import type { CoursePayment } from './payments.ts'
 import type { Lecturer, LecturerStatus } from './lecturers.ts'
 import type { Student, StudentStatus } from './students.ts'
 import type { WeekStart } from './organization-settings.ts'
@@ -194,6 +195,8 @@ export type Group = {
   status: GroupStatus
   created_at: string
   course: CourseOption
+  /** What the course charges; enrolling a student issues the invoices these terms call for */
+  payment: CoursePayment
   academic_year: GroupRelation
   academic_term: GroupRelation | null
   room: GroupRelation | null

@@ -6,7 +6,7 @@ import { createNotifications } from './create-notifications.ts'
 import { upsertUnreadNotifications } from './upsert-unread-notifications.ts'
 import { notificationMessages } from './notification-messages.ts'
 import { findAnnouncementRecipients, findConversationRecipients, findGroupRecipients, findStudentRecipients } from './notification-recipients.ts'
-import { getAnnouncementLink, getAssignmentSetLink, getInboxLink, getStudentItemLink, getTestSetLink } from './utils/get-notification-link.ts'
+import { getAnnouncementLink, getAssignmentSetLink, getInboxLink, getInvoiceLink, getStudentItemLink, getTestSetLink } from './utils/get-notification-link.ts'
 
 type EventScope = {
   tx: Prisma.TransactionClient
@@ -51,6 +51,12 @@ type NotifyAnnouncementParams = {
   } & StoredAudience
 }
 
+type NotifyInvoiceIssuedParams = {
+  tx: Prisma.TransactionClient
+  organizationId: string
+  invoices: { id: string; studentId: string; description: string; amountMinor: number; currency: string; dueDate: string }[]
+}
+
 type NotifyInboxMessageParams = {
   tx: Prisma.TransactionClient
   organizationId: string
@@ -60,6 +66,19 @@ type NotifyInboxMessageParams = {
 }
 
 export const NotificationEvents = {
+  // The student and their linked parents, once per invoice: the invoice id is the source, so issuing again notifies nobody twice. Nobody is the actor, so everyone is told.
+  invoiceIssued: async ({ tx, organizationId, invoices }: NotifyInvoiceIssuedParams) => {
+    const students = await findStudentRecipients({ db: tx, organizationId, studentIds: [...new Set(invoices.map((invoice) => invoice.studentId))], actorMembershipId: '' })
+    const studentOf = new Map(students.map((student) => [student.studentId, student]))
+    const notifications = invoices.flatMap((invoice): NewNotification[] => {
+      const student = studentOf.get(invoice.studentId)
+      if (!student) return []
+      const message = notificationMessages.invoiceIssued({ studentName: student.firstName, description: invoice.description, amountMinor: invoice.amountMinor, currency: invoice.currency, dueDate: invoice.dueDate })
+      return student.recipients.map((recipient) => ({ ...message, membershipId: recipient.membershipId, organizationId, type: 'INVOICE_ISSUED', link: getInvoiceLink({ role: recipient.role, studentId: invoice.studentId }), sourceId: invoice.id }))
+    })
+    await createNotifications({ tx, notifications })
+  },
+
   // One unread notification per recipient and conversation: a message while it is unread refreshes it instead of adding another
   inboxMessageSent: async ({ tx, organizationId, conversationId, senderMembershipId, body }: NotifyInboxMessageParams) => {
     const [recipients, sender] = await Promise.all([

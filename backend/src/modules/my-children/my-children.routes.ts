@@ -7,6 +7,8 @@ import { studentParamSchema } from '@modules/students/students.schema.ts'
 import { AssignmentController } from '@modules/assignments/assignments.controller.ts'
 import { MaterialController } from '@modules/materials/materials.controller.ts'
 import { materialSpaceSchema } from '@modules/materials/materials.schema.ts'
+import { PaymentController } from '@modules/payments/payments.controller.ts'
+import { invoiceParamSchema } from '@modules/payments/payments.controller.ts'
 import { TestController } from '@modules/tests/tests.controller.ts'
 import { actAsLinkedChild } from './act-as-linked-child.ts'
 import { MyChildrenController } from './my-children.controller.ts'
@@ -62,5 +64,10 @@ router.get(`${CHILD}/materials/spaces`, ...asChild, childParam, actAsLinkedChild
 router.get(`${CHILD}/materials`, ...asChild, childParam, validateRequestMiddleware(materialSpaceSchema, 'query'), actAsLinkedChild, MaterialController.list)
 
 router.get(`${CHILD_MATERIAL}/download`, ...asChild, validateRequestMiddleware(childMaterialParamSchema, 'params'), actAsLinkedChild, MaterialController.download)
+
+// A child's invoices: the parent reads them and pays, on behalf of the child, with their own login
+router.get(`${CHILD}/invoices`, ...asChild, childParam, actAsLinkedChild, PaymentController.listChildInvoices)
+
+router.post('/:organizationId/me/children/:studentId/invoices/:invoiceId/checkout', ...asChild, validateRequestMiddleware(invoiceParamSchema.extend(studentParamSchema.shape), 'params'), actAsLinkedChild, PaymentController.checkoutChild)
 
 export default router

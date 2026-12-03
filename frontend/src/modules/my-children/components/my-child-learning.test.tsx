@@ -158,6 +158,14 @@ describe('A child’s learning view', () => {
     expect(within(week).getByText('Unit test')).toBeInTheDocument()
   })
 
+  it('falls back to the overview for a tab that does not exist', async () => {
+    serve()
+    renderRoute(`/dashboard/my-children/${ARTA.id}?tab=billing`)
+
+    expect(await screen.findByRole('region', { name: 'Groups' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Child sections' })).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('keeps the overview as the default, with the tabs above it', async () => {
     serve()
     renderRoute(`/dashboard/my-children/${ARTA.id}`)

@@ -5,6 +5,7 @@ import { lockOrganization } from '@lib/organization-lock.ts'
 import type { OrganizationScope } from '@lib/organization-lock.ts'
 import { prisma } from '@lib/prisma.ts'
 import { archiveCourseGroups, listCourseGroups } from '@modules/groups/groups.service.ts'
+import { currentPlanSelect, saveCoursePayment, toCoursePayment } from '@modules/payments/course-payment-plans.ts'
 import type { CourseInput, CourseParam, CourseStatus, ListCoursesQuery } from './courses.types.ts'
 
 const courseSelect = {
@@ -16,7 +17,13 @@ const courseSelect = {
   status: true,
   created_at: true,
   department: { select: { id: true, name: true } },
+  payment_plans: currentPlanSelect,
 } as const satisfies Prisma.CourseSelect
+
+type StoredCourse = Prisma.CourseGetPayload<{ select: typeof courseSelect }>
+
+/** The course as the API reads it: its current payment terms, not its plan versions */
+const toCourse = ({ payment_plans: plans, ...course }: StoredCourse) => ({ ...course, payment: toCoursePayment(plans[0]) })
 
 type FindCourseParams = OrganizationScope & {
   courseId: string
@@ -28,7 +35,7 @@ const findCourse = async ({ tx, organizationId, courseId }: FindCourseParams) =>
   if (!course) {
     throw new HttpError(404, 'Course not found')
   }
-  return course
+  return toCourse(course)
 }
 
 const byName = [{ name: 'asc' }, { id: 'asc' }] as const satisfies Prisma.CourseOrderByWithRelationInput[]
@@ -121,7 +128,7 @@ export const CourseService = {
     ])
     const countOf = (status: CourseStatus) => statuses.find((item) => item.status === status)?._count._all ?? 0
     const counts = { ACTIVE: countOf('ACTIVE'), ARCHIVED: countOf('ARCHIVED') }
-    return { courses, total: counts[query.status], counts }
+    return { courses: courses.map(toCourse), total: counts[query.status], counts }
   },
 
   // Read-only: the course with every group it runs
@@ -138,9 +145,10 @@ export const CourseService = {
     prisma.$transaction(async (tx) => {
       await lockOrganization({ tx, organizationId })
       await checkCourse({ tx, organizationId, data })
-      const course = await tx.course.create({ data: { organization_id: organizationId, ...toCourseData(data) }, select: courseSelect })
-      await tx.activityLog.create({ data: { actor_id: actorId, action: 'COURSE_ADDED', organization_id: organizationId, subject_name: course.name } })
-      return course
+      const created = await tx.course.create({ data: { organization_id: organizationId, ...toCourseData(data) }, select: courseSelect })
+      if (data.payment) await saveCoursePayment({ tx, organizationId, courseId: created.id, payment: data.payment })
+      await tx.activityLog.create({ data: { actor_id: actorId, action: 'COURSE_ADDED', organization_id: organizationId, subject_name: created.name } })
+      return findCourse({ tx, organizationId, courseId: created.id })
     }),
 
   updateCourse: ({ organizationId, courseId, actorId, data }: UpdateCourseParams) =>
@@ -148,9 +156,10 @@ export const CourseService = {
       await lockOrganization({ tx, organizationId })
       await findCourse({ tx, organizationId, courseId })
       await checkCourse({ tx, organizationId, data, courseId })
-      const course = await tx.course.update({ where: { id: courseId }, data: toCourseData(data), select: courseSelect })
-      await tx.activityLog.create({ data: { actor_id: actorId, action: 'COURSE_UPDATED', organization_id: organizationId, subject_name: course.name } })
-      return course
+      const updated = await tx.course.update({ where: { id: courseId }, data: toCourseData(data), select: courseSelect })
+      if (data.payment) await saveCoursePayment({ tx, organizationId, courseId, payment: data.payment })
+      await tx.activityLog.create({ data: { actor_id: actorId, action: 'COURSE_UPDATED', organization_id: organizationId, subject_name: updated.name } })
+      return findCourse({ tx, organizationId, courseId })
     }),
 
   // Filtering on the other status makes a repeated archive or restore change nothing, which answers 409.

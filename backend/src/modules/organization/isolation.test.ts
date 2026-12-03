@@ -34,6 +34,7 @@ type TargetIds = {
   materialId: string
   assignmentId: string
   submissionId: string
+  invoiceId: string
   testId: string
   notificationId: string
 }
@@ -182,6 +183,12 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'delete', route: '/:organizationId/guardians/:guardianId/invitation' },
   { method: 'get', route: '/:organizationId/me/student' },
   { method: 'get', route: '/:organizationId/me/student/attendance' },
+  { method: 'get', route: '/:organizationId/invoices' },
+  { method: 'post', route: '/:organizationId/invoices/:invoiceId/void' },
+  { method: 'get', route: '/:organizationId/me/invoices' },
+  { method: 'post', route: '/:organizationId/me/invoices/:invoiceId/checkout' },
+  { method: 'get', route: '/:organizationId/me/children/:studentId/invoices' },
+  { method: 'post', route: '/:organizationId/me/children/:studentId/invoices/:invoiceId/checkout' },
   { method: 'get', route: '/:organizationId/me/lecturer' },
   { method: 'get', route: '/:organizationId/me/children' },
   { method: 'get', route: '/:organizationId/me/children/:studentId' },
@@ -345,6 +352,7 @@ const toPath = ({ route, ids }: ToPathParams) =>
     .replace(':materialId', ids.materialId)
     .replace(':assignmentId', ids.assignmentId)
     .replace(':submissionId', ids.submissionId)
+    .replace(':invoiceId', ids.invoiceId)
     .replace(':testId', ids.testId)
     .replace(':notificationId', ids.notificationId)
     .replace(':date', LESSON_DATE)
@@ -475,7 +483,24 @@ const seedOrganization = async ({ name, slug }: SeedOrganizationParams) => {
     data: { organization_id: organization.id, membership_id: ownerMembership.id, type: 'ANNOUNCEMENT', title: `${name} notice`, body: `${name} notice`, link: '/announcements', source_id: announcement.id },
   })
   await prisma.testResult.create({ data: { organization_id: organization.id, test_id: test.id, student_id: student.id, points: 15, recorded_at: new Date('2027-11-21T09:00:00.000Z') } })
-  return { organizationId: organization.id, membershipId: adminMembership.id, locationId: location.id, roomId: room.id, departmentId: department.id, yearId: year.id, termId: term.id, holidayId: holiday.id, studentId: student.id, lecturerId: lecturer.id, courseId: course.id, groupId: group.id, substitutionId: substitution.id, enrolmentId: enrolment.id, rescheduleId: reschedule.id, invitationId: invitation.id, guardianId: guardian.id, conversationId: conversation.id, messageId: conversation.messages[0].id, announcementId: announcement.id, topicId: topic.id, replyId: reply.id, materialId: material.id, assignmentId: assignment.id, submissionId: submission.id, testId: test.id, notificationId: notification.id }
+  const plan = await prisma.coursePaymentPlan.create({ data: { course_id: course.id, version: 1, payment_type: 'ONE_TIME', amount_minor: 10_000, currency: 'EUR' } })
+  const invoice = await prisma.invoice.create({
+    data: {
+      organization_id: organization.id,
+      student_id: student.id,
+      course_id: course.id,
+      group_id: group.id,
+      enrolment_id: enrolment.id,
+      plan_id: plan.id,
+      period_key: 'once:isolation',
+      description: `${name} course fee`,
+      amount_minor: 10_000,
+      currency: 'EUR',
+      due_date: new Date('2027-11-20'),
+      terms: { payment_type: 'ONE_TIME', amount_minor: 10_000, currency: 'EUR' },
+    },
+  })
+  return { organizationId: organization.id, membershipId: adminMembership.id, locationId: location.id, roomId: room.id, departmentId: department.id, yearId: year.id, termId: term.id, holidayId: holiday.id, studentId: student.id, lecturerId: lecturer.id, courseId: course.id, groupId: group.id, substitutionId: substitution.id, enrolmentId: enrolment.id, rescheduleId: reschedule.id, invitationId: invitation.id, guardianId: guardian.id, conversationId: conversation.id, messageId: conversation.messages[0].id, announcementId: announcement.id, topicId: topic.id, replyId: reply.id, materialId: material.id, assignmentId: assignment.id, submissionId: submission.id, invoiceId: invoice.id, testId: test.id, notificationId: notification.id }
 }
 
 let oxford: TargetIds
@@ -536,6 +561,7 @@ const yllkaAsItsOwnerSeesIt = async () => {
     assignmentGroups: await read('/:organizationId/assignments/groups'),
     groupAssignments: await read(`/:organizationId/assignments?group_id=${yllka.groupId}`),
     assignment: await read('/:organizationId/assignments/:assignmentId'),
+    invoices: await read('/:organizationId/invoices'),
     testGroups: await read('/:organizationId/tests/groups'),
     groupTests: await read(`/:organizationId/tests?group_id=${yllka.groupId}`),
     testSheet: await read('/:organizationId/tests/:testId'),
@@ -574,7 +600,7 @@ describe('organization isolation', () => {
     const mixed: TargetIds = { ...yllka, organizationId: oxford.organizationId }
 
     // The guardian-only, lecturer-only and student-only routes refuse the owner outright; the next tests sweep them as a guardian, a lecturer and a student
-    for (const endpoint of SCOPED_ENDPOINTS.filter((item) => !item.route.includes('/me/children/') && !item.route.includes('/parent-notes/') && !item.route.endsWith('/submission') && /:(membership|location|room|department|year|term|holiday|student|lecturer|course|group|substitution|enrolment|reschedule|invitation|guardian|conversation|message|announcement|topic|reply|material|assignment|submission|test|notification)Id/.test(item.route))) {
+    for (const endpoint of SCOPED_ENDPOINTS.filter((item) => !item.route.includes('/me/') && !item.route.includes('/parent-notes/') && !item.route.endsWith('/submission') && /:(membership|location|room|department|year|term|holiday|student|lecturer|course|group|substitution|enrolment|reschedule|invitation|guardian|conversation|message|announcement|topic|reply|material|assignment|submission|test|notification|invoice)Id/.test(item.route))) {
       const response = await send({ ...endpoint, ids: mixed, auth: oxfordOwnerAuth })
       expect(response.status, `${endpoint.method.toUpperCase()} ${endpoint.route} answered ${response.status}`).toBe(404)
     }
@@ -823,6 +849,20 @@ describe('organization isolation', () => {
     expect((await send({ method: 'get', route: '/:organizationId/parent-notes/conversations', ids: oxford, auth: lecturerAuth })).body.data).toEqual([])
 
     expect(await yllkaAsItsOwnerSeesIt()).toEqual(before)
+  })
+
+  it('keeps each organization’s invoices to itself, for its staff and for its students', async () => {
+    const oxfordInvoices = await send({ method: 'get', route: '/:organizationId/invoices', ids: oxford, auth: oxfordOwnerAuth })
+    const yllkaInvoices = await send({ method: 'get', route: '/:organizationId/invoices', ids: yllka, auth: await loginAs('owner@yllka.test') })
+    // Oxford's owner on Yllka's path, and Yllka's invoice voided through Oxford's path
+    const crossRead = await send({ method: 'get', route: '/:organizationId/invoices', ids: yllka, auth: oxfordOwnerAuth })
+    const crossVoid = await send({ method: 'post', route: '/:organizationId/invoices/:invoiceId/void', ids: { ...yllka, organizationId: oxford.organizationId }, auth: oxfordOwnerAuth })
+
+    expect((oxfordInvoices.body.data as { id: string }[]).map((invoice) => invoice.id)).toEqual([oxford.invoiceId])
+    expect((yllkaInvoices.body.data as { id: string }[]).map((invoice) => invoice.id)).toEqual([yllka.invoiceId])
+    expect(crossRead.status).toBe(403)
+    expect(crossVoid.status).toBe(404)
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: yllka.invoiceId } })).status).toBe('OPEN')
   })
 
   it('refuses students on another organization’s assignments, hand-ins and tests, even with their own organization in the path', async () => {
