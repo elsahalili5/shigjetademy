@@ -5,6 +5,7 @@ import { lockOrganization } from '@lib/organization-lock.ts'
 import type { OrganizationScope } from '@lib/organization-lock.ts'
 import { prisma } from '@lib/prisma.ts'
 import { archiveCourseGroups, listCourseGroups } from '@modules/groups/groups.service.ts'
+import { issueDueInvoices } from '@modules/payments/invoice-issuing.ts'
 import { currentPlanSelect, saveCoursePayment, toCoursePayment } from '@modules/payments/course-payment-plans.ts'
 import type { CourseInput, CourseParam, CourseStatus, ListCoursesQuery } from './courses.types.ts'
 
@@ -151,8 +152,8 @@ export const CourseService = {
       return findCourse({ tx, organizationId, courseId: created.id })
     }),
 
-  updateCourse: ({ organizationId, courseId, actorId, data }: UpdateCourseParams) =>
-    prisma.$transaction(async (tx) => {
+  updateCourse: async ({ organizationId, courseId, actorId, data }: UpdateCourseParams) => {
+    const course = await prisma.$transaction(async (tx) => {
       await lockOrganization({ tx, organizationId })
       await findCourse({ tx, organizationId, courseId })
       await checkCourse({ tx, organizationId, data, courseId })
@@ -160,7 +161,11 @@ export const CourseService = {
       if (data.payment) await saveCoursePayment({ tx, organizationId, courseId, payment: data.payment })
       await tx.activityLog.create({ data: { actor_id: actorId, action: 'COURSE_UPDATED', organization_id: organizationId, subject_name: updated.name } })
       return findCourse({ tx, organizationId, courseId })
-    }),
+    })
+    // New terms invoice the students already enrolled right away, instead of at the next daily run; a period already invoiced is never invoiced again
+    if (data.payment) await issueDueInvoices({ courseId })
+    return course
+  },
 
   // Filtering on the other status makes a repeated archive or restore change nothing, which answers 409.
   // Archiving takes the course's active groups with it; restoring leaves them archived, to bring back one by one.
