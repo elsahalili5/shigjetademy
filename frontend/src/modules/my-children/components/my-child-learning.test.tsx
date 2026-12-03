@@ -81,7 +81,7 @@ describe('A child’s learning view', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Arta Gashi' })).toBeInTheDocument()
     const sections = screen.getByRole('navigation', { name: 'Child sections' })
-    expect(within(sections).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview', 'Lessons', 'Assignments', 'Tests', 'Progress', 'Materials'])
+    expect(within(sections).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview', 'Lessons', 'Assignments', 'Tests', 'Progress', 'Materials', 'Payments'])
     expect(within(sections).getByRole('link', { name: 'Assignments' })).toHaveAttribute('aria-current', 'page')
     expect(within(await screen.findByRole('navigation', { name: 'Switch child' })).getByRole('link', { name: 'Besa Gashi' })).toHaveAttribute('href', `/dashboard/my-children/${BESA.id}?tab=assignments`)
   })

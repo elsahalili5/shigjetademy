@@ -69,13 +69,13 @@ describe('My school', () => {
     expect(within(welcome).getByText('Oxford Academy · Student')).toBeInTheDocument()
   })
 
-  it('shows a student My school, Timetable, Learning materials, Assignments, Tests, Grades and Focus in the sidebar', async () => {
+  it('shows a student My school, Timetable, Learning materials, Assignments, Tests, Grades, Payments and Focus in the sidebar', async () => {
     signInAs(STUDENT)
     serveMySchool()
     renderRoute('/dashboard/my-school')
 
     const modules = await screen.findByRole('navigation', { name: 'Modules' })
-    expect(within(modules).getAllByRole('link').map((link) => link.textContent)).toEqual(['My school', 'Timetable', 'Learning materials', 'Assignments', 'Tests', 'Grades', 'My progress', 'Focus'])
+    expect(within(modules).getAllByRole('link').map((link) => link.textContent)).toEqual(['My school', 'Timetable', 'Learning materials', 'Assignments', 'Tests', 'Grades', 'My progress', 'Payments', 'Focus'])
   })
 
   it('says when no record is linked yet, or no term is running', async () => {

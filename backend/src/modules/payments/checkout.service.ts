@@ -46,8 +46,8 @@ export const startCheckout = async ({ organizationId, studentId, invoiceId, paye
       amountMinor: invoice.amount_minor,
       currency: invoice.currency,
       description: invoice.description,
-      successUrl: `${appUrl()}${returnPath}?payment=success`,
-      cancelUrl: `${appUrl()}${returnPath}?payment=cancelled`,
+      successUrl: `${appUrl()}${returnPath}${returnPath.includes('?') ? '&' : '?'}payment=success`,
+      cancelUrl: `${appUrl()}${returnPath}${returnPath.includes('?') ? '&' : '?'}payment=cancelled`,
     })
     await prisma.payment.update({ where: { id: payment.id }, data: { provider_checkout_id: checkout.checkoutId, checkout_url: checkout.url } })
     return { url: checkout.url }

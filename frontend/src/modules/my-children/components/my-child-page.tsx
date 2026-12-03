@@ -6,6 +6,7 @@ import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { LearningChildProvider } from '#/lib/learning-child-provider'
 import { StudentAssignments } from '#/modules/assignments/components/student-assignments'
 import { MaterialsBrowser } from '#/modules/materials/components/materials-page'
+import { MyInvoices } from '#/modules/payments/components/my-invoices'
 import { StudentTests } from '#/modules/tests/components/student-tests'
 import { PaymentTerms } from '#/components/PaymentTerms'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
@@ -83,7 +84,7 @@ function ChildLearning({ organizationId, studentId, tab, weekStart, timeZone, na
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={UserRound} title={name} subtitle="Their lessons, assignments, tests and materials." backTo={{ to: '/dashboard/my-children', label: 'Back to My children' }} />
+      <DashboardPageHeader icon={UserRound} title={name} subtitle="Their lessons, assignments, tests, materials and payments." backTo={{ to: '/dashboard/my-children', label: 'Back to My children' }} />
       <div className="px-[clamp(20px,3.4vw,44px)] pb-5">{navigation}</div>
       <ChildTabContent organizationId={organizationId} studentId={studentId} tab={tab} weekStart={weekStart} timeZone={timeZone} />
     </div>
@@ -110,6 +111,8 @@ function ChildTabContent({ organizationId, studentId, tab, weekStart, timeZone }
       return <ChildProgress organizationId={organizationId} studentId={studentId} />
     case 'materials':
       return <MaterialsBrowser organizationId={organizationId} />
+    case 'payments':
+      return <MyInvoices organizationId={organizationId} />
     default: {
       const unhandled: never = tab
       return unhandled

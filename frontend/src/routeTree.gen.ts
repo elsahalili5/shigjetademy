@@ -43,6 +43,7 @@ import { Route as DashboardMaterialsRouteImport } from './routes/dashboard/mater
 import { Route as DashboardMembersRouteImport } from './routes/dashboard/members'
 import { Route as DashboardMyChildrenRouteImport } from './routes/dashboard/my-children'
 import { Route as DashboardMyNotesRouteImport } from './routes/dashboard/my-notes'
+import { Route as DashboardMyPaymentsRouteImport } from './routes/dashboard/my-payments'
 import { Route as DashboardMySchoolRouteImport } from './routes/dashboard/my-school'
 import { Route as DashboardMyStudentsRouteImport } from './routes/dashboard/my-students'
 import { Route as DashboardMyTeachingRouteImport } from './routes/dashboard/my-teaching'
@@ -240,6 +241,11 @@ const DashboardMyNotesRoute = DashboardMyNotesRouteImport.update({
   path: '/my-notes',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardMyPaymentsRoute = DashboardMyPaymentsRouteImport.update({
+  id: '/my-payments',
+  path: '/my-payments',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardMySchoolRoute = DashboardMySchoolRouteImport.update({
   id: '/my-school',
   path: '/my-school',
@@ -417,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/my-children': typeof DashboardMyChildrenRoute
   '/dashboard/my-notes': typeof DashboardMyNotesRoute
+  '/dashboard/my-payments': typeof DashboardMyPaymentsRoute
   '/dashboard/my-school': typeof DashboardMySchoolRoute
   '/dashboard/my-students': typeof DashboardMyStudentsRoute
   '/dashboard/my-teaching': typeof DashboardMyTeachingRoute
@@ -477,6 +484,7 @@ export interface FileRoutesByTo {
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/my-children': typeof DashboardMyChildrenRoute
   '/dashboard/my-notes': typeof DashboardMyNotesRoute
+  '/dashboard/my-payments': typeof DashboardMyPaymentsRoute
   '/dashboard/my-school': typeof DashboardMySchoolRoute
   '/dashboard/my-students': typeof DashboardMyStudentsRoute
   '/dashboard/my-teaching': typeof DashboardMyTeachingRoute
@@ -541,6 +549,7 @@ export interface FileRoutesById {
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/my-children': typeof DashboardMyChildrenRoute
   '/dashboard/my-notes': typeof DashboardMyNotesRoute
+  '/dashboard/my-payments': typeof DashboardMyPaymentsRoute
   '/dashboard/my-school': typeof DashboardMySchoolRoute
   '/dashboard/my-students': typeof DashboardMyStudentsRoute
   '/dashboard/my-teaching': typeof DashboardMyTeachingRoute
@@ -604,6 +613,7 @@ export interface FileRouteTypes {
     | '/dashboard/members'
     | '/dashboard/my-children'
     | '/dashboard/my-notes'
+    | '/dashboard/my-payments'
     | '/dashboard/my-school'
     | '/dashboard/my-students'
     | '/dashboard/my-teaching'
@@ -664,6 +674,7 @@ export interface FileRouteTypes {
     | '/dashboard/members'
     | '/dashboard/my-children'
     | '/dashboard/my-notes'
+    | '/dashboard/my-payments'
     | '/dashboard/my-school'
     | '/dashboard/my-students'
     | '/dashboard/my-teaching'
@@ -727,6 +738,7 @@ export interface FileRouteTypes {
     | '/dashboard/members'
     | '/dashboard/my-children'
     | '/dashboard/my-notes'
+    | '/dashboard/my-payments'
     | '/dashboard/my-school'
     | '/dashboard/my-students'
     | '/dashboard/my-teaching'
@@ -1007,6 +1019,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMyNotesRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/my-payments': {
+      id: '/dashboard/my-payments'
+      path: '/my-payments'
+      fullPath: '/dashboard/my-payments'
+      preLoaderRoute: typeof DashboardMyPaymentsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/my-school': {
       id: '/dashboard/my-school'
       path: '/my-school'
@@ -1262,6 +1281,7 @@ interface DashboardRouteRouteChildren {
   DashboardMembersRoute: typeof DashboardMembersRoute
   DashboardMyChildrenRoute: typeof DashboardMyChildrenRoute
   DashboardMyNotesRoute: typeof DashboardMyNotesRoute
+  DashboardMyPaymentsRoute: typeof DashboardMyPaymentsRoute
   DashboardMySchoolRoute: typeof DashboardMySchoolRoute
   DashboardMyStudentsRoute: typeof DashboardMyStudentsRoute
   DashboardMyTeachingRoute: typeof DashboardMyTeachingRoute
@@ -1307,6 +1327,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardMembersRoute: DashboardMembersRoute,
   DashboardMyChildrenRoute: DashboardMyChildrenRoute,
   DashboardMyNotesRoute: DashboardMyNotesRoute,
+  DashboardMyPaymentsRoute: DashboardMyPaymentsRoute,
   DashboardMySchoolRoute: DashboardMySchoolRoute,
   DashboardMyStudentsRoute: DashboardMyStudentsRoute,
   DashboardMyTeachingRoute: DashboardMyTeachingRoute,
