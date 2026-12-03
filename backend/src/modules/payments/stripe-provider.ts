@@ -1,0 +1,92 @@
+// Stripe Checkout in test mode: a hosted payment page per invoice, and a signed webhook that says whether it was paid. The platform's own account collects the money;
+// the 97% owed to an institution is tracked in the ledger, so nothing here depends on Stripe Connect.
+import Stripe from 'stripe'
+import { HttpError } from '@lib/httpError.ts'
+import type { CreateCheckoutParams, CreatedCheckout, ParseWebhookParams, PaymentEvent, PaymentProvider } from './payment-provider.ts'
+
+export const STRIPE_PROVIDER = 'STRIPE'
+
+/** What the adapter uses of the Stripe client, so a test can stand in for it */
+export type StripeClient = {
+  checkout: { sessions: { create: (params: Stripe.Checkout.SessionCreateParams, options: Stripe.RequestOptions) => Promise<Stripe.Checkout.Session> } }
+  webhooks: { constructEvent: (payload: Buffer, signature: string, secret: string) => Stripe.Event }
+}
+
+type StripeProviderParams = {
+  client: StripeClient
+  webhookSecret: string
+}
+
+const toPaymentEvent = ({ event, outcome, reason }: { event: Stripe.Event; outcome: PaymentEvent['outcome']; reason: string | null }): PaymentEvent => {
+  const session = event.data.object as Stripe.Checkout.Session
+  const intent = session.payment_intent
+  return {
+    eventId: event.id,
+    eventType: event.type,
+    outcome,
+    paymentId: session.metadata?.payment_id ?? null,
+    checkoutId: session.id,
+    providerPaymentId: typeof intent === 'string' ? intent : (intent?.id ?? null),
+    amountMinor: session.amount_total,
+    currency: session.currency ? session.currency.toUpperCase() : null,
+    reason,
+    payload: event,
+  }
+}
+
+/** The webhook events that decide a payment: paid now, paid later (a bank method), failed later, or never completed */
+const mapEvent = (event: Stripe.Event): PaymentEvent | null => {
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      // A bank-style method completes the session before the money arrives; only a paid session counts, and the async events settle the rest
+      const session = event.data.object
+      return session.payment_status === 'paid' ? toPaymentEvent({ event, outcome: 'succeeded', reason: null }) : null
+    }
+    case 'checkout.session.async_payment_succeeded':
+      return toPaymentEvent({ event, outcome: 'succeeded', reason: null })
+    case 'checkout.session.async_payment_failed':
+      return toPaymentEvent({ event, outcome: 'failed', reason: 'The payment failed.' })
+    case 'checkout.session.expired':
+      return toPaymentEvent({ event, outcome: 'failed', reason: 'The checkout expired before it was paid.' })
+    default:
+      return null
+  }
+}
+
+export const createStripeProvider = ({ client, webhookSecret }: StripeProviderParams): PaymentProvider => ({
+  name: STRIPE_PROVIDER,
+
+  createCheckout: async ({ paymentId, amountMinor, currency, description, successUrl, cancelUrl }: CreateCheckoutParams): Promise<CreatedCheckout> => {
+    const session = await client.checkout.sessions.create(
+      {
+        mode: 'payment',
+        line_items: [{ quantity: 1, price_data: { currency: currency.toLowerCase(), unit_amount: amountMinor, product_data: { name: description } } }],
+        client_reference_id: paymentId,
+        metadata: { payment_id: paymentId },
+        payment_intent_data: { metadata: { payment_id: paymentId } },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+      },
+      { idempotencyKey: `checkout-${paymentId}` },
+    )
+    if (!session.url) throw new Error('Stripe returned a checkout without a link')
+    return { checkoutId: session.id, url: session.url }
+  },
+
+  parseWebhook: ({ rawBody, signature }: ParseWebhookParams) => {
+    if (!signature) throw new HttpError(400, 'Missing signature')
+    let event: Stripe.Event
+    try {
+      event = client.webhooks.constructEvent(rawBody, signature, webhookSecret)
+    } catch {
+      throw new HttpError(400, 'Invalid signature')
+    }
+    return mapEvent(event)
+  },
+})
+
+/** The real client, from the secret key. A key that isn't a test key is refused outright: this build never takes real payments. */
+export const createStripeClient = (secretKey: string): StripeClient => {
+  if (!secretKey.startsWith('sk_test_')) throw new Error('Only Stripe test-mode keys (sk_test_...) are accepted')
+  return new Stripe(secretKey)
+}

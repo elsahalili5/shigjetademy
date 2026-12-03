@@ -7,6 +7,7 @@ import { HttpError, refuseField } from '@lib/httpError.ts'
 import { lockOrganization } from '@lib/organization-lock.ts'
 import type { OrganizationScope } from '@lib/organization-lock.ts'
 import { prisma } from '@lib/prisma.ts'
+import { issueInvoicesForEnrolment } from '@modules/payments/invoice-issuing.ts'
 import { activeEnrolments } from './group-selects.ts'
 
 const studentOptionSelect = { id: true, first_name: true, last_name: true, student_number: true } as const
@@ -165,6 +166,7 @@ export const GroupEnrolmentService = {
       const today = await getOrganizationToday({ db: tx, organizationId })
       const enrolment = await enrol({ tx, organizationId, group, studentId: data.student_id, today, startsOn: today, field: 'student_id' })
       await tx.activityLog.create({ data: { actor_id: actorId, action: 'GROUP_STUDENT_ENROLLED', organization_id: organizationId, subject_name: `${getStudentName(enrolment.student)} in ${group.name}` } })
+      await issueInvoicesForEnrolment({ tx, enrolmentId: enrolment.id, today })
       return toEnrolmentJson(enrolment)
     }),
 
@@ -198,6 +200,7 @@ export const GroupEnrolmentService = {
       await tx.groupEnrolment.update({ where: { id: enrolmentId }, data: { withdrawn_on: toDate(today) } })
       const enrolment = await enrol({ tx, organizationId, group: target, studentId, today, startsOn: addDays({ day: today, days: 1 }), field: 'group_id' })
       await tx.activityLog.create({ data: { actor_id: actorId, action: 'GROUP_STUDENT_MOVED', organization_id: organizationId, subject_name: `${studentName} from ${group.name} to ${target.name}` } })
+      // The new seat starts tomorrow, so its first invoices are issued by the daily run; a same-course move is already covered by the period keys
       return toEnrolmentJson(enrolment)
     }),
 }

@@ -18,7 +18,7 @@ const BESA: MyChild = { id: 'student-2', first_name: 'Besa', last_name: 'Gashi' 
 
 const DETAIL: MyChildDetail = {
   student: ARTA,
-  groups: [{ id: 'group-a', name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Room 101', lecturer: 'Arben Hoxha', schedule: [{ weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' }] }],
+  groups: [{ id: 'group-a', name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Room 101', lecturer: 'Arben Hoxha', payment: { payment_type: 'FREE' }, schedule: [{ weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' }] }],
   rescheduled_lessons: [
     { id: 'move-1', group: { id: 'group-a', name: 'Group A', course: 'Mathematics' }, original_date: '2026-11-04', original_start_time: '17:00', new_date: '2026-11-06', new_start_time: '16:00', new_end_time: '17:30' },
   ],

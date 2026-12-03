@@ -14,6 +14,8 @@
     "./students": "./src/students.ts",
     "./lecturers": "./src/lecturers.ts",
     "./courses": "./src/courses.ts",
+    "./money": "./src/money.ts",
+    "./payments": "./src/payments.ts",
     "./groups": "./src/groups.ts",
     "./invitations": "./src/invitations.ts",
     "./calendar-day": "./src/calendar-day.ts",

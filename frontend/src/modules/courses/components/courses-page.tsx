@@ -22,6 +22,8 @@ import { COURSE_STATUS_LABELS } from '../utils/status-labels'
 import type { CourseSetup } from '../utils/course-setup'
 import { CourseActions } from './course-actions'
 import type { CourseStatusChange } from './course-actions'
+import { PAYMENT_CURRENCIES } from '@shigjetademy/shared/money'
+import { useOrganizationProfile } from '#/modules/organization/hooks/use-organization-profile'
 import { CourseDialog } from './course-dialog'
 import type { CourseDialogMode } from './course-dialog'
 import { CourseTable } from './course-table'
@@ -43,6 +45,8 @@ export function CoursesPage({ organizationId, organizationName, isOwner }: Cours
   const [status, setStatus] = useState<CourseStatus>('ACTIVE')
   const courses = useCourses({ organizationId, search: courseSearch.search, status })
   const departments = useDepartments(organizationId)
+  const profile = useOrganizationProfile(organizationId)
+  const defaultCurrency = PAYMENT_CURRENCIES.find((currency) => currency === profile.data?.currency) ?? 'EUR'
   const setCourseStatus = useSetCourseStatus(organizationId)
   const [dialogMode, setDialogMode] = useState<CourseDialogMode>({ kind: 'add', openCount: 0 })
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -128,7 +132,7 @@ export function CoursesPage({ organizationId, organizationName, isOwner }: Cours
         </section>
       </div>
 
-      <CourseDialog dialogRef={dialogRef} organizationId={organizationId} mode={dialogMode} departments={departments.data ?? []} onSaved={handleSaved} />
+      <CourseDialog dialogRef={dialogRef} organizationId={organizationId} mode={dialogMode} departments={departments.data ?? []} defaultCurrency={defaultCurrency} onSaved={handleSaved} />
     </div>
   )
 }

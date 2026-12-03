@@ -1,0 +1,81 @@
+// What a course asks of the students in it, and the invoices that follow. The course forms and the payment endpoints share these.
+import { z } from 'zod'
+import { MAX_AMOUNT_MINOR, PAYMENT_CURRENCIES } from './money.ts'
+import type { PaymentCurrency } from './money.ts'
+
+export const COURSE_PAYMENT_TYPES = ['FREE', 'ONE_TIME', 'MONTHLY', 'YEARLY', 'CUSTOM'] as const
+
+export type CoursePaymentType = (typeof COURSE_PAYMENT_TYPES)[number]
+
+export const MAX_INSTALLMENTS = 24
+
+/** The longest an installment may fall due after enrolment */
+export const MAX_DUE_AFTER_DAYS = 730
+
+/** How long after a one-time, monthly or yearly invoice is issued it falls due */
+export const PAYMENT_TERM_DAYS = 7
+
+/** An installment is invoiced this many days before it falls due, but never before enrolment */
+export const INSTALLMENT_ISSUE_LEAD_DAYS = 14
+
+const amountSchema = z.number('Enter an amount.').int('Enter an amount.').min(1, 'Enter an amount above zero.').max(MAX_AMOUNT_MINOR, 'That amount is too large.')
+
+const currencySchema = z.enum(PAYMENT_CURRENCIES, 'Choose a currency.')
+
+export const installmentSchema = z.object({
+  amount_minor: amountSchema,
+  due_after_days: z.number('Enter the days after enrolment.').int('Enter whole days.').min(0, 'Enter zero or more days.').max(MAX_DUE_AFTER_DAYS, `Keep it within ${MAX_DUE_AFTER_DAYS} days.`),
+})
+
+export type CourseInstallment = z.infer<typeof installmentSchema>
+
+/** How a course is paid for: nothing, one price once, a price each month or year, or installments the institution lays out itself */
+export const coursePaymentSchema = z
+  .discriminatedUnion('payment_type', [
+    z.object({ payment_type: z.literal('FREE') }),
+    z.object({ payment_type: z.enum(['ONE_TIME', 'MONTHLY', 'YEARLY']), amount_minor: amountSchema, currency: currencySchema }),
+    z.object({ payment_type: z.literal('CUSTOM'), currency: currencySchema, installments: z.array(installmentSchema).min(1, 'Add at least one installment.').max(MAX_INSTALLMENTS, `Use at most ${MAX_INSTALLMENTS} installments.`) }),
+  ])
+  .refine((payment) => payment.payment_type !== 'CUSTOM' || payment.installments.length === new Set(payment.installments.map((item) => item.due_after_days)).size, {
+    message: 'Two installments cannot fall due on the same day.',
+    path: ['installments'],
+  })
+
+export type CoursePaymentInput = z.infer<typeof coursePaymentSchema>
+
+/** A course's current payment terms as read back; the amount is in minor units */
+export type CoursePayment =
+  | { payment_type: 'FREE' }
+  | { payment_type: 'ONE_TIME' | 'MONTHLY' | 'YEARLY'; amount_minor: number; currency: PaymentCurrency }
+  | { payment_type: 'CUSTOM'; currency: PaymentCurrency; installments: CourseInstallment[] }
+
+export const FREE_COURSE_PAYMENT: CoursePayment = { payment_type: 'FREE' }
+
+export const INVOICE_STATUSES = ['OPEN', 'PAID', 'VOID'] as const
+
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number]
+
+/** An invoice as its student, their guardian and the school's staff read it */
+export type Invoice = {
+  id: string
+  description: string
+  amount_minor: number
+  currency: PaymentCurrency
+  /** A calendar day */
+  due_date: string
+  status: InvoiceStatus
+  issued_at: string
+  paid_at: string | null
+  voided_at: string | null
+  student: { id: string; first_name: string; last_name: string }
+  course: { id: string; name: string }
+  /** Open and past its due date */
+  is_overdue: boolean
+  /** A payment has been started and not yet confirmed */
+  has_pending_payment: boolean
+}
+
+/** Where to send the payer to pay an invoice */
+export type CheckoutSession = {
+  url: string
+}

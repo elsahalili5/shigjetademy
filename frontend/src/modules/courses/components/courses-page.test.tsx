@@ -19,6 +19,7 @@ const MATHEMATICS: Course = {
   status: 'ACTIVE',
   created_at: '2026-10-01T09:00:00.000Z',
   department: { id: SCIENCES.id, name: 'Sciences' },
+  payment: { payment_type: 'FREE' },
 }
 
 const ENGLISH: Course = { ...MATHEMATICS, id: '7c1c2f43-0d1e-4c55-9a3e-6b1f0c2a2b02', name: 'English', code: null, description: null, level: 'A1' }
@@ -50,9 +51,12 @@ const serveCourses = ({ active = [MATHEMATICS], archived = [] }: ServeParams = {
 
 const serveDepartments = (organizationId = 'org-1', departments = [SCIENCES]) => server.use(http.get(`*/api/organizations/${organizationId}/departments`, () => HttpResponse.json({ data: departments })))
 
+const serveProfile = (currency = 'EUR') => server.use(http.get('*/api/organizations/org-1/profile', () => HttpResponse.json({ data: { currency } })))
+
 const signInAsOwner = (params?: ServeParams) => {
   signInAs(buildUser({ memberships: OWNER_MEMBERSHIPS }))
   serveDepartments()
+  serveProfile()
   return serveCourses(params)
 }
 
@@ -225,7 +229,7 @@ describe('CoursesPage: add', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add course' }))
 
     expect(await screen.findByText('Added Mathematics.')).toBeInTheDocument()
-    expect(sent).toEqual({ name: 'Mathematics', code: 'MATH-1', level: 'B2', description: 'Algebra and geometry', department_id: SCIENCES.id })
+    expect(sent).toEqual({ name: 'Mathematics', code: 'MATH-1', level: 'B2', description: 'Algebra and geometry', department_id: SCIENCES.id, payment: { payment_type: 'FREE' } })
     expect(dialog).not.toBeVisible()
     expect(await screen.findByText('Mathematics')).toBeInTheDocument()
   })
@@ -383,7 +387,7 @@ describe('CoursesPage: edit', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
 
     expect(await screen.findByText('Saved Mathematics.')).toBeInTheDocument()
-    expect(sent).toEqual({ name: 'Mathematics', code: 'MATH-1', level: 'C1', description: 'Algebra and geometry', department_id: SCIENCES.id })
+    expect(sent).toEqual({ name: 'Mathematics', code: 'MATH-1', level: 'C1', description: 'Algebra and geometry', department_id: SCIENCES.id, payment: { payment_type: 'FREE' } })
     expect(dialog).not.toBeVisible()
   })
 })
@@ -477,5 +481,132 @@ describe('CoursesPage: archive and restore', () => {
     await user.click(within(screen.getByRole('group', { name: 'Archive Mathematics' })).getByRole('button', { name: 'Archive' }))
 
     expect(await screen.findByText('This course is already archived.')).toBeInTheDocument()
+  })
+})
+
+describe('CoursesPage: payment settings', () => {
+  const openAdd = async () => {
+    const rendered = renderRoute('/dashboard/courses')
+    await rendered.user.click(await screen.findByRole('button', { name: 'Add course' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add a course' })
+    await rendered.user.type(within(dialog).getByLabelText('Name'), 'Mathematics')
+    await rendered.user.type(within(dialog).getByLabelText('Level'), 'B2')
+    await rendered.user.selectOptions(within(dialog).getByLabelText('Department'), 'Sciences')
+    return { ...rendered, dialog: within(dialog) }
+  }
+
+  const captureCreate = () => {
+    const captured: { body: unknown } = { body: null }
+    server.use(
+      http.post(COURSES_PATH, async ({ request }) => {
+        captured.body = await request.json()
+        return HttpResponse.json({ data: MATHEMATICS }, { status: 201 })
+      }),
+    )
+    return captured
+  }
+
+  it('starts a new course as free, and shows the five ways to charge', async () => {
+    signInAsOwner({ active: [ENGLISH] })
+    const { dialog } = await openAdd()
+
+    expect(dialog.getByRole('radio', { name: /Free/ })).toBeChecked()
+    for (const name of [/One-time payment/, /Monthly/, /Yearly/, /Custom plan/]) expect(dialog.getByRole('radio', { name })).not.toBeChecked()
+  })
+
+  it('sends a monthly price in minor units with the chosen currency', async () => {
+    signInAsOwner({ active: [ENGLISH] })
+    const captured = captureCreate()
+    const { user, dialog } = await openAdd()
+
+    await user.click(dialog.getByRole('radio', { name: /Monthly/ }))
+    await user.type(dialog.getByLabelText('Price per month'), '45.5')
+    await user.selectOptions(dialog.getByLabelText('Currency'), 'CHF')
+    await user.click(dialog.getByRole('button', { name: 'Add course' }))
+
+    expect(await screen.findByText('Added Mathematics.')).toBeInTheDocument()
+    expect(captured.body).toMatchObject({ payment: { payment_type: 'MONTHLY', amount_minor: 4_550, currency: 'CHF' } })
+  })
+
+  it('prices in the organization’s currency by default', async () => {
+    signInAsOwner({ active: [ENGLISH] })
+    serveProfile('ALL')
+    const { user, dialog } = await openAdd()
+
+    await user.click(dialog.getByRole('radio', { name: /One-time payment/ }))
+
+    await vi.waitFor(() => expect(dialog.getByLabelText('Currency')).toHaveValue('ALL'))
+  })
+
+  it('lets staff lay out installments with their own amounts and days after enrolment', async () => {
+    signInAsOwner({ active: [ENGLISH] })
+    const captured = captureCreate()
+    const { user, dialog } = await openAdd()
+
+    await user.click(dialog.getByRole('radio', { name: /Custom plan/ }))
+    await user.type(dialog.getByLabelText('Installment 1 amount'), '100')
+    await user.type(dialog.getAllByLabelText('Days after enrolment')[0] as HTMLElement, '0')
+    await user.click(dialog.getByRole('button', { name: 'Add installment' }))
+    await user.type(dialog.getByLabelText('Installment 2 amount'), '80.50')
+    await user.type(dialog.getAllByLabelText('Days after enrolment')[1] as HTMLElement, '30')
+    await user.click(dialog.getByRole('button', { name: 'Add course' }))
+
+    expect(await screen.findByText('Added Mathematics.')).toBeInTheDocument()
+    expect(captured.body).toMatchObject({
+      payment: {
+        payment_type: 'CUSTOM',
+        currency: 'EUR',
+        installments: [
+          { amount_minor: 10_000, due_after_days: 0 },
+          { amount_minor: 8_050, due_after_days: 30 },
+        ],
+      },
+    })
+  })
+
+  it('says what is wrong with the price or an installment, and sends nothing', async () => {
+    signInAsOwner({ active: [ENGLISH] })
+    const captured = captureCreate()
+    const { user, dialog } = await openAdd()
+
+    await user.click(dialog.getByRole('radio', { name: /One-time payment/ }))
+    await user.type(dialog.getByLabelText('Price'), '12.345')
+    await user.click(dialog.getByRole('button', { name: 'Add course' }))
+    expect(await dialog.findByText('Enter an amount like 120 or 120.50.')).toBeInTheDocument()
+
+    await user.click(dialog.getByRole('radio', { name: /Custom plan/ }))
+    await user.type(dialog.getByLabelText('Installment 1 amount'), '50')
+    await user.type(dialog.getAllByLabelText('Days after enrolment')[0] as HTMLElement, 'soon')
+    await user.click(dialog.getByRole('button', { name: 'Add course' }))
+    expect(await dialog.findByText('Enter whole days, like 0 or 30.')).toBeInTheDocument()
+    expect(captured.body).toBeNull()
+  })
+
+  it('refuses two installments on the same day', async () => {
+    signInAsOwner({ active: [ENGLISH] })
+    const { user, dialog } = await openAdd()
+
+    await user.click(dialog.getByRole('radio', { name: /Custom plan/ }))
+    await user.type(dialog.getByLabelText('Installment 1 amount'), '50')
+    await user.type(dialog.getAllByLabelText('Days after enrolment')[0] as HTMLElement, '10')
+    await user.click(dialog.getByRole('button', { name: 'Add installment' }))
+    await user.type(dialog.getByLabelText('Installment 2 amount'), '50')
+    await user.type(dialog.getAllByLabelText('Days after enrolment')[1] as HTMLElement, '10')
+    await user.click(dialog.getByRole('button', { name: 'Add course' }))
+
+    expect(await dialog.findByText('Two installments cannot fall due on the same day.')).toBeInTheDocument()
+  })
+
+  it('opens an edit with the course’s current terms, ready to change', async () => {
+    const paid: Course = { ...MATHEMATICS, payment: { payment_type: 'YEARLY', amount_minor: 90_000, currency: 'GBP' } }
+    signInAsOwner({ active: [paid] })
+    const { user } = renderRoute('/dashboard/courses')
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Mathematics' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit Mathematics' }))
+
+    expect(dialog.getByRole('radio', { name: /Yearly/ })).toBeChecked()
+    expect(dialog.getByLabelText('Price per year')).toHaveValue('900.00')
+    expect(dialog.getByLabelText('Currency')).toHaveValue('GBP')
   })
 })
