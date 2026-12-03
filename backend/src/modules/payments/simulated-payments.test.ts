@@ -31,7 +31,7 @@ describe('the simulated payment provider', () => {
     const checkout = await startCheckout()
     const page = await request(app).get(`${checkout.pathname}${checkout.search}`)
     expect(page.status).toBe(200)
-    expect(page.text).toContain('Test mode: nothing is charged.')
+    expect(page.text).toContain('Nothing is charged.')
 
     const done = await request(app).get(`${checkout.pathname}/complete${checkout.search}&outcome=succeeded`)
 
