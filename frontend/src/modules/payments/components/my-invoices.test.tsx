@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +12,20 @@ import { TIMETABLE_GROUP } from '#/test/timetable-fixtures'
 import { goToCheckout } from '../utils/go-to-checkout'
 
 vi.mock('../utils/go-to-checkout', () => ({ goToCheckout: vi.fn() }))
+
+// Stripe's own form is a separate site in an iframe: here it is a stand-in that reports a payment when its button is pressed
+vi.mock('../utils/stripe-loader', () => ({ getStripe: vi.fn(() => Promise.resolve({})) }))
+vi.mock('@stripe/react-stripe-js', () => ({
+  EmbeddedCheckoutProvider: ({ children, options }: { children: ReactNode; options: { clientSecret: string; onComplete: () => void } }) => (
+    <div data-secret={options.clientSecret}>
+      {children}
+      <button type="button" onClick={options.onComplete}>
+        Stand-in: card paid
+      </button>
+    </div>
+  ),
+  EmbeddedCheckout: () => <p>Stripe payment form</p>,
+}))
 
 const membership = (role: 'STUDENT' | 'GUARDIAN'): AuthUser['memberships'] => [
   { id: 'membership-9', role, permissions: [], organization: { id: 'org-1', name: 'Oxford Academy', type: 'ACADEMY', status: 'ACTIVE', ...DEFAULT_SETTINGS } },
@@ -73,6 +88,31 @@ describe('A student’s payments', () => {
     await vi.waitFor(() => expect(goToCheckout).toHaveBeenCalledWith('https://checkout.example/session'))
   })
 
+  it('shows the payment form inside the page for a provider that offers one, and no redirect', async () => {
+    serveStudent([OPEN])
+    server.use(http.post('*/api/organizations/org-1/me/invoices/invoice-open/checkout', () => HttpResponse.json({ data: { url: null, client_secret: 'cs_secret_1' } })))
+    const { user } = renderRoute('/dashboard/my-payments')
+
+    await user.click(await screen.findByRole('button', { name: 'Pay Mathematics, instalment 1' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Pay Mathematics, instalment 1' })
+    expect(within(dialog).getByText('Stripe payment form')).toBeInTheDocument()
+    expect(dialog.querySelector('[data-secret="cs_secret_1"]')).not.toBeNull()
+    expect(goToCheckout).not.toHaveBeenCalled()
+  })
+
+  it('closes the form once the card is paid and says the payment is being confirmed', async () => {
+    serveStudent([OPEN])
+    server.use(http.post('*/api/organizations/org-1/me/invoices/invoice-open/checkout', () => HttpResponse.json({ data: { url: null, client_secret: 'cs_secret_1' } })))
+    const { user } = renderRoute('/dashboard/my-payments')
+
+    await user.click(await screen.findByRole('button', { name: 'Pay Mathematics, instalment 1' }))
+    await user.click(await screen.findByRole('button', { name: 'Stand-in: card paid' }))
+
+    expect(await screen.findByRole('button', { name: 'Pay Mathematics, instalment 1' })).toHaveTextContent('Confirming payment…')
+    expect(screen.queryByRole('dialog', { name: 'Pay Mathematics, instalment 1' })).not.toBeInTheDocument()
+  })
+
   it('shows why a payment could not start and lets them try again', async () => {
     serveStudent([OPEN])
     server.use(http.post('*/api/organizations/org-1/me/invoices/invoice-open/checkout', () => HttpResponse.json({ error: 'Online payments aren’t set up yet.' }, { status: 503 })))
@@ -85,12 +125,12 @@ describe('A student’s payments', () => {
     expect(goToCheckout).not.toHaveBeenCalled()
   })
 
-  it('offers no way to pay while a payment is being confirmed', async () => {
+  it('flags a payment that was started and still lets the invoice be paid, so an abandoned try never blocks a new one', async () => {
     serveStudent([PROCESSING])
     renderRoute('/dashboard/my-payments')
 
-    expect(await screen.findByText('Payment processing')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Pay/ })).not.toBeInTheDocument()
+    expect(await screen.findByText('Payment started')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pay Chemistry' })).toBeEnabled()
   })
 
   it('shows what was refunded on a paid invoice', async () => {

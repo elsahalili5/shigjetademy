@@ -146,6 +146,17 @@ describe('starting a payment', () => {
     expect(fake.checkouts[1]?.cancelUrl).toMatch(new RegExp(`/dashboard/my-children/${world.besa.id}\\?tab=payments&payment=cancelled$`))
   })
 
+  it('hands out a payment form for the page instead of a link when the provider shows it inside our page, the same one again for a second click', async () => {
+    fake.useEmbeddedCheckout(true)
+
+    const first = await as({ email: 'arta@student.test', method: 'post', url: org(`me/invoices/${world.artaInvoice.id}/checkout`) })
+    const second = await as({ email: 'arta@student.test', method: 'post', url: org(`me/invoices/${world.artaInvoice.id}/checkout`) })
+
+    expect(first.body.data).toEqual({ url: null, client_secret: expect.stringMatching(/^secret_/) })
+    expect(second.body.data).toEqual(first.body.data)
+    expect(fake.checkouts).toHaveLength(1)
+  })
+
   it('opens a hosted checkout for the invoice’s own amount and currency, and leaves it unpaid', async () => {
     const response = await as({ email: 'arta@student.test', method: 'post', url: org(`me/invoices/${world.artaInvoice.id}/checkout`) })
 

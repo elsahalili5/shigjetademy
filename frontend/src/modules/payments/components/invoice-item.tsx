@@ -25,7 +25,7 @@ const getBadge = (invoice: Invoice): InvoiceBadge => {
     case 'VOID':
       return { label: 'Cancelled', className: BADGE_MUTED }
     case 'OPEN':
-      if (invoice.has_pending_payment) return { label: 'Payment processing', className: BADGE_MUTED }
+      if (invoice.has_pending_payment) return { label: 'Payment started', className: BADGE_MUTED }
       return invoice.is_overdue ? { label: 'Overdue', className: BADGE_KRAFT } : { label: 'Due', className: BADGE_MUTED }
     default: {
       const unhandled: never = invoice.status
@@ -44,7 +44,8 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
   const membership = useActiveMembership()
   const receiptRef = useRef<HTMLDialogElement>(null)
   const badge = getBadge(invoice)
-  const isPayable = invoice.status === 'OPEN' && !invoice.has_pending_payment
+  // An open invoice can always be paid: a payment started earlier and never finished must not block a new try
+  const isPayable = invoice.status === 'OPEN'
 
   return (
     <li className="flex flex-wrap items-center gap-4 border-b border-rule px-5 py-4 last:border-b-0">

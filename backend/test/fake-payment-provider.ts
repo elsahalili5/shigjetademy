@@ -29,6 +29,7 @@ export const createFakePaymentProvider = () => {
   const checkouts: CreateCheckoutParams[] = []
   const refunds: CreateRefundParams[] = []
   let isFailing = false
+  let isEmbedded = false
   let isRefundFailing = false
 
   const provider: PaymentProvider = {
@@ -36,7 +37,8 @@ export const createFakePaymentProvider = () => {
     createCheckout: async (params) => {
       if (isFailing) throw new Error('The provider is down')
       checkouts.push(params)
-      return { checkoutId: `cs_fake_${params.paymentId}`, url: `https://checkout.fake.test/${params.paymentId}` }
+      if (isEmbedded) return { checkoutId: `cs_fake_${params.paymentId}`, url: null, clientSecret: `secret_${params.paymentId}` }
+      return { checkoutId: `cs_fake_${params.paymentId}`, url: `https://checkout.fake.test/${params.paymentId}`, clientSecret: null }
     },
     createRefund: async (params) => {
       if (isRefundFailing) throw new Error('The provider refused the refund')
@@ -69,6 +71,9 @@ export const createFakePaymentProvider = () => {
     provider,
     checkouts,
     refunds,
+    useEmbeddedCheckout: (value: boolean) => {
+      isEmbedded = value
+    },
     failNextRefunds: (value: boolean) => {
       isRefundFailing = value
     },

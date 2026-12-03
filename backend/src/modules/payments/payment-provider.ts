@@ -14,7 +14,10 @@ export type CreateCheckoutParams = {
 
 export type CreatedCheckout = {
   checkoutId: string
-  url: string
+  /** A page to send the payer to, for a hosted checkout */
+  url: string | null
+  /** For a checkout shown inside our own page */
+  clientSecret: string | null
 }
 
 /** What a provider's webhook means to us, whatever the provider calls it. Only these two outcomes ever change a payment. */

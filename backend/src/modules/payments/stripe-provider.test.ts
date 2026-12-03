@@ -61,7 +61,7 @@ describe('the Stripe provider', () => {
 
   describe('creating a checkout', () => {
     it('opens a hosted payment for the amount we send, with our payment id and an idempotency key', async () => {
-      const create = vi.fn().mockResolvedValue({ id: 'cs_test_9', url: 'https://checkout.stripe.com/c/pay/cs_test_9' })
+      const create = vi.fn().mockResolvedValue({ id: 'cs_test_9', client_secret: 'cs_test_9_secret_abc' })
       const client = { checkout: { sessions: { create } }, webhooks: stripe.webhooks } as unknown as StripeClient
 
       const checkout = await createStripeProvider({ client, webhookSecret: SECRET }).createCheckout({
@@ -73,17 +73,17 @@ describe('the Stripe provider', () => {
         cancelUrl: 'https://app.test/no',
       })
 
-      expect(checkout).toEqual({ checkoutId: 'cs_test_9', url: 'https://checkout.stripe.com/c/pay/cs_test_9' })
+      expect(checkout).toEqual({ checkoutId: 'cs_test_9', url: null, clientSecret: 'cs_test_9_secret_abc' })
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ mode: 'payment', client_reference_id: 'pay-1', metadata: { payment_id: 'pay-1' }, line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: 12_345, product_data: { name: 'Mathematics · Group A · Course fee' } } }] }),
+        expect.objectContaining({ mode: 'payment', ui_mode: 'embedded_page', redirect_on_completion: 'never', client_reference_id: 'pay-1', metadata: { payment_id: 'pay-1' }, line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: 12_345, product_data: { name: 'Mathematics · Group A · Course fee' } } }] }),
         { idempotencyKey: 'checkout-pay-1' },
       )
     })
 
-    it('fails when Stripe answers without a link', async () => {
-      const client = { checkout: { sessions: { create: vi.fn().mockResolvedValue({ id: 'cs_test_9', url: null }) } }, webhooks: stripe.webhooks } as unknown as StripeClient
+    it('fails when Stripe answers without a client secret', async () => {
+      const client = { checkout: { sessions: { create: vi.fn().mockResolvedValue({ id: 'cs_test_9', client_secret: null }) } }, webhooks: stripe.webhooks } as unknown as StripeClient
 
-      await expect(createStripeProvider({ client, webhookSecret: SECRET }).createCheckout({ paymentId: 'p', amountMinor: 100, currency: 'EUR', description: 'x', successUrl: 'a', cancelUrl: 'b' })).rejects.toThrow('without a link')
+      await expect(createStripeProvider({ client, webhookSecret: SECRET }).createCheckout({ paymentId: 'p', amountMinor: 100, currency: 'EUR', description: 'x', successUrl: 'a', cancelUrl: 'b' })).rejects.toThrow('without a client secret')
     })
   })
 
