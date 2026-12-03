@@ -1,12 +1,13 @@
 import type { Request, Response } from 'express'
 import { z } from 'zod'
 import { MAX_AMOUNT_MINOR } from '@shigjetademy/shared/money'
-import { INVOICE_STATUSES } from '@shigjetademy/shared/payments'
+import { INVOICE_STATUSES, TRANSACTIONS_PAGE_SIZE } from '@shigjetademy/shared/payments'
 import { HttpError, sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import { prisma } from '@lib/prisma.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { startCheckout } from './checkout.service.ts'
+import { getOrganizationSummary, getPlatformSummary, listTransactions } from './earnings.service.ts'
 import { listInvoices, voidInvoice } from './invoices.service.ts'
 import { refundInvoice } from './refunds.service.ts'
 import { handlePaymentWebhook } from './payment-webhook.service.ts'
@@ -16,6 +17,13 @@ export const listInvoicesQuerySchema = z.object({
   status: z.enum(INVOICE_STATUSES).optional(),
   student_id: z.uuid().optional(),
 })
+
+export const transactionsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(TRANSACTIONS_PAGE_SIZE),
+  before: z.iso.datetime().optional(),
+})
+
+type TransactionsQuery = z.infer<typeof transactionsQuerySchema>
 
 export const invoiceParamSchema = z.object({ organizationId: z.uuid('Invalid organization id'), invoiceId: z.uuid('Invalid invoice id') })
 
@@ -31,6 +39,8 @@ type InvoiceParam = z.infer<typeof invoiceParamSchema>
 type ListRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam, z.infer<typeof listInvoicesQuerySchema>>
 
 type RefundRequest = AuthRequest & TypedRequest<z.infer<typeof refundBodySchema>, InvoiceParam>
+
+type TransactionsRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam, TransactionsQuery>
 
 type InvoiceRequest = AuthRequest & TypedRequest<unknown, InvoiceParam>
 
@@ -68,6 +78,42 @@ export const PaymentController = {
       return res.status(201).json({ data: refund })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to refund the payment' })
+    }
+  },
+
+  // The institution's money: what was collected, the platform's fee, and what it is owed
+  organizationSummary: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      return res.status(200).json({ data: await getOrganizationSummary({ organizationId: req.params.organizationId }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the payment totals' })
+    }
+  },
+
+  organizationTransactions: async (req: TransactionsRequest, res: Response) => {
+    try {
+      const transactions = await listTransactions({ organizationId: req.params.organizationId, limit: req.query.limit, before: req.query.before ? new Date(req.query.before) : undefined })
+      return res.status(200).json({ data: transactions })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the transactions' })
+    }
+  },
+
+  // For platform admins: every institution's money
+  platformSummary: async (_req: AuthRequest, res: Response) => {
+    try {
+      return res.status(200).json({ data: await getPlatformSummary() })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the payment totals' })
+    }
+  },
+
+  platformTransactions: async (req: AuthRequest & TypedRequest<unknown, unknown, TransactionsQuery>, res: Response) => {
+    try {
+      const transactions = await listTransactions({ limit: req.query.limit, before: req.query.before ? new Date(req.query.before) : undefined })
+      return res.status(200).json({ data: transactions })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the transactions' })
     }
   },
 

@@ -12,6 +12,7 @@ import { useAuth } from '#/modules/auth/hooks/use-auth'
 import { isOrganizationOwner, isPlatformAdmin } from '#/modules/auth/utils/session-user'
 import { ClientsModule } from '#/modules/organization/components/clients-module'
 import { StatisticsModule } from '#/modules/organization/components/statistics-module'
+import { PlatformPaymentsModule } from '#/modules/payments/components/platform-payments-module'
 import { PlatformSettingsPage } from '#/modules/platform-settings/components/platform-settings-page'
 
 export const Route = createFileRoute('/dashboard/$module')({
@@ -60,6 +61,8 @@ function AdminModulePage({ module }: AdminModulePageProps) {
       return <ClientsModule />
     case 'statistics':
       return <StatisticsModule />
+    case 'payments':
+      return <PlatformPaymentsModule />
     case 'activity':
       return <ActivityModule />
     case 'settings':

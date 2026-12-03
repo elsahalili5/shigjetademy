@@ -81,3 +81,44 @@ export type Invoice = {
 export type CheckoutSession = {
   url: string
 }
+
+/** What was collected, given back and kept in one currency. The fee is the platform's, net of what refunds gave back; payable is what the institution is owed. */
+export type PaymentTotals = {
+  currency: PaymentCurrency
+  collected_minor: number
+  refunded_minor: number
+  fee_minor: number
+  payable_minor: number
+}
+
+export type PaymentsSummary = {
+  totals: PaymentTotals[]
+}
+
+/** The platform's view: every institution's totals under the grand totals */
+export type PlatformPaymentsSummary = PaymentsSummary & {
+  organizations: Array<{ organization: { id: string; name: string }; totals: PaymentTotals[] }>
+}
+
+export const LEDGER_KINDS = ['PAYMENT', 'REFUND'] as const
+
+export type LedgerKind = (typeof LEDGER_KINDS)[number]
+
+/** One money movement: a payment or a refund, with the fee split worked out when it happened. A refund's amounts are negative. */
+export type PaymentTransaction = {
+  id: string
+  kind: LedgerKind
+  gross_minor: number
+  fee_minor: number
+  net_minor: number
+  fee_rate_bps: number
+  currency: PaymentCurrency
+  created_at: string
+  description: string
+  organization: { id: string; name: string }
+  student: { id: string; first_name: string; last_name: string }
+  /** Who paid, when a login did */
+  payer: { first_name: string; last_name: string } | null
+}
+
+export const TRANSACTIONS_PAGE_SIZE = 50
