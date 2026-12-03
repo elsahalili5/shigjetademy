@@ -26,7 +26,7 @@ An invoice is never marked paid from the browser. Only the signed webhook does t
    ```
    cd backend && npm run stripe:listen
    ```
-   (it reads `STRIPE_SECRET_KEY` from `backend/.env`, so no `stripe login` is needed). It prints `whsec_...`. Put it in `backend/.env`:
+   (it reads `STRIPE_SECRET_KEY` from `backend/.env`, so no `stripe login` is needed, and it forwards only the events the app handles: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.created`, `refund.updated`). It prints `whsec_...`. Put it in `backend/.env`:
    ```
    STRIPE_WEBHOOK_SECRET=whsec_...
    ```
