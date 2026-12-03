@@ -32,8 +32,8 @@ export const startCheckout = async ({ organizationId, studentId, invoiceId, paye
   if (!isPaymentCurrency(invoice.currency)) throw new Error(`Unsupported currency ${invoice.currency}`)
 
   // The same open attempt is handed out again, so a double click never starts two checkouts
-  const open = await prisma.payment.findFirst({ where: { invoice_id: invoice.id, status: 'PENDING', provider: provider.name, checkout_url: { not: null }, created_at: { gt: getPendingSince() } }, orderBy: { created_at: 'desc' }, select: { checkout_url: true } })
-  if (open?.checkout_url) return { url: open.checkout_url }
+  const open = await prisma.payment.findFirst({ where: { invoice_id: invoice.id, status: 'PENDING', provider: provider.name, OR: [{ checkout_url: { not: null } }, { checkout_client_secret: { not: null } }], created_at: { gt: getPendingSince() } }, orderBy: { created_at: 'desc' }, select: { checkout_url: true, checkout_client_secret: true } })
+  if (open) return { url: open.checkout_url, client_secret: open.checkout_client_secret }
 
   const guardian = await prisma.guardian.findFirst({ where: { organization_id: organizationId, user_id: payerUserId, students: { some: { student_id: studentId } } }, select: { id: true } })
   const payment = await prisma.payment.create({
@@ -49,8 +49,8 @@ export const startCheckout = async ({ organizationId, studentId, invoiceId, paye
       successUrl: `${appUrl()}${returnPath}${returnPath.includes('?') ? '&' : '?'}payment=success`,
       cancelUrl: `${appUrl()}${returnPath}${returnPath.includes('?') ? '&' : '?'}payment=cancelled`,
     })
-    await prisma.payment.update({ where: { id: payment.id }, data: { provider_checkout_id: checkout.checkoutId, checkout_url: checkout.url } })
-    return { url: checkout.url }
+    await prisma.payment.update({ where: { id: payment.id }, data: { provider_checkout_id: checkout.checkoutId, checkout_url: checkout.url, checkout_client_secret: checkout.clientSecret } })
+    return { url: checkout.url, client_secret: checkout.clientSecret }
   } catch (error) {
     await prisma.payment.update({ where: { id: payment.id }, data: { status: 'FAILED', failure_reason: 'The checkout could not be started.' } })
     console.error('Starting a checkout failed', error)

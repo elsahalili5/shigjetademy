@@ -1576,24 +1576,28 @@ enum PaymentStatus {
 /// one attempt per invoice can be SUCCEEDED (a partial unique index in the migration). payer_user_id is who started it, and guardian_id the guardian record
 /// when it was a parent paying for their child.
 model Payment {
-  id                   String        @id @default(uuid()) @db.Uuid
-  organization_id      String        @db.Uuid
-  invoice_id           String        @db.Uuid
-  student_id           String        @db.Uuid
-  payer_user_id        String?       @db.Uuid
-  guardian_id          String?       @db.Uuid
-  provider             String
-  provider_checkout_id String?
+  id                     String        @id @default(uuid()) @db.Uuid
+  organization_id        String        @db.Uuid
+  invoice_id             String        @db.Uuid
+  student_id             String        @db.Uuid
+  payer_user_id          String?       @db.Uuid
+  guardian_id            String?       @db.Uuid
+  provider               String
+  provider_checkout_id   String?
   /**
    * Where the payer is sent to pay; kept so the same open attempt is reused instead of starting another
    */
-  checkout_url         String?
-  provider_payment_id  String?
-  status               PaymentStatus @default(PENDING)
-  amount_minor         Int
-  currency             String        @db.Char(3)
-  failure_reason       String?
-  paid_at              DateTime?
+  checkout_url           String?
+  /**
+   * For an embedded checkout: the session's client secret, which the payer's browser needs to show the form; kept so the same open attempt can be shown again
+   */
+  checkout_client_secret String?
+  provider_payment_id    String?
+  status                 PaymentStatus @default(PENDING)
+  amount_minor           Int
+  currency               String        @db.Char(3)
+  failure_reason         String?
+  paid_at                DateTime?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt

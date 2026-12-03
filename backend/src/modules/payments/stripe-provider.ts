@@ -81,7 +81,7 @@ const mapEvent = (event: Stripe.Event): PaymentEvent | null => {
 export const createStripeProvider = ({ client, webhookSecret }: StripeProviderParams): PaymentProvider => ({
   name: STRIPE_PROVIDER,
 
-  createCheckout: async ({ paymentId, amountMinor, currency, description, successUrl, cancelUrl }: CreateCheckoutParams): Promise<CreatedCheckout> => {
+  createCheckout: async ({ paymentId, amountMinor, currency, description }: CreateCheckoutParams): Promise<CreatedCheckout> => {
     const session = await client.checkout.sessions.create(
       {
         mode: 'payment',
@@ -89,13 +89,14 @@ export const createStripeProvider = ({ client, webhookSecret }: StripeProviderPa
         client_reference_id: paymentId,
         metadata: { payment_id: paymentId },
         payment_intent_data: { metadata: { payment_id: paymentId } },
-        success_url: successUrl,
-        cancel_url: cancelUrl,
+        // The payment form is shown inside our own page; the browser learns of completion from the form itself, and the invoice is marked paid only by the signed webhook
+        ui_mode: 'embedded_page',
+        redirect_on_completion: 'never',
       },
       { idempotencyKey: `checkout-${paymentId}` },
     )
-    if (!session.url) throw new Error('Stripe returned a checkout without a link')
-    return { checkoutId: session.id, url: session.url }
+    if (!session.client_secret) throw new Error('Stripe returned a checkout without a client secret')
+    return { checkoutId: session.id, url: null, clientSecret: session.client_secret }
   },
 
   createRefund: async ({ refundId, providerPaymentId, amountMinor }: CreateRefundParams): Promise<CreatedRefund> => {

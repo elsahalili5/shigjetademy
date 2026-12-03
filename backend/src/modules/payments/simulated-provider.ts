@@ -36,7 +36,7 @@ export const createSimulatedProvider = (): PaymentProvider => ({
 
   createCheckout: async ({ paymentId, successUrl, cancelUrl }: CreateCheckoutParams): Promise<CreatedCheckout> => {
     const query = new URLSearchParams({ success: successUrl, cancel: cancelUrl })
-    return { checkoutId: getSimulatedCheckoutId(paymentId), url: `${apiUrl()}/api/dev/payments/${paymentId}?${query.toString()}` }
+    return { checkoutId: getSimulatedCheckoutId(paymentId), url: `${apiUrl()}/api/dev/payments/${paymentId}?${query.toString()}`, clientSecret: null }
   },
 
   createRefund: async ({ refundId }): Promise<CreatedRefund> => ({ providerRefundId: `sim_re_${refundId}` }),

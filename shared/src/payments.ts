@@ -77,9 +77,10 @@ export type Invoice = {
   refunded_minor: number
 }
 
-/** Where to send the payer to pay an invoice */
+/** How the payer pays an invoice: a page to send them to, or the secret for the payment form shown inside our own page. Exactly one is set. */
 export type CheckoutSession = {
-  url: string
+  url: string | null
+  client_secret: string | null
 }
 
 /** What was collected, given back and kept in one currency. The fee is the platform's, net of what refunds gave back; payable is what the institution is owed. */
