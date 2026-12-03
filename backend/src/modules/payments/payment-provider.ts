@@ -23,7 +23,7 @@ export type PaymentEvent = {
   eventId: string
   /** The raw event type, kept as received */
   eventType: string
-  outcome: 'succeeded' | 'failed'
+  outcome: 'succeeded' | 'failed' | 'refunded'
   paymentId: string | null
   checkoutId: string | null
   providerPaymentId: string | null
@@ -31,6 +31,9 @@ export type PaymentEvent = {
   currency: string | null
   /** For a failure: why */
   reason: string | null
+  /** For a refund: the provider's refund id, and our refund id when we started it (a refund made in the provider's own dashboard has none) */
+  providerRefundId?: string | null
+  ourRefundId?: string | null
   /** The event as received, for the record */
   payload: unknown
 }

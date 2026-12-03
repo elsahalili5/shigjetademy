@@ -8,13 +8,15 @@ const sign = (body: string) => createHmac('sha256', SECRET).update(body).digest(
 
 export type FakeEvent = {
   id: string
-  type: 'succeeded' | 'failed'
+  type: 'succeeded' | 'failed' | 'refunded'
   paymentId: string | null
   checkoutId?: string | null
   providerPaymentId?: string
   amountMinor?: number | null
   currency?: string | null
   reason?: string
+  providerRefundId?: string
+  ourRefundId?: string
 }
 
 /** The body and signature a provider would send for this event; a wrong signature is for testing the refusal */
@@ -56,6 +58,8 @@ export const createFakePaymentProvider = () => {
         amountMinor: event.amountMinor ?? null,
         currency: event.currency ?? null,
         reason: event.reason ?? null,
+        providerRefundId: event.providerRefundId ?? null,
+        ourRefundId: event.ourRefundId ?? null,
         payload: event,
       }
     },

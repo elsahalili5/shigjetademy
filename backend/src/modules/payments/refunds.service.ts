@@ -46,32 +46,76 @@ const reserveRefund = ({ organizationId, invoiceId, requestedByUserId, amountMin
 
 type Reserved = Awaited<ReturnType<typeof reserveRefund>>
 
+type LedgerRefund = {
+  id: string
+  organization_id: string
+  invoice_id: string
+  amount_minor: number
+  currency: string
+}
+
+type WriteRefundLedgerParams = {
+  tx: Prisma.TransactionClient
+  refund: LedgerRefund
+  payment: { id: string; amount_minor: number }
+}
+
+/** The negative ledger entry for a refund the provider has accepted. The fee given back is worked out from everything refunded before, so the pieces always add up to the original fee. Returns the total refunded so far. */
+const writeRefundLedger = async ({ tx, refund, payment }: WriteRefundLedgerParams) => {
+  const original = await tx.ledgerEntry.findFirstOrThrow({ where: { payment_id: payment.id, kind: 'PAYMENT' }, select: { fee_minor: true, fee_rate_bps: true } })
+  const before = await tx.ledgerEntry.aggregate({ where: { payment_id: payment.id, kind: 'REFUND' }, _sum: { gross_minor: true } })
+  const refundedBeforeMinor = -(before._sum.gross_minor ?? 0)
+  const { feeBackMinor, netBackMinor } = splitRefund({ feeMinor: original.fee_minor, grossMinor: payment.amount_minor, refundedBeforeMinor, refundMinor: refund.amount_minor })
+  await tx.ledgerEntry.create({
+    data: {
+      organization_id: refund.organization_id,
+      payment_id: payment.id,
+      invoice_id: refund.invoice_id,
+      refund_id: refund.id,
+      kind: 'REFUND',
+      gross_minor: -refund.amount_minor,
+      fee_minor: -feeBackMinor,
+      net_minor: -netBackMinor,
+      fee_rate_bps: original.fee_rate_bps,
+      currency: refund.currency,
+    },
+  })
+  return refundedBeforeMinor + refund.amount_minor
+}
+
 const settleRefund = ({ refund, payment }: Reserved, providerRefundId: string) =>
   prisma.$transaction(async (tx) => {
     await lockPayment(tx, payment.id)
     const { count } = await tx.refund.updateMany({ where: { id: refund.id, status: 'PENDING' }, data: { status: 'SUCCEEDED', provider_refund_id: providerRefundId } })
     if (count === 0) return null
-    const original = await tx.ledgerEntry.findFirstOrThrow({ where: { payment_id: payment.id, kind: 'PAYMENT' }, select: { fee_minor: true, fee_rate_bps: true } })
-    // Everything given back before this one, worked out from the ledger so the fee reversal always adds up to the original fee
-    const before = await tx.ledgerEntry.aggregate({ where: { payment_id: payment.id, kind: 'REFUND' }, _sum: { gross_minor: true } })
-    const refundedBeforeMinor = -(before._sum.gross_minor ?? 0)
-    const { feeBackMinor, netBackMinor } = splitRefund({ feeMinor: original.fee_minor, grossMinor: payment.amount_minor, refundedBeforeMinor, refundMinor: refund.amount_minor })
-    await tx.ledgerEntry.create({
-      data: {
-        organization_id: refund.organization_id,
-        payment_id: payment.id,
-        invoice_id: refund.invoice_id,
-        refund_id: refund.id,
-        kind: 'REFUND',
-        gross_minor: -refund.amount_minor,
-        fee_minor: -feeBackMinor,
-        net_minor: -netBackMinor,
-        fee_rate_bps: original.fee_rate_bps,
-        currency: refund.currency,
-      },
-    })
-    return refundedBeforeMinor + refund.amount_minor
+    return writeRefundLedger({ tx, refund, payment })
   })
+
+type RecordProviderRefundParams = {
+  tx: Prisma.TransactionClient
+  providerPaymentId: string
+  providerRefundId: string
+  amountMinor: number
+  currency: string | null
+  reason: string | null
+}
+
+export type ProviderRefundOutcome = 'refunded' | 'already_processed' | 'unknown_payment' | 'mismatch'
+
+/** A refund made in the provider's own dashboard: recorded the same way as one staff start here, so the ledger and the fee reversal stay true. One seen before, or for more than is left, is not recorded twice. */
+export const recordProviderRefund = async ({ tx, providerPaymentId, providerRefundId, amountMinor, currency, reason }: RecordProviderRefundParams): Promise<ProviderRefundOutcome> => {
+  const payment = await tx.payment.findFirst({ where: { provider_payment_id: providerPaymentId, status: 'SUCCEEDED' }, select: { id: true, organization_id: true, invoice_id: true, amount_minor: true, currency: true } })
+  if (!payment) return 'unknown_payment'
+  await lockPayment(tx, payment.id)
+  if (await tx.refund.findFirst({ where: { payment_id: payment.id, provider_refund_id: providerRefundId }, select: { id: true } })) return 'already_processed'
+  const refundable = payment.amount_minor - (await sumRefunds({ tx, paymentId: payment.id, statuses: ['PENDING', 'SUCCEEDED'] }))
+  if (currency !== payment.currency || amountMinor < 1 || amountMinor > refundable) return 'mismatch'
+  const refund = await tx.refund.create({
+    data: { organization_id: payment.organization_id, payment_id: payment.id, invoice_id: payment.invoice_id, amount_minor: amountMinor, currency: payment.currency, status: 'SUCCEEDED', provider_refund_id: providerRefundId, reason: reason ?? 'Refunded in the payment provider’s dashboard' },
+  })
+  await writeRefundLedger({ tx, refund, payment })
+  return 'refunded'
+}
 
 export const refundInvoice = async (params: RefundInvoiceParams): Promise<RefundResult> => {
   // Another organization's invoice is not found before anything else is said about it
