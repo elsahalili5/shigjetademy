@@ -217,15 +217,3 @@ describe('dashboard sidebar', () => {
     expect(within(sidebar).queryByRole('link', { name: /Members/ })).not.toBeInTheDocument()
   })
 })
-
-describe('modules that are not built yet', () => {
-  it.each([
-    ['financial-records', 'Financial records'],
-  ])('shows /dashboard/%s as not built yet', async (slug, name) => {
-    signInAsOwnerWithOverview(EMPTY_OVERVIEW)
-    renderRoute(`/dashboard/${slug}`)
-
-    expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument()
-    expect(screen.getByText('This module isn’t built yet.')).toBeInTheDocument()
-  })
-})

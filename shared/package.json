@@ -16,6 +16,7 @@
     "./courses": "./src/courses.ts",
     "./money": "./src/money.ts",
     "./payments": "./src/payments.ts",
+    "./financial-records": "./src/financial-records.ts",
     "./groups": "./src/groups.ts",
     "./invitations": "./src/invitations.ts",
     "./calendar-day": "./src/calendar-day.ts",

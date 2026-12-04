@@ -35,6 +35,7 @@ type TargetIds = {
   assignmentId: string
   submissionId: string
   invoiceId: string
+  expenseId: string
   testId: string
   notificationId: string
 }
@@ -186,6 +187,11 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'get', route: '/:organizationId/invoices' },
   { method: 'post', route: '/:organizationId/invoices/:invoiceId/void' },
   { method: 'post', route: '/:organizationId/invoices/:invoiceId/refund' },
+  { method: 'get', route: '/:organizationId/financial-records' },
+  { method: 'get', route: '/:organizationId/financial-records/export' },
+  { method: 'post', route: '/:organizationId/financial-records/expenses' },
+  { method: 'put', route: '/:organizationId/financial-records/expenses/:expenseId' },
+  { method: 'post', route: '/:organizationId/financial-records/expenses/:expenseId/void' },
   { method: 'get', route: '/:organizationId/payments/summary' },
   { method: 'get', route: '/:organizationId/payments/transactions' },
   { method: 'get', route: '/:organizationId/me/invoices' },
@@ -356,6 +362,7 @@ const toPath = ({ route, ids }: ToPathParams) =>
     .replace(':assignmentId', ids.assignmentId)
     .replace(':submissionId', ids.submissionId)
     .replace(':invoiceId', ids.invoiceId)
+    .replace(':expenseId', ids.expenseId)
     .replace(':testId', ids.testId)
     .replace(':notificationId', ids.notificationId)
     .replace(':date', LESSON_DATE)
@@ -503,7 +510,8 @@ const seedOrganization = async ({ name, slug }: SeedOrganizationParams) => {
       terms: { payment_type: 'ONE_TIME', amount_minor: 10_000, currency: 'EUR' },
     },
   })
-  return { organizationId: organization.id, membershipId: adminMembership.id, locationId: location.id, roomId: room.id, departmentId: department.id, yearId: year.id, termId: term.id, holidayId: holiday.id, studentId: student.id, lecturerId: lecturer.id, courseId: course.id, groupId: group.id, substitutionId: substitution.id, enrolmentId: enrolment.id, rescheduleId: reschedule.id, invitationId: invitation.id, guardianId: guardian.id, conversationId: conversation.id, messageId: conversation.messages[0].id, announcementId: announcement.id, topicId: topic.id, replyId: reply.id, materialId: material.id, assignmentId: assignment.id, submissionId: submission.id, invoiceId: invoice.id, testId: test.id, notificationId: notification.id }
+  const expense = await prisma.expense.create({ data: { organization_id: organization.id, incurred_on: new Date('2026-11-05'), category: 'RENT', description: `${name} rent`, amount_minor: 10_000, currency: 'EUR' } })
+  return { organizationId: organization.id, membershipId: adminMembership.id, locationId: location.id, roomId: room.id, departmentId: department.id, yearId: year.id, termId: term.id, holidayId: holiday.id, studentId: student.id, lecturerId: lecturer.id, courseId: course.id, groupId: group.id, substitutionId: substitution.id, enrolmentId: enrolment.id, rescheduleId: reschedule.id, invitationId: invitation.id, guardianId: guardian.id, conversationId: conversation.id, messageId: conversation.messages[0].id, announcementId: announcement.id, topicId: topic.id, replyId: reply.id, materialId: material.id, assignmentId: assignment.id, submissionId: submission.id, invoiceId: invoice.id, expenseId: expense.id, testId: test.id, notificationId: notification.id }
 }
 
 let oxford: TargetIds
