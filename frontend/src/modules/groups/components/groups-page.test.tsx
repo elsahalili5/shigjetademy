@@ -64,6 +64,7 @@ const GROUP_A: Group = {
     { weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' },
   ],
   enrolled_count: 18,
+  payment: { payment_type: 'FREE' },
 }
 
 const GROUP_B: Group = {

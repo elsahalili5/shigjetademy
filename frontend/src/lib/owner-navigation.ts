@@ -1,4 +1,4 @@
-import { Award, BookOpen,Building2, CalendarClock, CalendarRange, ClipboardCheck, FileQuestion, GraduationCap, Layers, LayoutDashboard, MapPin, NotebookPen, Presentation, Settings, TrendingUp, UserCog, Users, UsersRound, Wallet } from 'lucide-react'
+import { Award, BookOpen,Building2, CalendarClock, CalendarRange, ClipboardCheck, FileQuestion, GraduationCap, Layers, LayoutDashboard, MapPin, NotebookPen, Presentation, Settings, FileSpreadsheet, TrendingUp, UserCog, Users, UsersRound, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ModuleSlug } from './modules'
 
@@ -28,6 +28,7 @@ export type OwnerNavItem =
         | '/dashboard/tests'
         | '/dashboard/performance'
         | '/dashboard/payments'
+        | '/dashboard/financial-records'
       label: string
       icon: LucideIcon
     }
@@ -79,7 +80,7 @@ export const OWNER_NAV_SECTIONS: OwnerNavSection[] = [
     title: 'Finance',
     items: [
       { kind: 'page', to: '/dashboard/payments', label: 'Payments', icon: Wallet },
-      { kind: 'module', slug: 'financial-records' },
+      { kind: 'page', to: '/dashboard/financial-records', label: 'Financial records', icon: FileSpreadsheet },
     ],
   },
 ]

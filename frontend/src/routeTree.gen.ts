@@ -32,6 +32,7 @@ import { Route as DashboardAssignmentsRouteImport } from './routes/dashboard/ass
 import { Route as DashboardAttendanceRouteImport } from './routes/dashboard/attendance'
 import { Route as DashboardCoursesRouteImport } from './routes/dashboard/courses'
 import { Route as DashboardDiscussionsRouteImport } from './routes/dashboard/discussions'
+import { Route as DashboardFinancialRecordsRouteImport } from './routes/dashboard/financial-records'
 import { Route as DashboardFocusRouteImport } from './routes/dashboard/focus'
 import { Route as DashboardGradesRouteImport } from './routes/dashboard/grades'
 import { Route as DashboardGroupsRouteImport } from './routes/dashboard/groups'
@@ -187,6 +188,12 @@ const DashboardDiscussionsRoute = DashboardDiscussionsRouteImport.update({
   path: '/discussions',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardFinancialRecordsRoute =
+  DashboardFinancialRecordsRouteImport.update({
+    id: '/financial-records',
+    path: '/financial-records',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardFocusRoute = DashboardFocusRouteImport.update({
   id: '/focus',
   path: '/focus',
@@ -418,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/attendance': typeof DashboardAttendanceRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/financial-records': typeof DashboardFinancialRecordsRoute
   '/dashboard/focus': typeof DashboardFocusRoute
   '/dashboard/grades': typeof DashboardGradesRoute
   '/dashboard/groups': typeof DashboardGroupsRoute
@@ -480,6 +488,7 @@ export interface FileRoutesByTo {
   '/dashboard/attendance': typeof DashboardAttendanceRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/financial-records': typeof DashboardFinancialRecordsRoute
   '/dashboard/focus': typeof DashboardFocusRoute
   '/dashboard/grades': typeof DashboardGradesRoute
   '/dashboard/groups': typeof DashboardGroupsRoute
@@ -546,6 +555,7 @@ export interface FileRoutesById {
   '/dashboard/attendance': typeof DashboardAttendanceRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/financial-records': typeof DashboardFinancialRecordsRoute
   '/dashboard/focus': typeof DashboardFocusRoute
   '/dashboard/grades': typeof DashboardGradesRoute
   '/dashboard/groups': typeof DashboardGroupsRoute
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/dashboard/attendance'
     | '/dashboard/courses'
     | '/dashboard/discussions'
+    | '/dashboard/financial-records'
     | '/dashboard/focus'
     | '/dashboard/grades'
     | '/dashboard/groups'
@@ -673,6 +684,7 @@ export interface FileRouteTypes {
     | '/dashboard/attendance'
     | '/dashboard/courses'
     | '/dashboard/discussions'
+    | '/dashboard/financial-records'
     | '/dashboard/focus'
     | '/dashboard/grades'
     | '/dashboard/groups'
@@ -738,6 +750,7 @@ export interface FileRouteTypes {
     | '/dashboard/attendance'
     | '/dashboard/courses'
     | '/dashboard/discussions'
+    | '/dashboard/financial-records'
     | '/dashboard/focus'
     | '/dashboard/grades'
     | '/dashboard/groups'
@@ -952,6 +965,13 @@ declare module '@tanstack/react-router' {
       path: '/discussions'
       fullPath: '/dashboard/discussions'
       preLoaderRoute: typeof DashboardDiscussionsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/financial-records': {
+      id: '/dashboard/financial-records'
+      path: '/financial-records'
+      fullPath: '/dashboard/financial-records'
+      preLoaderRoute: typeof DashboardFinancialRecordsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/focus': {
@@ -1289,6 +1309,7 @@ interface DashboardRouteRouteChildren {
   DashboardAttendanceRoute: typeof DashboardAttendanceRoute
   DashboardCoursesRoute: typeof DashboardCoursesRoute
   DashboardDiscussionsRoute: typeof DashboardDiscussionsRoute
+  DashboardFinancialRecordsRoute: typeof DashboardFinancialRecordsRoute
   DashboardFocusRoute: typeof DashboardFocusRoute
   DashboardGradesRoute: typeof DashboardGradesRoute
   DashboardGroupsRoute: typeof DashboardGroupsRoute
@@ -1336,6 +1357,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAttendanceRoute: DashboardAttendanceRoute,
   DashboardCoursesRoute: DashboardCoursesRoute,
   DashboardDiscussionsRoute: DashboardDiscussionsRoute,
+  DashboardFinancialRecordsRoute: DashboardFinancialRecordsRoute,
   DashboardFocusRoute: DashboardFocusRoute,
   DashboardGradesRoute: DashboardGradesRoute,
   DashboardGroupsRoute: DashboardGroupsRoute,

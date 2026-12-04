@@ -293,6 +293,7 @@ model User {
   guardian_records     Guardian[]
   payments_made        Payment[]
   refunds_requested    Refund[]
+  expenses_created     Expense[]
 }
 
 /// Platform-wide roles (PLATFORM_ADMIN); organization roles live on Membership
@@ -405,6 +406,7 @@ model Organization {
   payments             Payment[]
   refunds              Refund[]
   ledger_entries       LedgerEntry[]
+  expenses             Expense[]
 }
 
 /// How one organization runs. An organization without a row reads the defaults; the row is written on its first save.
@@ -1695,4 +1697,36 @@ model PaymentWebhookEvent {
   processed_at DateTime?
 
   @@unique([provider, event_id])
+}
+
+enum ExpenseCategory {
+  RENT
+  SALARIES
+  SUPPLIES
+  UTILITIES
+  MARKETING
+  OTHER
+}
+
+/// A cost the organization records by hand for its financial records. Never deleted: a wrong one is voided and stays on record, counted nowhere. CHECK in the migration:
+/// amount above zero. It is voided when voided_at is set.
+model Expense {
+  id                 String          @id @default(uuid()) @db.Uuid
+  organization_id    String          @db.Uuid
+  incurred_on        DateTime        @db.Date
+  category           ExpenseCategory
+  description        String
+  supplier           String          @default("")
+  amount_minor       Int
+  currency           String          @db.Char(3)
+  voided_at          DateTime?
+  created_by_user_id String?         @db.Uuid
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  created_by   User?        @relation(fields: [created_by_user_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, incurred_on])
 }
