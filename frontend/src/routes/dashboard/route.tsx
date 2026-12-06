@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
-import { Award, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, FileQuestion, GraduationCap, List, LogOut, Menu, MessageSquareText, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, School, TrendingUp, Users, UsersRound, X } from 'lucide-react'
+import { Award, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, FileQuestion, GraduationCap, List, LogOut, Menu, MessageSquareText, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, School, TrendingUp, Users, UsersRound, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { hasOrganizationPermission } from '@shigjetademy/shared/auth'
 import type { Permission } from '@shigjetademy/shared/auth'
@@ -48,6 +48,8 @@ const BUILT_MODULE_PAGES = {
   grades: '/dashboard/grades',
   tests: '/dashboard/tests',
   performance: '/dashboard/performance',
+  payments: '/dashboard/payments',
+  'financial-records': '/dashboard/financial-records',
 } as const
 
 const isBuiltModule = (slug: string): slug is keyof typeof BUILT_MODULE_PAGES => slug in BUILT_MODULE_PAGES
@@ -67,6 +69,8 @@ const MODULE_PERMISSIONS = {
   grades: ['MANAGE_GRADES'],
   tests: ['MANAGE_TESTS'],
   performance: ['MANAGE_GRADES'],
+  payments: ['MANAGE_PAYMENTS'],
+  'financial-records': ['MANAGE_PAYMENTS'],
 } as const satisfies Partial<Record<ModuleSlug, readonly Permission[]>>
 
 const isGatedModule = (slug: ModuleSlug): slug is keyof typeof MODULE_PERMISSIONS => slug in MODULE_PERMISSIONS
@@ -345,7 +349,7 @@ function SidebarNavigation({ membership, isAdmin }: SidebarNavigationProps) {
   return <ModuleNavigation isAdmin={isAdmin} hiddenSlugs={getHiddenModuleSlugs(membership)} />
 }
 
-/** Students have My school, Timetable, Learning materials, Assignments, Tests, Grades, My progress, Focus and Communication; their profile is at the bottom of the sidebar like everyone's */
+/** Students have My school, Timetable, Learning materials, Assignments, Tests, Grades, My progress, Payments, Focus and Communication; their profile is at the bottom of the sidebar like everyone's */
 function StudentNavigation() {
   const sidebar = useSidebarRail()
   return (
@@ -367,6 +371,9 @@ function StudentNavigation() {
       <GradesLink />
       <Link to="/dashboard/progress" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My progress' : undefined}>
         <SidebarLinkContent icon={TrendingUp} label="My progress" />
+      </Link>
+      <Link to="/dashboard/my-payments" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Payments' : undefined}>
+        <SidebarLinkContent icon={Wallet} label="Payments" />
       </Link>
       <FocusNavLink className={SIDEBAR_LINK_CLASS} />
       <CommunicationNavGroup linkClassName={SIDEBAR_LINK_CLASS} />

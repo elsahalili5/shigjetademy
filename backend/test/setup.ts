@@ -11,6 +11,6 @@ beforeEach(async () => {
   clearSentEmails()
   clearPlatformSettingsCache()
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Group", "Course", "LecturerLocation", "Lecturer", "Student", "AcademicHoliday", "AcademicTerm", "AcademicYear", "ActivityLog", "OrganizationSettings", "PlatformSettings", "Department", "Location", "Invitation", "Membership", "Organization", "RefreshTokens", "UserTokens", "UserRole", "Role", "User" RESTART IDENTITY CASCADE',
+    'TRUNCATE "Group", "Course", "LecturerLocation", "Lecturer", "Student", "AcademicHoliday", "AcademicTerm", "AcademicYear", "ActivityLog", "OrganizationSettings", "PlatformSettings", "Department", "Location", "Invitation", "Membership", "Organization", "PaymentWebhookEvent", "RefreshTokens", "UserTokens", "UserRole", "Role", "User" RESTART IDENTITY CASCADE',
   )
 })

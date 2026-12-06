@@ -12,6 +12,7 @@ import { changeLecturer, checkMoveToYear, checkNewLecturer, getLecturerFields, o
 import { checkCapacityKept } from './group-enrolments.service.ts'
 import { activeEnrolments } from './group-selects.ts'
 import { meetingsSelect, replaceSchedule, toScheduleJson } from './group-schedule.ts'
+import { currentPlanSelect, toCoursePayment } from '@modules/payments/course-payment-plans.ts'
 import { checkMovedLessonsKept } from './lesson-reschedules.service.ts'
 import type { GroupInput, GroupStatus, ListGroupsQuery } from './groups.types.ts'
 
@@ -23,7 +24,7 @@ const groupFields = {
   capacity: true,
   status: true,
   created_at: true,
-  course: { select: { id: true, name: true, status: true } },
+  course: { select: { id: true, name: true, status: true, payment_plans: currentPlanSelect } },
   academic_year: { select: relationSelect },
   academic_term: { select: relationSelect },
   room: { select: relationSelect },
@@ -46,8 +47,11 @@ type ToGroupJsonParams = {
 }
 
 /** A group with its lecturer on this day worked out from the rows, so a future date takes effect by itself, and its schedule in the organization's week */
-const toGroupJson = ({ group: { lecturer_assignments: assignments, meetings, _count: counts, ...group }, calendar }: ToGroupJsonParams) => ({
+const toGroupJson = ({ group: { lecturer_assignments: assignments, meetings, _count: counts, course: { payment_plans: plans, ...course }, ...group }, calendar }: ToGroupJsonParams) => ({
   ...group,
+  course,
+  /** What the course charges, for whoever enrols a student here */
+  payment: toCoursePayment(plans[0]),
   ...getLecturerFields({ assignments, today: calendar.today }),
   schedule: toScheduleJson({ meetings, weekStart: calendar.weekStart }),
   enrolled_count: counts.enrolments,

@@ -203,7 +203,7 @@ describe('dashboard sidebar', () => {
     renderRoute('/dashboard/academic-periods')
 
     const sidebar = await screen.findByRole('navigation', { name: 'Modules' })
-    expect(within(sidebar).getByRole('link', { name: 'Payments & invoicing' })).toBeInTheDocument()
+    expect(within(sidebar).queryByRole('link', { name: 'Payments & invoicing' })).not.toBeInTheDocument()
     expect(within(sidebar).queryByRole('link', { name: 'Tests' })).not.toBeInTheDocument()
     expect(within(sidebar).queryByRole('link', { name: 'Grades' })).not.toBeInTheDocument()
     expect(within(sidebar).queryByRole('link', { name: 'Performance & reports' })).not.toBeInTheDocument()
@@ -215,18 +215,5 @@ describe('dashboard sidebar', () => {
     expect(within(sidebar).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Communication'])
     expect(within(sidebar).queryByRole('link', { name: 'Messages' })).not.toBeInTheDocument()
     expect(within(sidebar).queryByRole('link', { name: /Members/ })).not.toBeInTheDocument()
-  })
-})
-
-describe('modules that are not built yet', () => {
-  it.each([
-    ['payments', 'Payments & invoicing'],
-    ['financial-records', 'Financial records'],
-  ])('shows /dashboard/%s as not built yet', async (slug, name) => {
-    signInAsOwnerWithOverview(EMPTY_OVERVIEW)
-    renderRoute(`/dashboard/${slug}`)
-
-    expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument()
-    expect(screen.getByText('This module isn’t built yet.')).toBeInTheDocument()
   })
 })

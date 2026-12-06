@@ -3,6 +3,7 @@ import type { MySchool, MySchoolGroup } from '@shigjetademy/shared/students'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { Detail, HomeSkeleton, SchoolYearCard } from '#/components/HomeDetails'
 import { LoadError } from '#/components/LoadError'
+import { PaymentTerms } from '#/components/PaymentTerms'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
 import { SectionCard } from '#/components/SectionCard'
 import { getScheduleLabel } from '#/modules/groups/utils/schedule-label'
@@ -91,6 +92,7 @@ function SchoolGroups({ groups }: SchoolGroupsProps) {
           <span className="font-semibold">{group.name}</span>
           <span className="text-[0.93rem] text-ink-2">{getGroupDetails(group)}</span>
           <span className="tabular text-[0.93rem] text-ink-2">{getScheduleLabel(group.schedule) || 'No schedule'}</span>
+          <PaymentTerms payment={group.payment} />
         </li>
       ))}
     </ul>

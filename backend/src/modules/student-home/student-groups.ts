@@ -7,6 +7,7 @@ import { toDay } from '@lib/calendar-day.ts'
 import { prisma } from '@lib/prisma.ts'
 import { activeEnrolments } from '@modules/groups/group-selects.ts'
 import { meetingsSelect, toScheduleJson } from '@modules/groups/group-schedule.ts'
+import { currentPlanSelect, toCoursePayment } from '@modules/payments/course-payment-plans.ts'
 import { getEffectiveTeacher } from '@modules/schedule/effective-teacher.ts'
 import { byNewSlot, rescheduledLessonSelect, toRescheduledLesson, upcomingReschedules } from '@modules/groups/rescheduled-lessons.ts'
 
@@ -16,7 +17,7 @@ const lecturerSelect = { id: true, first_name: true, last_name: true } as const
 const schoolGroupSelect = {
   id: true,
   name: true,
-  course: { select: { name: true } },
+  course: { select: { name: true, payment_plans: currentPlanSelect } },
   academic_year: { select: { name: true } },
   academic_term: { select: { name: true } },
   room: { select: { name: true } },
@@ -56,6 +57,7 @@ export const getStudentGroups = async ({ organizationId, studentId, today, weekS
         academic_term: group.academic_term?.name ?? null,
         location: group.room?.name ?? null,
         lecturer: teacher ? `${teacher.first_name} ${teacher.last_name}` : null,
+        payment: toCoursePayment(group.course.payment_plans[0]),
         schedule: toScheduleJson({ meetings: group.meetings, weekStart }),
       }
     }),

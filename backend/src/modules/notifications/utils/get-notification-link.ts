@@ -48,6 +48,9 @@ export const getStudentItemLink = ({ role, studentId, listPage }: PersonalLinkPa
   return listPage === 'ASSIGNMENTS' ? ASSIGNMENTS_PAGE : TESTS_PAGE
 }
 
+/** An invoice: the student reads it on their home, a guardian on their child's page */
+export const getInvoiceLink = ({ role, studentId }: { role: MemberRole; studentId: string }) => (role === 'GUARDIAN' ? `${MY_CHILDREN_PAGE}/${studentId}` : '/dashboard/my-school')
+
 /** Every role reads announcements on the same page */
 export const getAnnouncementLink = () => ANNOUNCEMENTS_PAGE
 

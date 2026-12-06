@@ -32,6 +32,7 @@ const GROUP_A: Group = {
   lecturer_change: null,
   schedule: [{ weekday: 'MONDAY', start_time: '10:00', end_time: '11:00' }],
   enrolled_count: 18,
+  payment: { payment_type: 'FREE' },
 }
 
 const GROUP_B: Group = { ...GROUP_A, id: '8d4a6e5e-af5d-4a99-9e7c-4b5cdf5a6b02', name: 'Group B' }

@@ -3,13 +3,16 @@ import type { RefObject } from 'react'
 import { Controller } from 'react-hook-form'
 import type { Course, CourseInput } from '@shigjetademy/shared/courses'
 import type { OrganizationDepartment } from '@shigjetademy/shared/location'
+import type { PaymentCurrency } from '@shigjetademy/shared/money'
 import { FormAlert } from '#/components/FormAlert'
 import { FormDialog } from '#/components/FormDialog'
 import { SelectField } from '#/components/SelectField'
 import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useCourseForm } from '../hooks/use-course-form'
+import { usePaymentSettings } from '../hooks/use-payment-settings'
 import { useSaveCourse } from '../hooks/use-save-course'
+import { CoursePaymentSection } from './course-payment-section'
 
 export type CourseDialogMode = { kind: 'add'; openCount: number } | { kind: 'edit'; course: Course; openCount: number }
 
@@ -18,10 +21,12 @@ interface CourseDialogProps {
   organizationId: string
   mode: CourseDialogMode
   departments: OrganizationDepartment[]
+  /** The organization's currency, which a new course is priced in unless another is chosen */
+  defaultCurrency: PaymentCurrency
   onSaved: (saved: Course) => void
 }
 
-export function CourseDialog({ dialogRef, organizationId, mode, departments, onSaved }: CourseDialogProps) {
+export function CourseDialog({ dialogRef, organizationId, mode, departments, defaultCurrency, onSaved }: CourseDialogProps) {
   const course = mode.kind === 'edit' ? mode.course : undefined
   const handleClose = () => dialogRef.current?.close()
 
@@ -33,7 +38,7 @@ export function CourseDialog({ dialogRef, organizationId, mode, departments, onS
   return (
     <FormDialog dialogRef={dialogRef} title={course ? `Edit ${course.name}` : 'Add a course'} subtitle="Something your organization teaches. Groups are opened from it." onClose={handleClose}>
       {/* A new key per opening remounts the form, so cancelled edits and old server errors don't come back */}
-      <CourseForm key={mode.openCount} organizationId={organizationId} course={course} departments={departments} onSaved={handleSaved} onCancel={handleClose} />
+      <CourseForm key={mode.openCount} organizationId={organizationId} course={course} departments={departments} defaultCurrency={defaultCurrency} onSaved={handleSaved} onCancel={handleClose} />
     </FormDialog>
   )
 }
@@ -42,19 +47,24 @@ interface CourseFormProps {
   organizationId: string
   course?: Course
   departments: OrganizationDepartment[]
+  defaultCurrency: PaymentCurrency
   onSaved: (saved: Course) => void
   onCancel: () => void
 }
 
-function CourseForm({ organizationId, course, departments, onSaved, onCancel }: CourseFormProps) {
+function CourseForm({ organizationId, course, departments, defaultCurrency, onSaved, onCancel }: CourseFormProps) {
   const form = useCourseForm(course)
+  const paymentSettings = usePaymentSettings({ payment: course?.payment, defaultCurrency })
   const saveCourse = useSaveCourse(organizationId)
   const ids = { name: useId(), code: useId(), level: useId(), description: useId(), department: useId() }
   const { errors } = form.formState
   const isPending = saveCourse.isPending
   const fieldError = (fieldName: keyof CourseInput) => getFieldError<CourseInput>({ fieldName, formErrors: errors, backendError: saveCourse.error })
 
-  const handleSubmit = form.handleSubmit((input: CourseInput) => {
+  const handleSubmit = form.handleSubmit((fields: CourseInput) => {
+    const payment = paymentSettings.validate()
+    if (!payment) return
+    const input = { ...fields, payment }
     const params = course ? { kind: 'edit' as const, courseId: course.id, input } : { kind: 'add' as const, input }
     saveCourse.mutate(params, { onSuccess: onSaved })
   })
@@ -92,6 +102,8 @@ function CourseForm({ organizationId, course, departments, onSaved, onCancel }: 
           )}
         />
         <AuthField id={ids.description} label="Description (optional)" autoComplete="off" disabled={isPending} error={fieldError('description')} {...form.register('description')} />
+
+        <CoursePaymentSection settings={paymentSettings} disabled={isPending} />
 
         {saveCourse.isError ? <FormAlert>{getErrorMessage(saveCourse.error)}</FormAlert> : null}
       </div>

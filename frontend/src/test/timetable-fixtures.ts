@@ -12,6 +12,7 @@ export const TIMETABLE_GROUP: MySchoolGroup = {
   academic_term: 'Autumn term',
   location: 'Room 101',
   lecturer: 'Arben Hoxha',
+  payment: { payment_type: 'FREE' },
   schedule: [
     { weekday: 'MONDAY', start_time: '17:00', end_time: '18:30' },
     { weekday: 'WEDNESDAY', start_time: '09:00', end_time: '10:30' },

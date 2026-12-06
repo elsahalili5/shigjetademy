@@ -24,6 +24,7 @@ const GROUP_A: Group = {
   room: { id: '3f0c2a1a-6b1f-4c55-9a3e-0d1e9b1c2f01', name: 'Room 101' },
   lecturer: TEUTA,
   lecturer_change: null,
+  payment: { payment_type: 'FREE' },
   schedule: [
     { weekday: 'MONDAY', start_time: '17:00', end_time: '18:30' },
     { weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' },
@@ -73,6 +74,27 @@ const studentsSection = () => screen.findByRole('region', { name: 'Students' })
 const signInAsOwner = () => signInAs(buildUser({ memberships: OWNER_MEMBERSHIPS }))
 
 describe('GroupDetailPage: students', () => {
+  it('shows staff what enrolling here will invoice, and says nothing for a free course', async () => {
+    signInAsOwner()
+    serveGroup({ group: { ...GROUP_A, payment: { payment_type: 'CUSTOM', currency: 'EUR', installments: [{ amount_minor: 10_000, due_after_days: 0 }, { amount_minor: 8_000, due_after_days: 30 }] } } })
+    renderRoute(GROUP_PAGE_PATH)
+
+    const section = within(await studentsSection())
+    expect(await section.findByText(/invoices them under Mathematics/)).toBeInTheDocument()
+    expect(section.getByText('2 installments · €180.00 in total')).toBeInTheDocument()
+    expect(section.getByText('€100.00 at enrolment')).toBeInTheDocument()
+    expect(section.getByText('€80.00 30 days after enrolment')).toBeInTheDocument()
+  })
+
+  it('shows no payment terms while enrolling in a free course', async () => {
+    signInAsOwner()
+    serveGroup()
+    renderRoute(GROUP_PAGE_PATH)
+
+    await within(await studentsSection()).findByRole('list', { name: 'Active students' })
+    expect(screen.queryByText(/invoices them under/)).not.toBeInTheDocument()
+  })
+
   it('lists the active students with their number, and the count against the capacity', async () => {
     signInAsOwner()
     serveGroup()

@@ -3,6 +3,7 @@ import { app } from './app.ts'
 import { prisma } from '@lib/prisma.ts'
 import { startScheduler } from '@lib/scheduler.ts'
 import { notificationJobs } from '@modules/notifications/notification-jobs.ts'
+import { paymentJobs } from '@modules/payments/payment-jobs.ts'
 
 const PORT = process.env.PORT || 3001
 
@@ -13,7 +14,7 @@ const server = app.listen(PORT, () => {
   console.log(`Server listening on http://localhost:${PORT}`)
 })
 
-const scheduler = startScheduler({ jobs: notificationJobs })
+const scheduler = startScheduler({ jobs: [...notificationJobs, ...paymentJobs] })
 
 const handleShutdown = () => {
   scheduler.stop()

@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   'VIEW_PERFORMANCE',
   'VIEW_REPORTS',
   'MANAGE_ACADEMIC_PERIODS',
+  'MANAGE_PAYMENTS',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]

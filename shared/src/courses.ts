@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { nameSchema } from './auth.ts'
 import type { Group } from './groups.ts'
 import { optionalText } from './organization.ts'
+import { coursePaymentSchema } from './payments.ts'
+import type { CoursePayment } from './payments.ts'
 
 export const COURSE_STATUSES = ['ACTIVE', 'ARCHIVED'] as const
 
@@ -29,6 +31,8 @@ export const courseSchema = z.object({
   description: optionalText(DESCRIPTION_MAX),
   level: z.string(LEVEL_REQUIRED).trim().min(1, LEVEL_REQUIRED).max(LEVEL_MAX, `Keep it under ${LEVEL_MAX} characters.`),
   department_id: z.uuid('Choose a department.'),
+  /** How the course is paid for; left out, a new course is free and an edit leaves its terms as they are */
+  payment: coursePaymentSchema.optional(),
 })
 
 export type CourseInput = z.infer<typeof courseSchema>
@@ -52,6 +56,8 @@ export type Course = {
   status: CourseStatus
   created_at: string
   department: { id: string; name: string }
+  /** The terms new invoices follow; invoices already issued keep the terms they were issued under */
+  payment: CoursePayment
 }
 
 /** What the group forms and filters offer: every course, by name, archived ones included */
