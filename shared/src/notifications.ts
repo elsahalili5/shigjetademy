@@ -1,6 +1,6 @@
 // Notifications: what happened that a member should know about, shown in their bell. The endpoints that list them and the bell share these shapes.
 
-export type NotificationType = 'ANNOUNCEMENT' | 'ASSIGNMENT' | 'ASSIGNMENT_MARKED' | 'TEST' | 'TEST_RESULT' | 'INBOX_MESSAGE'
+export type NotificationType = 'ANNOUNCEMENT' | 'ASSIGNMENT' | 'ASSIGNMENT_MARKED' | 'TEST' | 'TEST_RESULT' | 'INBOX_MESSAGE' | 'INVOICE_ISSUED'
 
 export type NotificationItem = {
   id: string

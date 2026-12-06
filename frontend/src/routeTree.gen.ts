@@ -32,6 +32,7 @@ import { Route as DashboardAssignmentsRouteImport } from './routes/dashboard/ass
 import { Route as DashboardAttendanceRouteImport } from './routes/dashboard/attendance'
 import { Route as DashboardCoursesRouteImport } from './routes/dashboard/courses'
 import { Route as DashboardDiscussionsRouteImport } from './routes/dashboard/discussions'
+import { Route as DashboardFinancialRecordsRouteImport } from './routes/dashboard/financial-records'
 import { Route as DashboardFocusRouteImport } from './routes/dashboard/focus'
 import { Route as DashboardGradesRouteImport } from './routes/dashboard/grades'
 import { Route as DashboardGroupsRouteImport } from './routes/dashboard/groups'
@@ -43,12 +44,14 @@ import { Route as DashboardMaterialsRouteImport } from './routes/dashboard/mater
 import { Route as DashboardMembersRouteImport } from './routes/dashboard/members'
 import { Route as DashboardMyChildrenRouteImport } from './routes/dashboard/my-children'
 import { Route as DashboardMyNotesRouteImport } from './routes/dashboard/my-notes'
+import { Route as DashboardMyPaymentsRouteImport } from './routes/dashboard/my-payments'
 import { Route as DashboardMySchoolRouteImport } from './routes/dashboard/my-school'
 import { Route as DashboardMyStudentsRouteImport } from './routes/dashboard/my-students'
 import { Route as DashboardMyTeachingRouteImport } from './routes/dashboard/my-teaching'
 import { Route as DashboardOrganizationProfileRouteImport } from './routes/dashboard/organization-profile'
 import { Route as DashboardOrganizationSettingsRouteImport } from './routes/dashboard/organization-settings'
 import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
+import { Route as DashboardPaymentsRouteImport } from './routes/dashboard/payments'
 import { Route as DashboardPerformanceRouteImport } from './routes/dashboard/performance'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard/profile'
 import { Route as DashboardProgressRouteImport } from './routes/dashboard/progress'
@@ -185,6 +188,12 @@ const DashboardDiscussionsRoute = DashboardDiscussionsRouteImport.update({
   path: '/discussions',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardFinancialRecordsRoute =
+  DashboardFinancialRecordsRouteImport.update({
+    id: '/financial-records',
+    path: '/financial-records',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardFocusRoute = DashboardFocusRouteImport.update({
   id: '/focus',
   path: '/focus',
@@ -240,6 +249,11 @@ const DashboardMyNotesRoute = DashboardMyNotesRouteImport.update({
   path: '/my-notes',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardMyPaymentsRoute = DashboardMyPaymentsRouteImport.update({
+  id: '/my-payments',
+  path: '/my-payments',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardMySchoolRoute = DashboardMySchoolRouteImport.update({
   id: '/my-school',
   path: '/my-school',
@@ -270,6 +284,11 @@ const DashboardOrganizationSettingsRoute =
 const DashboardOverviewRoute = DashboardOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardPaymentsRoute = DashboardPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardPerformanceRoute = DashboardPerformanceRouteImport.update({
@@ -406,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/attendance': typeof DashboardAttendanceRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/financial-records': typeof DashboardFinancialRecordsRoute
   '/dashboard/focus': typeof DashboardFocusRoute
   '/dashboard/grades': typeof DashboardGradesRoute
   '/dashboard/groups': typeof DashboardGroupsRoute
@@ -417,12 +437,14 @@ export interface FileRoutesByFullPath {
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/my-children': typeof DashboardMyChildrenRoute
   '/dashboard/my-notes': typeof DashboardMyNotesRoute
+  '/dashboard/my-payments': typeof DashboardMyPaymentsRoute
   '/dashboard/my-school': typeof DashboardMySchoolRoute
   '/dashboard/my-students': typeof DashboardMyStudentsRoute
   '/dashboard/my-teaching': typeof DashboardMyTeachingRoute
   '/dashboard/organization-profile': typeof DashboardOrganizationProfileRoute
   '/dashboard/organization-settings': typeof DashboardOrganizationSettingsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/progress': typeof DashboardProgressRoute
@@ -466,6 +488,7 @@ export interface FileRoutesByTo {
   '/dashboard/attendance': typeof DashboardAttendanceRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/financial-records': typeof DashboardFinancialRecordsRoute
   '/dashboard/focus': typeof DashboardFocusRoute
   '/dashboard/grades': typeof DashboardGradesRoute
   '/dashboard/groups': typeof DashboardGroupsRoute
@@ -477,12 +500,14 @@ export interface FileRoutesByTo {
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/my-children': typeof DashboardMyChildrenRoute
   '/dashboard/my-notes': typeof DashboardMyNotesRoute
+  '/dashboard/my-payments': typeof DashboardMyPaymentsRoute
   '/dashboard/my-school': typeof DashboardMySchoolRoute
   '/dashboard/my-students': typeof DashboardMyStudentsRoute
   '/dashboard/my-teaching': typeof DashboardMyTeachingRoute
   '/dashboard/organization-profile': typeof DashboardOrganizationProfileRoute
   '/dashboard/organization-settings': typeof DashboardOrganizationSettingsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/progress': typeof DashboardProgressRoute
@@ -530,6 +555,7 @@ export interface FileRoutesById {
   '/dashboard/attendance': typeof DashboardAttendanceRoute
   '/dashboard/courses': typeof DashboardCoursesRoute
   '/dashboard/discussions': typeof DashboardDiscussionsRoute
+  '/dashboard/financial-records': typeof DashboardFinancialRecordsRoute
   '/dashboard/focus': typeof DashboardFocusRoute
   '/dashboard/grades': typeof DashboardGradesRoute
   '/dashboard/groups': typeof DashboardGroupsRoute
@@ -541,12 +567,14 @@ export interface FileRoutesById {
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/my-children': typeof DashboardMyChildrenRoute
   '/dashboard/my-notes': typeof DashboardMyNotesRoute
+  '/dashboard/my-payments': typeof DashboardMyPaymentsRoute
   '/dashboard/my-school': typeof DashboardMySchoolRoute
   '/dashboard/my-students': typeof DashboardMyStudentsRoute
   '/dashboard/my-teaching': typeof DashboardMyTeachingRoute
   '/dashboard/organization-profile': typeof DashboardOrganizationProfileRoute
   '/dashboard/organization-settings': typeof DashboardOrganizationSettingsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
   '/dashboard/performance': typeof DashboardPerformanceRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/progress': typeof DashboardProgressRoute
@@ -593,6 +621,7 @@ export interface FileRouteTypes {
     | '/dashboard/attendance'
     | '/dashboard/courses'
     | '/dashboard/discussions'
+    | '/dashboard/financial-records'
     | '/dashboard/focus'
     | '/dashboard/grades'
     | '/dashboard/groups'
@@ -604,12 +633,14 @@ export interface FileRouteTypes {
     | '/dashboard/members'
     | '/dashboard/my-children'
     | '/dashboard/my-notes'
+    | '/dashboard/my-payments'
     | '/dashboard/my-school'
     | '/dashboard/my-students'
     | '/dashboard/my-teaching'
     | '/dashboard/organization-profile'
     | '/dashboard/organization-settings'
     | '/dashboard/overview'
+    | '/dashboard/payments'
     | '/dashboard/performance'
     | '/dashboard/profile'
     | '/dashboard/progress'
@@ -653,6 +684,7 @@ export interface FileRouteTypes {
     | '/dashboard/attendance'
     | '/dashboard/courses'
     | '/dashboard/discussions'
+    | '/dashboard/financial-records'
     | '/dashboard/focus'
     | '/dashboard/grades'
     | '/dashboard/groups'
@@ -664,12 +696,14 @@ export interface FileRouteTypes {
     | '/dashboard/members'
     | '/dashboard/my-children'
     | '/dashboard/my-notes'
+    | '/dashboard/my-payments'
     | '/dashboard/my-school'
     | '/dashboard/my-students'
     | '/dashboard/my-teaching'
     | '/dashboard/organization-profile'
     | '/dashboard/organization-settings'
     | '/dashboard/overview'
+    | '/dashboard/payments'
     | '/dashboard/performance'
     | '/dashboard/profile'
     | '/dashboard/progress'
@@ -716,6 +750,7 @@ export interface FileRouteTypes {
     | '/dashboard/attendance'
     | '/dashboard/courses'
     | '/dashboard/discussions'
+    | '/dashboard/financial-records'
     | '/dashboard/focus'
     | '/dashboard/grades'
     | '/dashboard/groups'
@@ -727,12 +762,14 @@ export interface FileRouteTypes {
     | '/dashboard/members'
     | '/dashboard/my-children'
     | '/dashboard/my-notes'
+    | '/dashboard/my-payments'
     | '/dashboard/my-school'
     | '/dashboard/my-students'
     | '/dashboard/my-teaching'
     | '/dashboard/organization-profile'
     | '/dashboard/organization-settings'
     | '/dashboard/overview'
+    | '/dashboard/payments'
     | '/dashboard/performance'
     | '/dashboard/profile'
     | '/dashboard/progress'
@@ -930,6 +967,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDiscussionsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/financial-records': {
+      id: '/dashboard/financial-records'
+      path: '/financial-records'
+      fullPath: '/dashboard/financial-records'
+      preLoaderRoute: typeof DashboardFinancialRecordsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/focus': {
       id: '/dashboard/focus'
       path: '/focus'
@@ -1007,6 +1051,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMyNotesRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/my-payments': {
+      id: '/dashboard/my-payments'
+      path: '/my-payments'
+      fullPath: '/dashboard/my-payments'
+      preLoaderRoute: typeof DashboardMyPaymentsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/my-school': {
       id: '/dashboard/my-school'
       path: '/my-school'
@@ -1047,6 +1098,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/dashboard/overview'
       preLoaderRoute: typeof DashboardOverviewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/payments': {
+      id: '/dashboard/payments'
+      path: '/payments'
+      fullPath: '/dashboard/payments'
+      preLoaderRoute: typeof DashboardPaymentsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/performance': {
@@ -1251,6 +1309,7 @@ interface DashboardRouteRouteChildren {
   DashboardAttendanceRoute: typeof DashboardAttendanceRoute
   DashboardCoursesRoute: typeof DashboardCoursesRoute
   DashboardDiscussionsRoute: typeof DashboardDiscussionsRoute
+  DashboardFinancialRecordsRoute: typeof DashboardFinancialRecordsRoute
   DashboardFocusRoute: typeof DashboardFocusRoute
   DashboardGradesRoute: typeof DashboardGradesRoute
   DashboardGroupsRoute: typeof DashboardGroupsRoute
@@ -1262,12 +1321,14 @@ interface DashboardRouteRouteChildren {
   DashboardMembersRoute: typeof DashboardMembersRoute
   DashboardMyChildrenRoute: typeof DashboardMyChildrenRoute
   DashboardMyNotesRoute: typeof DashboardMyNotesRoute
+  DashboardMyPaymentsRoute: typeof DashboardMyPaymentsRoute
   DashboardMySchoolRoute: typeof DashboardMySchoolRoute
   DashboardMyStudentsRoute: typeof DashboardMyStudentsRoute
   DashboardMyTeachingRoute: typeof DashboardMyTeachingRoute
   DashboardOrganizationProfileRoute: typeof DashboardOrganizationProfileRoute
   DashboardOrganizationSettingsRoute: typeof DashboardOrganizationSettingsRoute
   DashboardOverviewRoute: typeof DashboardOverviewRoute
+  DashboardPaymentsRoute: typeof DashboardPaymentsRoute
   DashboardPerformanceRoute: typeof DashboardPerformanceRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardProgressRoute: typeof DashboardProgressRoute
@@ -1296,6 +1357,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAttendanceRoute: DashboardAttendanceRoute,
   DashboardCoursesRoute: DashboardCoursesRoute,
   DashboardDiscussionsRoute: DashboardDiscussionsRoute,
+  DashboardFinancialRecordsRoute: DashboardFinancialRecordsRoute,
   DashboardFocusRoute: DashboardFocusRoute,
   DashboardGradesRoute: DashboardGradesRoute,
   DashboardGroupsRoute: DashboardGroupsRoute,
@@ -1307,12 +1369,14 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardMembersRoute: DashboardMembersRoute,
   DashboardMyChildrenRoute: DashboardMyChildrenRoute,
   DashboardMyNotesRoute: DashboardMyNotesRoute,
+  DashboardMyPaymentsRoute: DashboardMyPaymentsRoute,
   DashboardMySchoolRoute: DashboardMySchoolRoute,
   DashboardMyStudentsRoute: DashboardMyStudentsRoute,
   DashboardMyTeachingRoute: DashboardMyTeachingRoute,
   DashboardOrganizationProfileRoute: DashboardOrganizationProfileRoute,
   DashboardOrganizationSettingsRoute: DashboardOrganizationSettingsRoute,
   DashboardOverviewRoute: DashboardOverviewRoute,
+  DashboardPaymentsRoute: DashboardPaymentsRoute,
   DashboardPerformanceRoute: DashboardPerformanceRoute,
   DashboardProfileRoute: DashboardProfileRoute,
   DashboardProgressRoute: DashboardProgressRoute,

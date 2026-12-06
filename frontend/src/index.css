@@ -594,3 +594,22 @@
     }
   }
 }
+
+/* A receipt prints on its own: everything else on the page is hidden while its dialog is open */
+@media print {
+  body:has(dialog[data-receipt][open]) * {
+    visibility: hidden;
+  }
+  body:has(dialog[data-receipt][open]) dialog[data-receipt],
+  body:has(dialog[data-receipt][open]) dialog[data-receipt] * {
+    visibility: visible;
+  }
+  dialog[data-receipt] {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    max-height: none;
+    box-shadow: none;
+  }
+}

@@ -21,6 +21,7 @@ const GROUP_A: Group = {
   lecturer_change: null,
   schedule: [{ weekday: 'MONDAY', start_time: '17:00', end_time: '18:30' }],
   enrolled_count: 18,
+  payment: { payment_type: 'FREE' },
 }
 
 const MATHEMATICS: CourseDetail = {
@@ -32,6 +33,7 @@ const MATHEMATICS: CourseDetail = {
   status: 'ACTIVE',
   created_at: '2026-10-01T09:00:00.000Z',
   department: { id: '4a1d3b2b-7c2a-4d66-8b4f-1e2fac2d3e01', name: 'Sciences' },
+  payment: { payment_type: 'FREE' },
   groups: [GROUP_A, { ...GROUP_A, id: '8d4a6e5e-af5d-4a99-9e7c-4b5cdf5a6b02', name: 'Old group', status: 'ARCHIVED', academic_year: { id: 'year-0', name: '2025–26' }, lecturer: null, schedule: [], enrolled_count: 0 }],
 }
 

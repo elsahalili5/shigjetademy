@@ -98,6 +98,7 @@ describe('GET /me/children/:studentId', () => {
           academic_term: 'Autumn term',
           location: 'Room 101',
           lecturer: 'Arben Hoxha',
+          payment: { payment_type: 'FREE' },
           schedule: [{ weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' }],
         },
       ],
@@ -126,7 +127,7 @@ describe('GET /me/children/:studentId', () => {
 
     expect(Object.keys(data).sort()).toEqual(['attendance', 'groups', 'rescheduled_lessons', 'student', 'summary'])
     expect(Object.keys(data.student).sort()).toEqual(['first_name', 'id', 'last_name'])
-    expect(Object.keys(data.groups[0]).sort()).toEqual(['academic_term', 'academic_year', 'course', 'id', 'lecturer', 'location', 'name', 'schedule'])
+    expect(Object.keys(data.groups[0]).sort()).toEqual(['academic_term', 'academic_year', 'course', 'id', 'lecturer', 'location', 'name', 'payment', 'schedule'])
     expect(Object.keys(data.attendance[0]).sort()).toEqual(['date', 'group', 'start_time', 'status'])
     expect(Object.keys(data.rescheduled_lessons[0]).sort()).toEqual(['group', 'id', 'new_date', 'new_end_time', 'new_start_time', 'original_date', 'original_start_time'])
     const text = JSON.stringify(data)

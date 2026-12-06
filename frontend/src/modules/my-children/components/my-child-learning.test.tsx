@@ -81,7 +81,7 @@ describe('A child’s learning view', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Arta Gashi' })).toBeInTheDocument()
     const sections = screen.getByRole('navigation', { name: 'Child sections' })
-    expect(within(sections).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview', 'Lessons', 'Assignments', 'Tests', 'Progress', 'Materials'])
+    expect(within(sections).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview', 'Lessons', 'Assignments', 'Tests', 'Progress', 'Materials', 'Payments'])
     expect(within(sections).getByRole('link', { name: 'Assignments' })).toHaveAttribute('aria-current', 'page')
     expect(within(await screen.findByRole('navigation', { name: 'Switch child' })).getByRole('link', { name: 'Besa Gashi' })).toHaveAttribute('href', `/dashboard/my-children/${BESA.id}?tab=assignments`)
   })
@@ -156,6 +156,14 @@ describe('A child’s learning view', () => {
     expect(within(week).getAllByText('Arben Hoxha')).toHaveLength(2)
     expect(within(week).getByText('Fractions essay')).toBeInTheDocument()
     expect(within(week).getByText('Unit test')).toBeInTheDocument()
+  })
+
+  it('falls back to the overview for a tab that does not exist', async () => {
+    serve()
+    renderRoute(`/dashboard/my-children/${ARTA.id}?tab=billing`)
+
+    expect(await screen.findByRole('region', { name: 'Groups' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Child sections' })).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('keeps the overview as the default, with the tabs above it', async () => {

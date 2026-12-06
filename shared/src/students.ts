@@ -6,6 +6,7 @@ import { todayDay } from './calendar-day.ts'
 import type { CurrentPeriod } from './academic-periods.ts'
 import type { GroupScheduleEntry, RescheduledLesson } from './groups.ts'
 import { optionalText } from './organization.ts'
+import type { CoursePayment } from './payments.ts'
 import type { StudentAttendanceEntry, StudentAttendanceSummary } from './student-roster.ts'
 
 export const STUDENT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const
@@ -114,6 +115,8 @@ export type MySchoolGroup = {
   location: string | null
   /** The lecturer teaching the group today, a substitute if one covers it; null when none is assigned */
   lecturer: string | null
+  /** What its course charges, as the family should read it before and after enrolment; invoices already issued keep the terms they were issued under */
+  payment: CoursePayment
   /** In the organization's week */
   schedule: GroupScheduleEntry[]
 }

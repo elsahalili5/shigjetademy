@@ -28,6 +28,7 @@ const GROUP_A: MySchoolGroup = {
   academic_term: 'Autumn term',
   location: 'Main campus',
   lecturer: null,
+  payment: { payment_type: 'FREE' },
   schedule: [
     { weekday: 'MONDAY', start_time: '17:00', end_time: '18:30' },
     { weekday: 'WEDNESDAY', start_time: '17:00', end_time: '18:30' },
@@ -68,13 +69,13 @@ describe('My school', () => {
     expect(within(welcome).getByText('Oxford Academy · Student')).toBeInTheDocument()
   })
 
-  it('shows a student My school, Timetable, Learning materials, Assignments, Tests, Grades and Focus in the sidebar', async () => {
+  it('shows a student My school, Timetable, Learning materials, Assignments, Tests, Grades, Payments and Focus in the sidebar', async () => {
     signInAs(STUDENT)
     serveMySchool()
     renderRoute('/dashboard/my-school')
 
     const modules = await screen.findByRole('navigation', { name: 'Modules' })
-    expect(within(modules).getAllByRole('link').map((link) => link.textContent)).toEqual(['My school', 'Timetable', 'Learning materials', 'Assignments', 'Tests', 'Grades', 'My progress', 'Focus'])
+    expect(within(modules).getAllByRole('link').map((link) => link.textContent)).toEqual(['My school', 'Timetable', 'Learning materials', 'Assignments', 'Tests', 'Grades', 'My progress', 'Payments', 'Focus'])
   })
 
   it('says when no record is linked yet, or no term is running', async () => {
@@ -99,6 +100,22 @@ describe('My school', () => {
     expect(groupB).toHaveTextContent('Mathematics · 2026–27')
     expect(groupB).toHaveTextContent('No schedule')
     expect(within(groups).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows each group’s payment terms, free or not, before and after enrolment', async () => {
+    signInAs(STUDENT)
+    serveMySchool({
+      ...MY_SCHOOL,
+      groups: [GROUP_A, { ...GROUP_A, id: 'group-b', name: 'Group B', payment: { payment_type: 'MONTHLY', amount_minor: 4_500, currency: 'EUR' } }, { ...GROUP_A, id: 'group-c', name: 'Group C', payment: { payment_type: 'ONE_TIME', amount_minor: 12_000, currency: 'EUR' } }],
+    })
+    renderRoute('/dashboard/my-school')
+
+    const groups = await screen.findByRole('region', { name: 'Your groups' })
+    const groupOf = (name: string) => within(groups).getByText(name).closest('li')
+    expect(groupOf('Group A')).toHaveTextContent('Fees: Free')
+    expect(groupOf('Group B')).toHaveTextContent('Fees: €45.00 per month')
+    expect(groupOf('Group B')).toHaveTextContent('Invoiced each month while the student is enrolled.')
+    expect(groupOf('Group C')).toHaveTextContent('Fees: €120.00 once')
   })
 
   it('says when the student isn’t in any group yet', async () => {

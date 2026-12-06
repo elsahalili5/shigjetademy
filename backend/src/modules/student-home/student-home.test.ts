@@ -158,8 +158,8 @@ describe('My school: groups', () => {
       { weekday: 'SUNDAY', start_time: '09:00', end_time: '10:00' },
     ]
     expect(groups).toEqual([
-      { id: groupA.id, name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: null, location: null, lecturer: null, schedule },
-      { id: groupB.id, name: 'Group B', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Main campus', lecturer: null, schedule },
+      { id: groupA.id, name: 'Group A', course: 'Mathematics', academic_year: '2026–27', academic_term: null, location: null, lecturer: null, payment: { payment_type: 'FREE' }, schedule },
+      { id: groupB.id, name: 'Group B', course: 'Mathematics', academic_year: '2026–27', academic_term: 'Autumn term', location: 'Main campus', lecturer: null, payment: { payment_type: 'FREE' }, schedule },
     ])
   })
 
@@ -213,6 +213,32 @@ describe('My school: groups', () => {
         expect(text, secret).not.toContain(secret)
       }
     })
+  })
+
+  it('shows each group’s course payment terms, so the family reads them before and after enrolment', async () => {
+    const paid = await createCourse({ organizationId, name: 'Physics' })
+    await prisma.coursePaymentPlan.create({ data: { course_id: paid.id, version: 1, payment_type: 'MONTHLY', amount_minor: 4_500, currency: 'EUR' } })
+    const free = await addGroup({ name: 'Group A' })
+    const charged = await prisma.group.create({ data: { organization_id: organizationId, course_id: paid.id, name: 'Group P', academic_year_id: yearId } })
+    await enrol({ groupId: free.id, studentId: artaId })
+    await enrol({ groupId: charged.id, studentId: artaId })
+
+    const { groups } = (await readMySchool('arta@student.test')).body.data
+
+    expect(groups.map((group: { name: string; payment: unknown }) => [group.name, group.payment])).toEqual([
+      ['Group A', { payment_type: 'FREE' }],
+      ['Group P', { payment_type: 'MONTHLY', amount_minor: 4_500, currency: 'EUR' }],
+    ])
+  })
+
+  it('shows the terms now in force, not an older version', async () => {
+    const paid = await createCourse({ organizationId, name: 'Physics' })
+    await prisma.coursePaymentPlan.create({ data: { course_id: paid.id, version: 1, payment_type: 'ONE_TIME', amount_minor: 10_000, currency: 'EUR' } })
+    await prisma.coursePaymentPlan.create({ data: { course_id: paid.id, version: 2, payment_type: 'ONE_TIME', amount_minor: 12_000, currency: 'EUR' } })
+    const group = await prisma.group.create({ data: { organization_id: organizationId, course_id: paid.id, name: 'Group P', academic_year_id: yearId } })
+    await enrol({ groupId: group.id, studentId: artaId })
+
+    expect((await readMySchool('arta@student.test')).body.data.groups[0].payment).toEqual({ payment_type: 'ONE_TIME', amount_minor: 12_000, currency: 'EUR' })
   })
 
   it('orders each schedule in the organization’s week', async () => {
