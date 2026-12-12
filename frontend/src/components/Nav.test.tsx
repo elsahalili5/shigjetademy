@@ -8,12 +8,12 @@ import { server } from '#/test/server'
 const siteHeader = async () => within(await screen.findByRole('banner'))
 
 describe('site nav', () => {
-  it('offers Log in and Get started to a visitor', async () => {
+  it('offers Log in and Sign up to a visitor', async () => {
     renderRoute('/home')
 
     const header = await siteHeader()
     expect(await header.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
-    expect(header.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/signup')
+    expect(header.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup')
     expect(header.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
   })
 
