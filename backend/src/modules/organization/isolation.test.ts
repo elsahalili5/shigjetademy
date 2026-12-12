@@ -119,6 +119,13 @@ const TEST_DETAILS = { title: 'Taken over', description: '', held_at: '2027-11-2
 // A well-formed group id, so the sweep passes validation and reaches the organization checks
 const TEST = { ...TEST_DETAILS, group_id: '00000000-0000-4000-8000-000000000006' } as const
 
+const TEST_QUESTIONS = { questions: [{ kind: 'WRITTEN', prompt: 'Taken over', points: 1, options: [] }] } as const
+
+const TEST_ANSWER = { selected_option_ids: [], text: 'Taken over' } as const
+
+// A well-formed question id, so the sweep passes validation and reaches the organization checks
+const SWEEP_QUESTION_ID = '00000000-0000-4000-8000-000000000008'
+
 const GROUP = { course_id: '00000000-0000-4000-8000-000000000001', name: 'Taken over', academic_year_id: '00000000-0000-4000-8000-000000000002', academic_term_id: null, room_id: null, capacity: null, lecturer_id: null, lecturer_effective_from: null, schedule: SCHEDULE } as const
 
 // One line per organization-scoped endpoint; the coverage test below fails when a route is missing here
@@ -327,6 +334,15 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'put', route: '/:organizationId/tests/:testId', body: TEST_DETAILS },
   { method: 'put', route: '/:organizationId/tests/:testId/results', body: { results: [] } },
   { method: 'delete', route: '/:organizationId/tests/:testId' },
+  { method: 'get', route: '/:organizationId/tests/:testId/questions' },
+  { method: 'put', route: '/:organizationId/tests/:testId/questions', body: TEST_QUESTIONS },
+  { method: 'get', route: '/:organizationId/tests/:testId/attempt' },
+  { method: 'post', route: '/:organizationId/tests/:testId/attempt' },
+  { method: 'put', route: '/:organizationId/tests/:testId/attempt/answers/:questionId', body: TEST_ANSWER },
+  { method: 'post', route: '/:organizationId/tests/:testId/attempt/submit' },
+  { method: 'get', route: '/:organizationId/tests/:testId/attempts/:studentId' },
+  { method: 'put', route: '/:organizationId/tests/:testId/attempts/:studentId/marks', body: { marks: [] } },
+  { method: 'post', route: '/:organizationId/tests/:testId/release' },
 ]
 
 type ToPathParams = {
@@ -364,6 +380,7 @@ const toPath = ({ route, ids }: ToPathParams) =>
     .replace(':invoiceId', ids.invoiceId)
     .replace(':expenseId', ids.expenseId)
     .replace(':testId', ids.testId)
+    .replace(':questionId', SWEEP_QUESTION_ID)
     .replace(':notificationId', ids.notificationId)
     .replace(':date', LESSON_DATE)
     .replace(':startTime', LESSON_START)}`
@@ -611,7 +628,7 @@ describe('organization isolation', () => {
     const mixed: TargetIds = { ...yllka, organizationId: oxford.organizationId }
 
     // The guardian-only, lecturer-only and student-only routes refuse the owner outright; the next tests sweep them as a guardian, a lecturer and a student
-    for (const endpoint of SCOPED_ENDPOINTS.filter((item) => !item.route.includes('/me/') && !item.route.includes('/parent-notes/') && !item.route.endsWith('/submission') && /:(membership|location|room|department|year|term|holiday|student|lecturer|course|group|substitution|enrolment|reschedule|invitation|guardian|conversation|message|announcement|topic|reply|material|assignment|submission|test|notification|invoice)Id/.test(item.route))) {
+    for (const endpoint of SCOPED_ENDPOINTS.filter((item) => !item.route.includes('/me/') && !item.route.includes('/parent-notes/') && !item.route.endsWith('/submission') && !/\/attempt(\/|$)/.test(item.route) && /:(membership|location|room|department|year|term|holiday|student|lecturer|course|group|substitution|enrolment|reschedule|invitation|guardian|conversation|message|announcement|topic|reply|material|assignment|submission|test|notification|invoice)Id/.test(item.route))) {
       const response = await send({ ...endpoint, ids: mixed, auth: oxfordOwnerAuth })
       expect(response.status, `${endpoint.method.toUpperCase()} ${endpoint.route} answered ${response.status}`).toBe(404)
     }

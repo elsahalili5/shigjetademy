@@ -4,17 +4,17 @@ import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import { findSpaceViewer } from '@modules/groups/space-access.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { TestService } from './tests.service.ts'
-import type { CreateTestInput, RecordTestResultsInput, TestGroupQuery, TestParam, UpdateTestInput } from './tests.types.ts'
+import type { CreateTestData, RecordTestResultsInput, TestGroupQuery, TestParam, UpdateTestData } from './tests.types.ts'
 
 type OrganizationRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam>
 
 type ListRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam, TestGroupQuery>
 
-type CreateRequest = AuthRequest & TypedRequest<CreateTestInput, OrganizationIdParam>
+type CreateRequest = AuthRequest & TypedRequest<CreateTestData, OrganizationIdParam>
 
 type TestRequest = AuthRequest & TypedRequest<unknown, TestParam>
 
-type UpdateRequest = AuthRequest & TypedRequest<UpdateTestInput, TestParam>
+type UpdateRequest = AuthRequest & TypedRequest<UpdateTestData, TestParam>
 
 type RecordRequest = AuthRequest & TypedRequest<RecordTestResultsInput, TestParam>
 
