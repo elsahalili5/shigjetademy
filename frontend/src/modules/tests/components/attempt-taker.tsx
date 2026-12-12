@@ -189,15 +189,15 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
         </p>
         {isConfirmingSubmit ? (
           <ConfirmGroup
-            label="Submit test"
-            question={answeredCount < attempt.questions.length ? `${attempt.questions.length - answeredCount} unanswered. Submit anyway?` : 'Submit? Answers can’t change after.'}
-            confirmLabel="Submit"
+            label="Finish test"
+            question={answeredCount < attempt.questions.length ? `${attempt.questions.length - answeredCount} unanswered. Finish anyway?` : 'Finish? Answers can’t change after.'}
+            confirmLabel="Finish"
             onConfirm={() => void handleSubmit()}
             onCancel={() => setIsConfirmingSubmit(false)}
           />
         ) : (
           <button type="button" className="button button--primary min-h-10 px-4 text-base" disabled={isBusy} onClick={() => setIsConfirmingSubmit(true)}>
-            {actions.submit.isPending ? 'Submitting…' : 'Submit test'}
+            {actions.submit.isPending ? 'Finishing…' : 'Finish test'}
           </button>
         )}
       </div>
