@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { FileQuestion } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import type { StudentTest, TestResult } from '@shigjetademy/shared/tests'
@@ -7,6 +8,7 @@ import { useClock } from '../hooks/use-clock'
 import { getOnlineTestPhase } from '../utils/online-test-phase'
 import { getPointsLabel, getResultPointsLabel } from '../utils/points'
 import { OnlineTestWindow } from './online-test-window'
+import { TestBadge } from './test-badge'
 
 const PHASE_TICK_MS = 5000
 
@@ -68,12 +70,26 @@ interface OnlineTestStateProps {
 function OnlineTestState({ test, canOpen }: OnlineTestStateProps) {
   // Ticks, so Start shows once the test opens and Missed once it closes
   const now = new Date(useClock(PHASE_TICK_MS))
-  if (test.attempt?.status === 'SUBMITTED') return <p className="text-[0.93rem] text-ink-3">Submitted · the result shows once it is released</p>
+  if (test.attempt?.status === 'SUBMITTED') return <StateLine badge={<TestBadge tone="green">Submitted</TestBadge>} text="Your result shows once your lecturer releases it." />
   if (test.attempt?.status === 'IN_PROGRESS') return <OnlineTestLink testId={test.id} label="Continue test" canOpen={canOpen} fallback="In progress" />
   const phase = getOnlineTestPhase({ test, now })
-  if (phase === 'CLOSED') return <p className="text-[0.93rem] text-ink-3">Missed</p>
+  if (phase === 'CLOSED') return <StateLine badge={<TestBadge tone="kraft">Missed</TestBadge>} text="The test closed before it was started." />
   if (phase === 'NOT_OPEN') return null
   return <OnlineTestLink testId={test.id} label="Start test" canOpen={canOpen} fallback="Open now" />
+}
+
+interface StateLineProps {
+  badge: ReactNode
+  text: string
+}
+
+function StateLine({ badge, text }: StateLineProps) {
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.93rem] text-ink-2">
+      {badge}
+      {text}
+    </p>
+  )
 }
 
 interface OnlineTestLinkProps {
@@ -85,7 +101,7 @@ interface OnlineTestLinkProps {
 }
 
 function OnlineTestLink({ testId, label, canOpen, fallback }: OnlineTestLinkProps) {
-  if (!canOpen) return <p className="text-[0.93rem] font-semibold text-green-deep">{fallback}</p>
+  if (!canOpen) return <StateLine badge={<TestBadge tone="green">{fallback}</TestBadge>} text="" />
   return (
     <Link to="/dashboard/tests/$testId" params={{ testId }} className="button button--primary mt-1 min-h-9 w-fit px-3.5 text-[0.95rem]">
       {label}

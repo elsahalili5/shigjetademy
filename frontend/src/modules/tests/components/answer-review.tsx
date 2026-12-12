@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
-import { Check, X } from 'lucide-react'
 import type { TestAnswer, TestQuestionKind } from '@shigjetademy/shared/tests'
+import { getPointsCountLabel } from '../utils/points'
 import { QUESTION_KIND_LABELS } from '../utils/questions-form'
+import { OptionLetter } from './option-letter'
+import { TestBadge } from './test-badge'
+import type { TestBadgeTone } from './test-badge'
 
 /** A question as either side reviews it: the correct options are known only once they may be shown */
 export type ReviewedQuestion = {
@@ -17,41 +20,68 @@ interface AnswerReviewProps {
   number: number
   question: ReviewedQuestion
   answer: TestAnswer | undefined
+  /** Said in place of the mark while there is none, like "To mark" for a lecturer */
+  unmarkedLabel: string
   /** The marking fields, for a lecturer marking a written answer */
   children?: ReactNode
 }
 
+type MarkBadge = {
+  label: string
+  tone: TestBadgeTone
+}
+
+/** Full points green, some kraft, none coral; no mark yet muted */
+const getMarkBadge = ({ awarded, points, unmarkedLabel }: { awarded: number | null; points: number; unmarkedLabel: string }): MarkBadge => {
+  if (awarded === null) return { label: unmarkedLabel, tone: 'muted' }
+  const label = `${awarded} / ${getPointsCountLabel(points)}`
+  if (awarded === points) return { label, tone: 'green' }
+  if (awarded === 0) return { label, tone: 'coral' }
+  return { label, tone: 'kraft' }
+}
+
 /** One question with the student's answer, the correct options where known, and its mark */
-export function AnswerReview({ number, question, answer, children }: AnswerReviewProps) {
+export function AnswerReview({ number, question, answer, unmarkedLabel, children }: AnswerReviewProps) {
   const selected = new Set(answer?.selected_option_ids ?? [])
   const correct = new Set(question.correctOptionIds ?? [])
-  const isMarked = answer?.awarded_points !== null && answer?.awarded_points !== undefined
+  // A question left unanswered scores 0, once the marks may be shown
+  const awarded = answer ? answer.awarded_points : question.correctOptionIds ? 0 : null
+  const mark = getMarkBadge({ awarded, points: question.points, unmarkedLabel })
 
   return (
-    <li className="grid gap-2 border-b border-rule px-5 py-4 last:border-b-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[0.9rem] text-ink-3">
-          Question {number} · {QUESTION_KIND_LABELS[question.kind]}
-        </p>
-        <p className="font-data text-[0.9rem] font-semibold">{isMarked ? `${answer?.awarded_points} / ${question.points}` : `– / ${question.points}`}</p>
+    <li className="grid gap-3 border-b border-rule px-5 py-5 last:border-b-0">
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="grid size-8 flex-none place-items-center rounded-full bg-mist font-data text-[0.9rem] font-semibold">{number}</span>
+        <div className="grid min-w-0 flex-1 basis-48 gap-0.5 pt-1">
+          <p className="font-semibold whitespace-pre-wrap break-words">{question.prompt}</p>
+          <p className="text-[0.88rem] text-ink-3">{QUESTION_KIND_LABELS[question.kind]}</p>
+        </div>
+        <TestBadge tone={mark.tone}>{mark.label}</TestBadge>
       </div>
-      <p className="font-semibold whitespace-pre-wrap break-words">{question.prompt}</p>
-      {question.kind === 'WRITTEN' ? (
-        <p className="rounded-xl bg-mist px-3.5 py-3 whitespace-pre-wrap break-words">{answer?.text?.trim() ? answer.text : <span className="text-ink-3">No answer</span>}</p>
-      ) : (
-        <ul className="grid gap-1">
-          {question.options.map((option) => (
-            <ReviewedOption key={option.id} label={option.label} isChosen={selected.has(option.id)} isCorrect={question.correctOptionIds ? correct.has(option.id) : null} />
-          ))}
-        </ul>
-      )}
-      {answer?.feedback ? <p className="text-[0.95rem] whitespace-pre-wrap break-words text-ink-2">{answer.feedback}</p> : null}
-      {children}
+      <div className="grid gap-3 sm:pl-11">
+        {question.kind === 'WRITTEN' ? (
+          <p className="rounded-xl border border-rule bg-haze px-3.5 py-3 whitespace-pre-wrap break-words">{answer?.text?.trim() ? answer.text : <span className="text-ink-3">No answer</span>}</p>
+        ) : (
+          <ul className="grid gap-1.5">
+            {question.options.map((option, index) => (
+              <ReviewedOption key={option.id} index={index} label={option.label} isChosen={selected.has(option.id)} isCorrect={question.correctOptionIds ? correct.has(option.id) : null} />
+            ))}
+          </ul>
+        )}
+        {answer?.feedback ? (
+          <p className="rounded-xl bg-green-wash px-3.5 py-2.5 text-[0.95rem] whitespace-pre-wrap break-words">
+            <span className="font-semibold">Note: </span>
+            {answer.feedback}
+          </p>
+        ) : null}
+        {children}
+      </div>
     </li>
   )
 }
 
 interface ReviewedOptionProps {
+  index: number
   label: string
   isChosen: boolean
   /** Null while the correct options are hidden */
@@ -59,19 +89,34 @@ interface ReviewedOptionProps {
 }
 
 /** Correct options stand out, then the student's own choice */
-const getOptionTone = ({ isChosen, isCorrect }: Omit<ReviewedOptionProps, 'label'>) => {
-  if (isCorrect) return 'border-green-deep bg-green-wash'
-  if (isChosen) return 'border-rule-strong bg-mist'
+const getOptionTone = ({ isChosen, isCorrect }: Pick<ReviewedOptionProps, 'isChosen' | 'isCorrect'>) => {
+  if (isCorrect) return 'border-green-deep/40 bg-green-wash'
+  if (isChosen && isCorrect === false) return 'border-coral-deep/40 bg-coral-wash'
+  if (isChosen) return 'border-ink/30 bg-mist'
   return 'border-rule'
 }
 
-function ReviewedOption({ label, isChosen, isCorrect }: ReviewedOptionProps) {
+const getOptionNote = ({ isChosen, isCorrect }: Pick<ReviewedOptionProps, 'isChosen' | 'isCorrect'>) => {
+  if (isChosen && isCorrect) return 'Your answer · correct'
+  if (isChosen && isCorrect === false) return 'Your answer · not correct'
+  if (isChosen) return 'Your answer'
+  if (isCorrect) return 'Correct answer'
+  return null
+}
+
+const getLetterTone = ({ isChosen, isCorrect }: Pick<ReviewedOptionProps, 'isChosen' | 'isCorrect'>) => {
+  if (isCorrect) return 'correct' as const
+  if (isChosen) return 'chosen' as const
+  return 'plain' as const
+}
+
+function ReviewedOption({ index, label, isChosen, isCorrect }: ReviewedOptionProps) {
+  const note = getOptionNote({ isChosen, isCorrect })
   return (
-    <li className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${getOptionTone({ isChosen, isCorrect })}`}>
-      <span className="flex-1 break-words">{label}</span>
-      {isChosen ? <span className="text-[0.87rem] font-semibold text-ink-2">Your answer</span> : null}
-      {isCorrect ? <Check size={16} className="text-green-deep" aria-label="Correct" /> : null}
-      {isCorrect === false && isChosen ? <X size={16} className="text-coral-deep" aria-label="Not correct" /> : null}
+    <li className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${getOptionTone({ isChosen, isCorrect })}`}>
+      <OptionLetter index={index} tone={getLetterTone({ isChosen, isCorrect })} />
+      <span className="min-w-0 flex-1 break-words">{label}</span>
+      {note ? <span className="text-[0.85rem] font-semibold text-ink-2">{note}</span> : null}
     </li>
   )
 }

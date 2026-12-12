@@ -1,11 +1,10 @@
 import { useId } from 'react'
-import type { FormEvent } from 'react'
-import { X } from 'lucide-react'
+import type { FormEvent, RefObject } from 'react'
 import { TEST_FEEDBACK_MAX_LENGTH } from '@shigjetademy/shared/tests'
-import type { TestAttemptReview } from '@shigjetademy/shared/tests'
+import type { TestAttemptReview, TestStudent } from '@shigjetademy/shared/tests'
 import { FormAlert } from '#/components/FormAlert'
+import { FormDialog } from '#/components/FormDialog'
 import { LoadError } from '#/components/LoadError'
-import { SectionCard } from '#/components/SectionCard'
 import { SkeletonRows } from '#/components/SkeletonRows'
 import { getErrorMessage } from '#/lib/error-message'
 import { fullName } from '#/lib/full-name'
@@ -16,39 +15,44 @@ import { useMarksForm } from '../hooks/use-marks-form'
 import { toMarkInput } from '../utils/marks-form'
 import type { MarksFormValues } from '../utils/marks-form'
 import { AnswerReview } from './answer-review'
+import { TestBadge } from './test-badge'
 
-interface AttemptReviewPanelProps {
+interface AttemptReviewDialogProps {
+  dialogRef: RefObject<HTMLDialogElement | null>
   organizationId: string
   testId: string
-  studentId: string
+  /** The student whose answers are open; null while the dialog is closed */
+  student: TestStudent | null
   /** The test's setters mark until the group is archived */
   canMark: boolean
   onClose: () => void
 }
 
-/** One student's answers, with the correct options, and marks for their written answers once they have submitted */
-export function AttemptReviewPanel({ organizationId, testId, studentId, canMark, onClose }: AttemptReviewPanelProps) {
+/** One student's answers in a modal, with the correct options, and marks for their written answers once they have submitted */
+export function AttemptReviewDialog({ dialogRef, organizationId, testId, student, canMark, onClose }: AttemptReviewDialogProps) {
+  return (
+    <FormDialog dialogRef={dialogRef} size="wide" title={student ? `${fullName(student)}’s answers` : 'Answers'} subtitle="Their answers next to the correct ones, with marks." onClose={onClose}>
+      {/* Keyed by the student, so another student's answers start fresh */}
+      {student ? <AttemptReviewBody key={student.id} organizationId={organizationId} testId={testId} studentId={student.id} canMark={canMark} /> : null}
+    </FormDialog>
+  )
+}
+
+interface AttemptReviewBodyProps {
+  organizationId: string
+  testId: string
+  studentId: string
+  canMark: boolean
+}
+
+function AttemptReviewBody({ organizationId, testId, studentId, canMark }: AttemptReviewBodyProps) {
   const review = useAttemptReview({ organizationId, testId, studentId })
   const markAttempt = useMarkAttempt({ organizationId, testId, studentId })
-  const name = review.data ? fullName(review.data.student) : 'Student'
 
-  return (
-    <SectionCard
-      title={`${name}’s answers`}
-      action={
-        <button type="button" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-mist hover:text-ink" aria-label="Close answers" onClick={onClose}>
-          <X size={18} aria-hidden="true" />
-        </button>
-      }
-    >
-      {review.status === 'error' ? <LoadError what="answers" onRetry={() => void review.refetch()} /> : null}
-      {review.data ? (
-        // Keyed by the saved marks, so a save starts the form again from them
-        <MarksForm key={JSON.stringify(review.data.answers)} review={review.data} markAttempt={markAttempt} canMark={canMark && review.data.attempt.status === 'SUBMITTED'} />
-      ) : null}
-      {review.status === 'pending' ? <SkeletonRows /> : null}
-    </SectionCard>
-  )
+  if (review.status === 'error') return <LoadError what="answers" onRetry={() => void review.refetch()} />
+  if (!review.data) return <SkeletonRows />
+  // Keyed by the saved marks, so a save starts the form again from them
+  return <MarksForm key={JSON.stringify(review.data.answers)} review={review.data} markAttempt={markAttempt} canMark={canMark && review.data.attempt.status === 'SUBMITTED'} />
 }
 
 interface MarksFormProps {
@@ -67,13 +71,16 @@ function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <form noValidate onSubmit={handleSubmit}>
-      <p className="border-b border-rule px-5 py-3 text-[0.93rem] text-ink-2">
-        {review.attempt.awarded_points} / {review.test.max_points} points so far
-        {review.attempt.unmarked_count > 0 ? ` · ${review.attempt.unmarked_count} to mark` : null}
-        {review.attempt.status === 'IN_PROGRESS' ? ' · still taking the test' : null}
-      </p>
-      <ol>
+    <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-rule bg-haze px-6 py-3">
+        <span className="text-[1.05rem] font-semibold tabular-nums">
+          {review.attempt.awarded_points} / {review.test.max_points} points
+        </span>
+        {review.attempt.status === 'IN_PROGRESS' ? <TestBadge tone="amber">Taking it now</TestBadge> : null}
+        {review.attempt.unmarked_count > 0 ? <TestBadge tone="coral">{review.attempt.unmarked_count} to mark</TestBadge> : null}
+        {review.attempt.status === 'SUBMITTED' && review.attempt.unmarked_count === 0 ? <TestBadge tone="green">Fully marked</TestBadge> : null}
+      </div>
+      <ol className="min-h-0 flex-1 overflow-y-auto">
         {review.questions.map((question, index) => {
           const markIndex = markIndexOf.get(question.id)
           return (
@@ -82,6 +89,7 @@ function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
               number={index + 1}
               question={{ ...question, correctOptionIds: question.options.filter((option) => option.is_correct).map((option) => option.id) }}
               answer={review.answers.find((answer) => answer.question_id === question.id)}
+              unmarkedLabel="To mark"
             >
               {canMark && markIndex !== undefined ? <MarkFields form={form} index={markIndex} questionNumber={index + 1} maxPoints={question.points} isDisabled={markAttempt.isPending} /> : null}
             </AnswerReview>
@@ -89,14 +97,14 @@ function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
         })}
       </ol>
       {canMark && hasWritten ? (
-        <div className="grid gap-3 border-t border-rule px-5 py-4">
+        <div className="flex flex-wrap items-center gap-3 border-t border-rule bg-white px-6 py-4">
           {markAttempt.error ? <FormAlert>{getErrorMessage(markAttempt.error)}</FormAlert> : null}
           {markAttempt.isSuccess ? (
             <p className="text-[0.93rem] font-[550] text-green-deep" role="status">
               Marks saved.
             </p>
           ) : null}
-          <button type="submit" className="button button--primary min-h-10 w-fit px-4 text-base" disabled={markAttempt.isPending}>
+          <button type="submit" className="button button--primary ml-auto min-h-10 w-fit px-4 text-base" disabled={markAttempt.isPending}>
             {markAttempt.isPending ? 'Saving…' : 'Save marks'}
           </button>
         </div>

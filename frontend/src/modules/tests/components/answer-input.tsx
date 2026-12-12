@@ -3,6 +3,10 @@ import { TEST_ANSWER_MAX_LENGTH } from '@shigjetademy/shared/tests'
 import type { StudentTestQuestion } from '@shigjetademy/shared/tests'
 import { INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import type { AnswerDraft } from '../utils/attempt-drafts'
+import { getPointsCountLabel } from '../utils/points'
+import { QUESTION_KIND_LABELS } from '../utils/questions-form'
+import { OptionLetter } from './option-letter'
+import { TestBadge } from './test-badge'
 
 interface AnswerInputProps {
   number: number
@@ -21,14 +25,16 @@ export function AnswerInput({ number, question, draft, isDisabled, onToggleOptio
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-1">
-        <p className="text-[0.9rem] text-ink-3">
-          Question {number} · {question.points} {question.points === 1 ? 'point' : 'points'}
-          {question.kind === 'MULTIPLE_CHOICE' ? ' · choose every correct option' : null}
-        </p>
-        <p id={ids.prompt} className="text-[1.1rem] font-semibold whitespace-pre-wrap break-words">
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[0.9rem] text-ink-3">
+          <span className="font-semibold text-ink-2">Question {number}</span>
+          <TestBadge tone="muted">{QUESTION_KIND_LABELS[question.kind]}</TestBadge>
+          <span>{getPointsCountLabel(question.points)}</span>
+        </div>
+        <p id={ids.prompt} className="text-[1.2rem] leading-snug font-semibold whitespace-pre-wrap break-words">
           {question.prompt}
         </p>
+        {question.kind === 'MULTIPLE_CHOICE' ? <p className="text-[0.93rem] text-ink-2">Choose every correct option.</p> : null}
       </div>
       {question.kind === 'WRITTEN' ? (
         <div className="grid gap-1.5">
@@ -47,19 +53,19 @@ export function AnswerInput({ number, question, draft, isDisabled, onToggleOptio
         </div>
       ) : (
         <fieldset className="grid gap-2" aria-labelledby={ids.prompt}>
-          {question.options.map((option) => (
-            <label key={option.id} className="flex items-center gap-3 rounded-xl border border-rule px-3.5 py-3 hover:bg-mist has-checked:border-green-deep has-checked:bg-green-wash">
-              <input
-                type={isSingle ? 'radio' : 'checkbox'}
-                name={question.id}
-                className="size-4 accent-green-deep"
-                checked={draft.selected.includes(option.id)}
-                disabled={isDisabled}
-                onChange={() => onToggleOption(option.id)}
-              />
-              <span className="break-words">{option.label}</span>
-            </label>
-          ))}
+          {question.options.map((option, index) => {
+            const isChecked = draft.selected.includes(option.id)
+            return (
+              <label
+                key={option.id}
+                className="flex cursor-pointer items-center gap-3 rounded-xl border border-rule px-3.5 py-3 transition-colors duration-150 hover:border-rule-strong hover:bg-haze has-checked:border-green-deep has-checked:bg-green-wash has-focus-visible:outline-2 has-focus-visible:outline-green-deep"
+              >
+                <input type={isSingle ? 'radio' : 'checkbox'} name={question.id} className="sr-only" checked={isChecked} disabled={isDisabled} onChange={() => onToggleOption(option.id)} />
+                <OptionLetter index={index} tone={isChecked ? 'correct' : 'plain'} />
+                <span className="min-w-0 flex-1 break-words">{option.label}</span>
+              </label>
+            )
+          })}
         </fieldset>
       )}
     </div>

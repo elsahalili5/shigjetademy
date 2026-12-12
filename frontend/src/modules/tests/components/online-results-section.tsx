@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Users } from 'lucide-react'
-import type { TestSheet, TestSheetRow } from '@shigjetademy/shared/tests'
+import type { TestSheet, TestSheetRow, TestStudent } from '@shigjetademy/shared/tests'
 import { ConfirmGroup } from '#/components/ConfirmGroup'
 import { EmptyMessage } from '#/components/EmptyMessage'
 import { FormAlert } from '#/components/FormAlert'
@@ -11,7 +11,9 @@ import { useClock } from '../hooks/use-clock'
 import { useReleaseResults } from '../hooks/use-release-results'
 import { getOnlineTestPhase } from '../utils/online-test-phase'
 import type { OnlineTestPhase } from '../utils/online-test-phase'
-import { AttemptReviewPanel } from './attempt-review-panel'
+import { AttemptReviewDialog } from './attempt-review-dialog'
+import { TestBadge } from './test-badge'
+import type { TestBadgeTone } from './test-badge'
 
 const HEADER_CELL_CLASS = 'px-4 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
@@ -27,13 +29,24 @@ interface OnlineResultsSectionProps {
 /** Every student of the group with where they are on the online test, their answers to review and mark, and releasing everyone's results once it closes */
 export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSectionProps) {
   const release = useReleaseResults({ organizationId, testId: sheet.id })
-  const [reviewedId, setReviewedId] = useState<string | null>(null)
+  const [reviewed, setReviewed] = useState<TestStudent | null>(null)
+  const reviewDialogRef = useRef<HTMLDialogElement>(null)
   const [isConfirmingRelease, setIsConfirmingRelease] = useState(false)
   // Ticks, so Release shows once the test closes
   const now = useClock(PHASE_TICK_MS)
   const phase = getOnlineTestPhase({ test: sheet, now: new Date(now) })
   const unmarked = sheet.rows.reduce((sum, row) => sum + (row.attempt?.unmarked_count ?? 0), 0)
   const canRelease = sheet.can_edit && !sheet.released_at && phase === 'CLOSED'
+
+  const handleReview = (student: TestStudent) => {
+    setReviewed(student)
+    reviewDialogRef.current?.showModal()
+  }
+
+  const handleCloseReview = () => {
+    reviewDialogRef.current?.close()
+    setReviewed(null)
+  }
 
   const handleRelease = () => release.mutate(undefined, { onSettled: () => setIsConfirmingRelease(false) })
 
@@ -49,6 +62,7 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
           ) : null
         }
       >
+        <AttemptCounts rows={sheet.rows} />
         <ReleaseNote sheet={sheet} phase={phase} unmarked={unmarked} />
         {isConfirmingRelease ? (
           <div className="border-b border-rule px-5 py-3">
@@ -73,8 +87,8 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
                   <th scope="col" className={HEADER_CELL_CLASS}>
                     Status
                   </th>
-                  <th scope="col" className={HEADER_CELL_CLASS}>
-                    Points / {sheet.max_points}
+                  <th scope="col" className={`${HEADER_CELL_CLASS} text-right`}>
+                    Points
                   </th>
                   <th scope="col" className={HEADER_CELL_CLASS}>
                     <span className="sr-only">Answers</span>
@@ -83,16 +97,14 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
               </thead>
               <tbody>
                 {sheet.rows.map((row) => (
-                  <AttemptRow key={row.student.id} row={row} phase={phase} isReviewed={row.student.id === reviewedId} onReview={() => setReviewedId(row.student.id)} />
+                  <AttemptRow key={row.student.id} row={row} phase={phase} maxPoints={sheet.max_points} onReview={() => handleReview(row.student)} />
                 ))}
               </tbody>
             </table>
           </div>
         )}
       </SectionCard>
-      {reviewedId ? (
-        <AttemptReviewPanel key={reviewedId} organizationId={organizationId} testId={sheet.id} studentId={reviewedId} canMark={sheet.can_edit} onClose={() => setReviewedId(null)} />
-      ) : null}
+      <AttemptReviewDialog dialogRef={reviewDialogRef} organizationId={organizationId} testId={sheet.id} student={reviewed} canMark={sheet.can_edit} onClose={handleCloseReview} />
     </>
   )
 }
@@ -119,19 +131,21 @@ const getReleaseNote = ({ isReleased, phase, unmarked }: { isReleased: boolean; 
 interface AttemptRowProps {
   row: TestSheetRow
   phase: OnlineTestPhase
-  isReviewed: boolean
+  maxPoints: number
   onReview: () => void
 }
 
-function AttemptRow({ row, phase, isReviewed, onReview }: AttemptRowProps) {
+function AttemptRow({ row, phase, maxPoints, onReview }: AttemptRowProps) {
   const name = fullName(row.student)
   return (
-    <tr className={`border-b border-rule last:border-b-0 ${isReviewed ? 'bg-mist' : ''}`}>
+    <tr className="border-b border-rule last:border-b-0">
       <th scope="row" className={`${CELL_CLASS} text-left font-semibold`}>
         {name}
       </th>
-      <td className={CELL_CLASS}>{getAttemptStatusLabel({ row, phase })}</td>
-      <td className={`${CELL_CLASS} font-data`}>{getPointsCell(row)}</td>
+      <td className={CELL_CLASS}>
+        <AttemptStatusBadge row={row} phase={phase} />
+      </td>
+      <td className={`${CELL_CLASS} text-right font-semibold whitespace-nowrap tabular-nums`}>{getPointsCell({ row, maxPoints })}</td>
       <td className={`${CELL_CLASS} text-right`}>
         {row.attempt ? (
           <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Answers of ${name}`} onClick={onReview}>
@@ -143,16 +157,57 @@ function AttemptRow({ row, phase, isReviewed, onReview }: AttemptRowProps) {
   )
 }
 
-const getAttemptStatusLabel = ({ row, phase }: { row: TestSheetRow; phase: OnlineTestPhase }) => {
-  if (row.result?.is_absent) return 'Absent'
-  if (!row.attempt) return phase === 'CLOSED' ? 'Didn’t start' : 'Not started'
-  if (row.attempt.status === 'IN_PROGRESS') return 'Taking it now'
-  if (row.attempt.unmarked_count > 0) return `Submitted · ${row.attempt.unmarked_count} to mark`
-  return 'Submitted'
+type AttemptStatus = {
+  label: string
+  tone: TestBadgeTone
 }
 
-const getPointsCell = (row: TestSheetRow) => {
-  if (row.result && row.result.points !== null) return String(row.result.points)
-  if (row.attempt) return String(row.attempt.awarded_points)
+const getAttemptStatus = ({ row, phase }: { row: TestSheetRow; phase: OnlineTestPhase }): AttemptStatus => {
+  if (row.result?.is_absent) return { label: 'Absent', tone: 'kraft' }
+  if (!row.attempt) return phase === 'CLOSED' ? { label: 'Didn’t start', tone: 'kraft' } : { label: 'Not started', tone: 'muted' }
+  if (row.attempt.status === 'IN_PROGRESS') return { label: 'Taking it now', tone: 'amber' }
+  if (row.attempt.unmarked_count > 0) return { label: `${row.attempt.unmarked_count} to mark`, tone: 'coral' }
+  return { label: 'Submitted', tone: 'green' }
+}
+
+interface AttemptStatusBadgeProps {
+  row: TestSheetRow
+  phase: OnlineTestPhase
+}
+
+function AttemptStatusBadge({ row, phase }: AttemptStatusBadgeProps) {
+  const status = getAttemptStatus({ row, phase })
+  return <TestBadge tone={status.tone}>{status.label}</TestBadge>
+}
+
+/** Released points, or the attempt's points so far, out of the test's */
+const getPointsCell = ({ row, maxPoints }: { row: TestSheetRow; maxPoints: number }) => {
+  if (row.result && row.result.points !== null) return `${row.result.points} / ${maxPoints}`
+  if (row.attempt) return `${row.attempt.awarded_points} / ${maxPoints}`
   return '–'
+}
+
+interface AttemptCountsProps {
+  rows: TestSheetRow[]
+}
+
+/** How many have submitted, are taking it now and haven't started */
+function AttemptCounts({ rows }: AttemptCountsProps) {
+  const submitted = rows.filter((row) => row.attempt?.status === 'SUBMITTED').length
+  const taking = rows.filter((row) => row.attempt?.status === 'IN_PROGRESS').length
+  const counts = [
+    { label: 'Submitted', value: submitted },
+    { label: 'Taking it now', value: taking },
+    { label: 'Not started', value: rows.length - submitted - taking },
+  ]
+  return (
+    <dl className="grid grid-cols-3 border-b border-rule">
+      {counts.map((count) => (
+        <div key={count.label} className="grid gap-0.5 border-r border-rule px-5 py-3 last:border-r-0">
+          <dt className="text-[0.85rem] text-ink-3">{count.label}</dt>
+          <dd className="text-[1.25rem] font-semibold tabular-nums">{count.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
