@@ -232,7 +232,7 @@ function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
         <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
         Log in
       </Link>
-      <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/contact">
+      <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/signup">
         Get started
         <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
       </Link>
@@ -263,7 +263,7 @@ function MenuAccountLinks({ isSignedIn, onLogout, onNavigate }: MenuAccountLinks
       <Link className="button button--ghost" to="/login" onClick={onNavigate}>
         Log in
       </Link>
-      <Link className="button button--primary" to="/contact" onClick={onNavigate}>
+      <Link className="button button--primary" to="/signup" onClick={onNavigate}>
         Get started
       </Link>
     </div>
