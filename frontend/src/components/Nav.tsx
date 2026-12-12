@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, CircleHelp, FileText, Lock, LogIn, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleHelp, FileText, Lock, LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
+import { useAuth } from '#/modules/auth/hooks/use-auth'
 ;
 
 const RESOURCE_GROUPS = [
@@ -35,6 +36,8 @@ const notchRight =
   "before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--notch)-0.5px),var(--haze)_var(--notch))] after:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--notch)-0.5px),var(--haze)_var(--notch))]";
 
 export function Nav() {
+  const auth = useAuth();
+  const isSignedIn = auth.status === 'authenticated';
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -51,6 +54,13 @@ export function Nav() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+
+  // Signing out keeps the visitor on the page they are reading
+  const handleLogout = async () => {
+    setOpen(false);
+    await auth.logout();
+  };
 
   return (
     // The nav sits on the first navy panel of every page. At the top it reads as part of the panel:
@@ -134,20 +144,7 @@ export function Nav() {
         <div
           className={`${tab} ${notchRight} justify-self-end rounded-bl-(--notch) pr-3 pl-[22px] before:top-0 before:right-full after:top-full after:right-0 max-[1000px]:pr-2 max-[1000px]:pl-3.5`}
         >
-          <Link
-            className="inline-flex min-h-11 items-center gap-[7px] rounded-full px-3.5 text-[1.065rem] font-semibold text-ink no-underline transition-[background-color,scale] duration-200 ease-out hover:bg-mist-deep active:scale-[0.97] max-[1000px]:hidden [&_svg]:text-green-deep"
-            to="/login"
-          >
-            <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
-            Log in
-          </Link>
-          <Link
-            className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden"
-            to="/contact"
-          >
-            Get started
-            <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
-          </Link>
+          <NavAccountLinks isSignedIn={isSignedIn} onLogout={handleLogout} />
           <button
             type="button"
             className="hidden size-11 place-items-center rounded-full bg-transparent text-ink transition-transform duration-150 ease-out active:scale-[0.94] max-[1000px]:grid"
@@ -199,23 +196,76 @@ export function Nav() {
               : null}
           </div>
         ))}
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <Link
-            className="button button--ghost"
-            to="/login"
-            onClick={() => setOpen(false)}
-          >
-            Log in
-          </Link>
-          <Link
-            className="button button--primary"
-            to="/contact"
-            onClick={() => setOpen(false)}
-          >
-            Get started
-          </Link>
-        </div>
+        <MenuAccountLinks isSignedIn={isSignedIn} onLogout={handleLogout} onNavigate={() => setOpen(false)} />
       </div>
     </header>
+  );
+}
+
+const DESKTOP_LINK_CLASS =
+  "inline-flex min-h-11 items-center gap-[7px] rounded-full px-3.5 text-[1.065rem] font-semibold text-ink no-underline transition-[background-color,scale] duration-200 ease-out hover:bg-mist-deep active:scale-[0.97] max-[1000px]:hidden [&_svg]:text-green-deep";
+
+interface NavAccountLinksProps {
+  isSignedIn: boolean;
+  onLogout: () => Promise<void>;
+}
+
+/** Log in and Get started for visitors; Log out and the dashboard once signed in */
+function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
+  if (isSignedIn) {
+    return (
+      <>
+        <button type="button" className={`${DESKTOP_LINK_CLASS} cursor-pointer bg-transparent`} onClick={() => void onLogout()}>
+          <LogOut size={17} strokeWidth={1.9} aria-hidden="true" />
+          Log out
+        </button>
+        <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/dashboard">
+          Dashboard
+          <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+        </Link>
+      </>
+    );
+  }
+  return (
+    <>
+      <Link className={DESKTOP_LINK_CLASS} to="/login">
+        <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
+        Log in
+      </Link>
+      <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/contact">
+        Get started
+        <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+      </Link>
+    </>
+  );
+}
+
+interface MenuAccountLinksProps extends NavAccountLinksProps {
+  onNavigate: () => void;
+}
+
+/** The phone menu's pair of account buttons, matching the bar's */
+function MenuAccountLinks({ isSignedIn, onLogout, onNavigate }: MenuAccountLinksProps) {
+  if (isSignedIn) {
+    return (
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <button type="button" className="button button--ghost" onClick={() => void onLogout()}>
+          Log out
+        </button>
+        <Link className="button button--primary" to="/dashboard" onClick={onNavigate}>
+          Dashboard
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2.5">
+      <Link className="button button--ghost" to="/login" onClick={onNavigate}>
+        Log in
+      </Link>
+      <Link className="button button--primary" to="/contact" onClick={onNavigate}>
+        Get started
+      </Link>
+    </div>
   );
 }
