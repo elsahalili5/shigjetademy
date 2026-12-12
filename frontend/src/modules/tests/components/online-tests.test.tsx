@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { AuthUser, MemberRole } from '@shigjetademy/shared/auth'
-import type { StudentAttempt, StudentTest, StudentTestView, Test, TestGroup, TestQuestion, TestQuestionList, TestSheet } from '@shigjetademy/shared/tests'
+import type { StudentAttempt, StudentTest, StudentTestView, Test, TestAttemptReview, TestGroup, TestQuestion, TestQuestionList, TestSheet } from '@shigjetademy/shared/tests'
 import { buildUser, DEFAULT_SETTINGS, signInAs } from '#/test/fixtures'
 import { renderRoute } from '#/test/render-route'
 import { server } from '#/test/server'
@@ -280,5 +280,121 @@ describe('online tests: taking', () => {
     expect(answers.getByLabelText('Correct')).toBeInTheDocument()
     expect(answers.getByLabelText('Not correct')).toBeInTheDocument()
     expect(answers.getByText('Say more.')).toBeInTheDocument()
+  })
+})
+
+const ALBA = { id: '7c1f2c4e-8f7a-4d2b-9c3e-1a2b3c4d5e01', first_name: 'Alba', last_name: 'Krasniqi', student_number: 'STU-1' }
+const DREN = { id: '7c1f2c4e-8f7a-4d2b-9c3e-1a2b3c4d5e02', first_name: 'Dren', last_name: 'Morina', student_number: 'STU-2' }
+
+const ALBA_ATTEMPT = { status: 'SUBMITTED' as const, deadline_at: isoFromNow(-1), started_at: isoFromNow(-1.5), submitted_at: isoFromNow(-1.2), awarded_points: 2, unmarked_count: 1 }
+
+const closedSheet = (overrides: Partial<TestSheet> = {}) =>
+  sheetOf({
+    held_at: isoFromNow(-3),
+    closes_at: isoFromNow(-1),
+    rows: [
+      { student: ALBA, result: null, attempt: ALBA_ATTEMPT },
+      { student: DREN, result: null, attempt: null },
+    ],
+    ...overrides,
+  })
+
+const albaReview = (overrides: Partial<TestAttemptReview> = {}): TestAttemptReview => ({
+  test: buildOnlineTest(),
+  student: ALBA,
+  attempt: ALBA_ATTEMPT,
+  questions: QUESTIONS,
+  answers: [
+    { question_id: 'q-1', selected_option_ids: ['o-2'], text: null, awarded_points: 2, feedback: null },
+    { question_id: 'q-2', selected_option_ids: [], text: 'Because it is.', awarded_points: null, feedback: null },
+  ],
+  ...overrides,
+})
+
+describe('online tests: marking and releasing', () => {
+  it('lists each student’s attempt, and marks a written answer within its points', async () => {
+    signInWithRole('LECTURER')
+    serveSheet(closedSheet())
+    serveQuestions({ questions: QUESTIONS, is_locked: true })
+    server.use(http.get(`${ORG}/t-1/attempts/${ALBA.id}`, () => HttpResponse.json({ data: albaReview() })))
+    let sent: unknown = null
+    server.use(
+      http.put(`${ORG}/t-1/attempts/${ALBA.id}/marks`, async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json({
+          data: albaReview({
+            attempt: { ...ALBA_ATTEMPT, awarded_points: 5, unmarked_count: 0 },
+            answers: [albaReview().answers[0], { question_id: 'q-2', selected_option_ids: [], text: 'Because it is.', awarded_points: 3, feedback: 'Good.' }],
+          }),
+        })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/tests/t-1')
+
+    const students = within(await screen.findByRole('region', { name: 'Students' }))
+    expect(await students.findByText('1 written answer to mark before releasing.')).toBeInTheDocument()
+    const rows = students.getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual(['Submitted · 1 to mark', 'Didn’t start'])
+
+    await user.click(students.getByRole('button', { name: 'Answers of Alba Krasniqi' }))
+    const panel = within(await screen.findByRole('region', { name: 'Alba Krasniqi’s answers' }))
+    expect(await panel.findByText('Because it is.')).toBeInTheDocument()
+    await user.type(panel.getByLabelText('Points for question 2'), '4')
+    await user.click(panel.getByRole('button', { name: 'Save marks' }))
+    expect(await panel.findByText('At most 3.')).toBeInTheDocument()
+    expect(sent).toBeNull()
+
+    await user.clear(panel.getByLabelText('Points for question 2'))
+    await user.type(panel.getByLabelText('Points for question 2'), '3')
+    await user.type(panel.getByLabelText('Note for question 2'), 'Good.')
+    await user.click(panel.getByRole('button', { name: 'Save marks' }))
+
+    expect(await panel.findByText('Marks saved.')).toBeInTheDocument()
+    expect(sent).toEqual({ marks: [{ question_id: 'q-2', awarded_points: 3, feedback: 'Good.' }] })
+    expect(await students.findByText('Everything is marked. Release the results when you’re ready.')).toBeInTheDocument()
+  })
+
+  it('releases the results after a confirm, and shows each student’s result', async () => {
+    signInWithRole('LECTURER')
+    serveSheet(closedSheet({ rows: [{ student: ALBA, result: null, attempt: { ...ALBA_ATTEMPT, awarded_points: 5, unmarked_count: 0 } }, { student: DREN, result: null, attempt: null }] }))
+    serveQuestions({ questions: QUESTIONS, is_locked: true })
+    const recordedAt = isoFromNow(0)
+    let isReleased = false
+    server.use(
+      http.post(`${ORG}/t-1/release`, () => {
+        isReleased = true
+        return HttpResponse.json({
+          data: closedSheet({
+            released_at: recordedAt,
+            rows: [
+              { student: ALBA, result: { points: 5, is_absent: false, feedback: null, recorded_at: recordedAt }, attempt: { ...ALBA_ATTEMPT, awarded_points: 5, unmarked_count: 0 } },
+              { student: DREN, result: { points: null, is_absent: true, feedback: null, recorded_at: recordedAt }, attempt: null },
+            ],
+          }),
+        })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/tests/t-1')
+
+    const students = within(await screen.findByRole('region', { name: 'Students' }))
+    await user.click(await students.findByRole('button', { name: 'Release results' }))
+    await user.click(within(students.getByRole('group', { name: 'Release results' })).getByRole('button', { name: 'Release' }))
+
+    expect(await students.findByText(/Results released/)).toBeInTheDocument()
+    expect(isReleased).toBe(true)
+    expect(students.getByText('Absent')).toBeInTheDocument()
+    expect(students.queryByRole('button', { name: 'Release results' })).not.toBeInTheDocument()
+  })
+
+  it('offers no release before the test closes', async () => {
+    signInWithRole('LECTURER')
+    serveSheet(sheetOf({ rows: [{ student: ALBA, result: null, attempt: { ...ALBA_ATTEMPT, status: 'IN_PROGRESS', submitted_at: null } }] }))
+    serveQuestions({ questions: QUESTIONS, is_locked: true })
+    renderRoute('/dashboard/tests/t-1')
+
+    const students = within(await screen.findByRole('region', { name: 'Students' }))
+    expect(await students.findByText('Release the results once the test closes.')).toBeInTheDocument()
+    expect(students.getByText('Taking it now')).toBeInTheDocument()
+    expect(students.queryByRole('button', { name: 'Release results' })).not.toBeInTheDocument()
   })
 })

@@ -11,6 +11,7 @@ import { useRecordResults } from '../hooks/use-record-results'
 import { useTestSheet } from '../hooks/use-test-sheet'
 import { getPointsLabel } from '../utils/points'
 import { getResultsKey } from '../utils/results-form'
+import { OnlineResultsSection } from './online-results-section'
 import { OnlineTestWindow } from './online-test-window'
 import { ResultsSheet } from './results-sheet'
 import { TestQuestionsSection } from './test-questions-section'
@@ -67,6 +68,7 @@ function TestSheetContent({ organizationId, sheet, recordResults, status, isNotF
         <OnlineTestWindow test={sheet} />
         {sheet.description ? <p className="whitespace-pre-wrap break-words">{sheet.description}</p> : null}
         <TestQuestionsSection organizationId={organizationId} test={sheet} />
+        <OnlineResultsSection organizationId={organizationId} sheet={sheet} />
       </>
     )
   }
