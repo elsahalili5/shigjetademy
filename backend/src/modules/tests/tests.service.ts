@@ -15,23 +15,23 @@ import {
   findManagedTest,
   findReachableTest,
   isSetter,
+  lockTest,
   requireSettableGroup,
   requireSetter,
   requireViewerStudent,
   resultSelect,
   testSelect,
+  testStudentSelect,
   toResult,
   toTest,
 } from './test-access.ts'
 import type { GroupScope, StoredResult, StoredTest, TestScope, ViewerScope } from './test-access.ts'
 import { attemptSelect, toAttemptSummary, toStudentAttemptSummary } from './test-attempt-view.ts'
 import type { StoredAttempt } from './test-attempt-view.ts'
-import type { CreateTestInput, RecordTestResultsInput, UpdateTestInput } from './tests.types.ts'
+import type { CreateTestData, RecordTestResultsInput, UpdateTestData } from './tests.types.ts'
 
 /** A group lists this many tests at most */
 const LIST_LIMIT = 500
-
-const sheetStudentSelect = { id: true, first_name: true, last_name: true, student_number: true } as const satisfies Prisma.StudentSelect
 
 const toTestGroup = ({ group, viewer }: { group: Space; viewer: SpaceViewer }): TestGroup => ({
   id: group.id,
@@ -41,13 +41,34 @@ const toTestGroup = ({ group, viewer }: { group: Space; viewer: SpaceViewer }): 
   can_set: group.can_post && isSetter(viewer),
 })
 
-type SheetStudent = Prisma.StudentGetPayload<{ select: typeof sheetStudentSelect }> & { test_results: StoredResult[]; test_attempts: StoredAttempt[] }
+type SheetStudent = Prisma.StudentGetPayload<{ select: typeof testStudentSelect }> & { test_results: StoredResult[]; test_attempts: StoredAttempt[] }
 
 const toSheetRow = ({ student: { test_results: results, test_attempts: attempts, ...student }, test, now }: { student: SheetStudent; test: StoredTest; now: Date }): TestSheetRow => ({
   student,
   result: results[0] ? toResult(results[0]) : null,
   attempt: attempts[0] ? toAttemptSummary({ attempt: attempts[0], test, now }) : null,
 })
+
+type RequireWindowChangeParams = {
+  tx: Prisma.TransactionClient
+  testId: string
+  data: UpdateTestData
+}
+
+const sameTime = (first: Date | null, second: string | null) => (first?.getTime() ?? null) === (second === null ? null : Date.parse(second))
+
+/** Once released, an online test's times stay, so no finished attempt reopens. Once a student has started, the window only gets longer, so no attempt ends early. */
+const requireWindowChangeAllowed = async ({ tx, testId, data }: RequireWindowChangeParams) => {
+  await lockTest({ tx, testId })
+  const saved = await tx.test.findUniqueOrThrow({ where: { id: testId }, select: { held_at: true, closes_at: true, time_limit_minutes: true, released_at: true, _count: { select: { attempts: true } } } })
+  const isSameWindow = sameTime(saved.held_at, data.held_at) && sameTime(saved.closes_at, data.closes_at) && saved.time_limit_minutes === data.time_limit_minutes
+  if (isSameWindow) return
+  if (saved.released_at) throw new HttpError(409, 'The results are released, so the test’s times can’t change.')
+  if (saved._count.attempts === 0) return
+  const closesEarlier = saved.closes_at !== null && data.closes_at !== null && Date.parse(data.closes_at) < saved.closes_at.getTime()
+  const limitShorter = data.time_limit_minutes !== null && (saved.time_limit_minutes === null || data.time_limit_minutes < saved.time_limit_minutes)
+  if (!sameTime(saved.held_at, data.held_at) || closesEarlier || limitShorter) throw new HttpError(409, 'Students have started, so the test can only close later or get more time.')
+}
 
 type RequireMaxAboveGivenParams = {
   db: Prisma.TransactionClient
@@ -67,7 +88,7 @@ const loadSheetRows = async ({ organizationId, test }: { organizationId: string;
   const students = await prisma.student.findMany({
     where: { organization_id: organizationId, status: 'ACTIVE', group_enrolments: { some: { group_id: test.group_id, ...activeEnrolments } } },
     orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }],
-    select: { ...sheetStudentSelect, test_results: { where: { test_id: test.id }, select: resultSelect }, test_attempts: { where: { test_id: test.id }, select: attemptSelect } },
+    select: { ...testStudentSelect, test_results: { where: { test_id: test.id }, select: resultSelect }, test_attempts: { where: { test_id: test.id }, select: attemptSelect } },
   })
   const now = new Date()
   return students.map((student) => toSheetRow({ student, test, now }))
@@ -88,7 +109,7 @@ const checkEntries = ({ entries, enrolledIds, maxPoints }: CheckEntriesParams) =
 }
 
 /** A paper test keeps its own max and has no window; an online test's max follows its questions, so it is left alone here */
-const detailColumns = (data: UpdateTestInput) => {
+const detailColumns = (data: UpdateTestData) => {
   const common = { title: data.title, description: data.description || null, held_at: new Date(data.held_at) }
   if (data.format === 'ONLINE') return { ...common, closes_at: data.closes_at ? new Date(data.closes_at) : null, time_limit_minutes: data.time_limit_minutes ?? null }
   return { ...common, closes_at: null, time_limit_minutes: null, max_points: data.max_points ?? 0 }
@@ -105,12 +126,12 @@ export const TestService = {
     return tests.map((test) => toTest({ test, viewer }))
   },
 
-  create: async ({ organizationId, viewer, data }: ViewerScope & { data: CreateTestInput }): Promise<Test> => {
+  create: async ({ organizationId, viewer, data }: ViewerScope & { data: CreateTestData }): Promise<Test> => {
     await requireSettableGroup({ organizationId, viewer, groupId: data.group_id })
     // Visible to the group's students the moment it is saved, so they are told in the same transaction
     const test = await prisma.$transaction(async (tx) => {
       const created = await tx.test.create({
-        data: { organization_id: organizationId, group_id: data.group_id, author_membership_id: viewer.membershipId, format: data.format ?? 'PAPER', max_points: 0, ...detailColumns(data) },
+        data: { organization_id: organizationId, group_id: data.group_id, author_membership_id: viewer.membershipId, format: data.format, max_points: 0, ...detailColumns(data) },
         select: testSelect,
       })
       await NotificationEvents.testSet({
@@ -124,11 +145,12 @@ export const TestService = {
     return toTest({ test, viewer })
   },
 
-  update: async ({ data, ...scope }: TestScope & { data: UpdateTestInput }): Promise<Test> => {
+  update: async ({ data, ...scope }: TestScope & { data: UpdateTestData }): Promise<Test> => {
     const current = await findManagedTest(scope)
-    if ((data.format ?? 'PAPER') !== current.format) throw refuseField({ field: 'format', status: 400, message: 'A test stays paper or online once it is set.' })
+    if (data.format !== current.format) throw refuseField({ field: 'format', status: 400, message: 'A test stays paper or online once it is set.' })
     const test = await prisma.$transaction(async (tx) => {
       if (current.format === 'PAPER') await requireMaxAboveGiven({ db: tx, testId: current.id, maxPoints: data.max_points ?? 0 })
+      else await requireWindowChangeAllowed({ tx, testId: current.id, data })
       return tx.test.update({ where: { id: current.id }, data: detailColumns(data), select: testSelect })
     })
     return toTest({ test, viewer: scope.viewer })

@@ -4,9 +4,9 @@ import type { SaveTestAnswerInput, StudentAttempt, StudentTestView } from '@shig
 import { HttpError, refuseField } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
 import { getAutoMark } from './online-test-rules.ts'
-import { findReachableTest, isArchived, requireOnline, requireViewerStudent, resultSelect, toResult, toTest } from './test-access.ts'
+import { findReachableTest, isArchived, lockTest, requireOnline, requireViewerStudent, resultSelect, toResult, toTest } from './test-access.ts'
 import type { StoredTest, TestScope } from './test-access.ts'
-import { attemptSelect, getAttemptTimes, questionOrder, questionSelect, toAnswer } from './test-attempt-view.ts'
+import { attemptSelect, getAttemptTimes, loadQuestions, questionSelect, toAnswer } from './test-attempt-view.ts'
 import type { StoredAttempt, StoredQuestion } from './test-attempt-view.ts'
 
 type ToStudentAttemptParams = {
@@ -48,15 +48,13 @@ const findStudentTest = async (scope: TestScope) => {
 const findAttempt = ({ testId, studentId }: { testId: string; studentId: string }) =>
   prisma.testAttempt.findUnique({ where: { test_id_student_id: { test_id: testId, student_id: studentId } }, select: attemptSelect })
 
-const loadQuestions = (testId: string) => prisma.testQuestion.findMany({ where: { test_id: testId }, orderBy: questionOrder, select: questionSelect })
-
 const loadView = async ({ scope, test, studentId }: { scope: TestScope; test: StoredTest; studentId: string }): Promise<StudentTestView> => {
   const [attempt, result] = await Promise.all([
     findAttempt({ testId: test.id, studentId }),
     test.released_at ? prisma.testResult.findUnique({ where: { test_id_student_id: { test_id: test.id, student_id: studentId } }, select: resultSelect }) : null,
   ])
   // The questions show only once the student has started
-  const questions = attempt ? await loadQuestions(test.id) : []
+  const questions = attempt ? await loadQuestions({ db: prisma, testId: test.id }) : []
   return {
     test: toTest({ test, viewer: scope.viewer }),
     attempt: attempt ? toStudentAttempt({ test, attempt, questions, now: new Date() }) : null,
@@ -87,12 +85,16 @@ export const TestAttemptService = {
       if (isArchived(test)) throw new HttpError(403, 'This group is archived, so its tests can’t be taken.')
       if (now < test.held_at) throw new HttpError(409, 'This test hasn’t opened yet.')
       if (!test.closes_at || now >= test.closes_at) throw new HttpError(409, 'This test has closed.')
-      if (test._count.questions === 0) throw new HttpError(409, 'This test has no questions yet.')
-      // The unique attempt per student keeps a double start to one
-      await prisma.testAttempt.upsert({
-        where: { test_id_student_id: { test_id: test.id, student_id: student.id } },
-        create: { test_id: test.id, student_id: student.id, started_at: now },
-        update: {},
+      await prisma.$transaction(async (tx) => {
+        // Locked, so a question save running now finishes first and the student starts on the saved questions
+        await lockTest({ tx, testId: test.id })
+        if ((await tx.testQuestion.count({ where: { test_id: test.id } })) === 0) throw new HttpError(409, 'This test has no questions yet.')
+        // The unique attempt per student keeps a double start to one
+        await tx.testAttempt.upsert({
+          where: { test_id_student_id: { test_id: test.id, student_id: student.id } },
+          create: { test_id: test.id, student_id: student.id, started_at: now },
+          update: {},
+        })
       })
     }
     return loadView({ scope, test, studentId: student.id })

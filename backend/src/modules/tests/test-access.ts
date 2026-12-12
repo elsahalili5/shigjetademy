@@ -30,6 +30,13 @@ export const testSelect = {
 
 export type StoredTest = Prisma.TestGetPayload<{ select: typeof testSelect }>
 
+export const testStudentSelect = { id: true, first_name: true, last_name: true, student_number: true } as const satisfies Prisma.StudentSelect
+
+/** Holds the test's row until the transaction ends, so a question save, a student's start, a window change and a release run one at a time */
+export const lockTest = async ({ tx, testId }: { tx: Prisma.TransactionClient; testId: string }) => {
+  await tx.$queryRaw`SELECT id FROM "Test" WHERE id = ${testId}::uuid FOR UPDATE`
+}
+
 export const resultSelect = { points: true, is_absent: true, feedback: true, recorded_at: true } as const satisfies Prisma.TestResultSelect
 
 export type StoredResult = Prisma.TestResultGetPayload<{ select: typeof resultSelect }>

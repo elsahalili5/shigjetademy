@@ -278,6 +278,41 @@ describe('taking an online test', () => {
   })
 })
 
+describe('changing an online test’s window', () => {
+  const editWindow = async ({ test, overrides }: { test: Test; overrides: object }) =>
+    call({ key: 'arben', method: 'put', path: `/${test.id}`, body: { title: test.title, description: '', format: 'ONLINE', held_at: test.held_at, closes_at: test.closes_at, time_limit_minutes: test.time_limit_minutes, ...overrides } })
+
+  it('once students have started, only lets the test close later or get more time', async () => {
+    const { test } = await setReadyTest({ time_limit_minutes: 30 })
+    await start('alba', test.id)
+
+    const shorter = await editWindow({ test, overrides: { time_limit_minutes: 20 } })
+    const earlier = await editWindow({ test, overrides: { closes_at: isoFromNow(0.5) } })
+    const longer = await editWindow({ test, overrides: { time_limit_minutes: 45, closes_at: isoFromNow(2) } })
+
+    expect(shorter.status).toBe(409)
+    expect(earlier.status).toBe(409)
+    expect(longer.status).toBe(200)
+  })
+
+  it('keeps the times once released, and keeps an attempt that ran out ended', async () => {
+    const { test, questions } = await setReadyTest({ time_limit_minutes: 10 })
+    await start('dren', test.id)
+    await answer({ key: 'dren', testId: test.id, questionId: questions[0].id, selected: [optionId({ questions, index: 0, label: '3' })] })
+    await prisma.testAttempt.updateMany({ where: { student_id: studentIds.dren }, data: { started_at: new Date(Date.now() - 11 * 60_000) } })
+    await closeTest(test.id)
+    await call({ key: 'arben', method: 'post', path: `/${test.id}/release` })
+    const released = (await call({ key: 'arben', method: 'get', path: `/${test.id}` })).body.data as TestSheet
+
+    const reopened = await editWindow({ test: released, overrides: { closes_at: isoFromNow(5), time_limit_minutes: null } })
+    const retry = await answer({ key: 'dren', testId: test.id, questionId: questions[0].id, selected: [optionId({ questions, index: 0, label: '4' })] })
+
+    expect(reopened.status).toBe(409)
+    expect(retry.status).toBe(409)
+    expect((await prisma.testAttempt.findFirstOrThrow({ where: { student_id: studentIds.dren } })).submitted_at).not.toBeNull()
+  })
+})
+
 describe('marking and releasing', () => {
   it('marks written answers of a submitted attempt, within the question’s points', async () => {
     const { test, questions } = await setReadyTest()

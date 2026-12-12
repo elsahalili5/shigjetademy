@@ -23,7 +23,10 @@ export const questionSelect = {
 
 export type StoredQuestion = Prisma.TestQuestionGetPayload<{ select: typeof questionSelect }>
 
-export const questionOrder = { position: 'asc' } as const satisfies Prisma.TestQuestionOrderByWithRelationInput
+const questionOrder = { position: 'asc' } as const satisfies Prisma.TestQuestionOrderByWithRelationInput
+
+/** The test's questions in order, with their options */
+export const loadQuestions = ({ db, testId }: { db: Prisma.TransactionClient; testId: string }) => db.testQuestion.findMany({ where: { test_id: testId }, orderBy: questionOrder, select: questionSelect })
 
 /** What the attempt's deadline depends on */
 export type AttemptWindow = {

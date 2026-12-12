@@ -246,6 +246,25 @@ describe('online tests: taking', () => {
     expect(screen.getByText('Your result shows here once your lecturer releases it.', { exact: false })).toBeInTheDocument()
   })
 
+  it('saves a written answer once the student pauses typing, without leaving the box', async () => {
+    signInWithRole('STUDENT')
+    serveView(viewOf({ attempt: attemptOf() }))
+    const saves: unknown[] = []
+    server.use(
+      http.put(`${ORG}/t-1/attempt/answers/:questionId`, async ({ request, params }) => {
+        const body = (await request.json()) as { selected_option_ids: string[]; text: string }
+        saves.push({ question: params.questionId, text: body.text })
+        return HttpResponse.json({ data: viewOf({ attempt: attemptOf() }) })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/tests/t-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Question 2' }))
+    await user.type(await screen.findByLabelText('Your answer'), 'Because.')
+
+    await waitFor(() => expect(saves).toEqual([{ question: 'q-2', text: 'Because.' }]), { timeout: 3000 })
+  })
+
   it('says when the test has not opened yet, and offers no start', async () => {
     signInWithRole('STUDENT')
     serveView(viewOf({ test: buildOnlineTest({ held_at: isoFromNow(2), closes_at: isoFromNow(3) }) }))

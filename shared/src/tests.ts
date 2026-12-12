@@ -53,10 +53,15 @@ export const createTestSchema = testDetailsSchema.extend({ group_id: z.uuid('Cho
 
 export type CreateTestInput = z.input<typeof createTestSchema>
 
+/** The body once parsed, with its defaults filled in */
+export type CreateTestData = z.output<typeof createTestSchema>
+
 /** A test's group and format stay */
 export const updateTestSchema = testDetailsSchema.superRefine(refineTestDetails)
 
 export type UpdateTestInput = z.input<typeof updateTestSchema>
+
+export type UpdateTestData = z.output<typeof updateTestSchema>
 
 export const TEST_QUESTION_KINDS = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'WRITTEN'] as const
 
