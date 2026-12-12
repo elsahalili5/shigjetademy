@@ -237,8 +237,8 @@ describe('online tests: taking', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.type(await screen.findByLabelText('Your answer'), 'Because.')
-    await user.click(screen.getByRole('button', { name: 'Submit test' }))
-    await user.click(within(screen.getByRole('group', { name: 'Submit test' })).getByRole('button', { name: 'Submit' }))
+    await user.click(screen.getByRole('button', { name: 'Finish test' }))
+    await user.click(within(screen.getByRole('group', { name: 'Finish test' })).getByRole('button', { name: 'Finish' }))
 
     expect(await screen.findByText('Submitted')).toBeInTheDocument()
     expect(saves[1]).toEqual({ question: 'q-2', selected_option_ids: [], text: 'Because.' })
