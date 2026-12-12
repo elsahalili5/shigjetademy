@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, CircleHelp, FileText, Lock, LogIn, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleHelp, FileText, Lock, LogIn, Menu, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
 ;
@@ -141,6 +141,13 @@ export function Nav() {
             <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
             Log in
           </Link>
+          <Link
+            className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden"
+            to="/contact"
+          >
+            Get started
+            <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+          </Link>
           <button
             type="button"
             className="hidden size-11 place-items-center rounded-full bg-transparent text-ink transition-transform duration-150 ease-out active:scale-[0.94] max-[1000px]:grid"
@@ -192,13 +199,20 @@ export function Nav() {
               : null}
           </div>
         ))}
-        <div className="mt-3 grid grid-cols-1 gap-2.5">
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
           <Link
             className="button button--ghost"
             to="/login"
             onClick={() => setOpen(false)}
           >
             Log in
+          </Link>
+          <Link
+            className="button button--primary"
+            to="/contact"
+            onClick={() => setOpen(false)}
+          >
+            Get started
           </Link>
         </div>
       </div>
