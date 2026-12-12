@@ -11,7 +11,9 @@ import { useRecordResults } from '../hooks/use-record-results'
 import { useTestSheet } from '../hooks/use-test-sheet'
 import { getPointsLabel } from '../utils/points'
 import { getResultsKey } from '../utils/results-form'
+import { OnlineTestWindow } from './online-test-window'
 import { ResultsSheet } from './results-sheet'
+import { TestQuestionsSection } from './test-questions-section'
 
 // A malformed id is refused as invalid; to the person it is a test that doesn't exist
 const NOT_FOUND_STATUSES = [400, 404]
@@ -37,13 +39,14 @@ export function TestSheetPage({ organizationId, testId }: TestSheetPageProps) {
         backTo={{ to: '/dashboard/tests', label: 'Back to Tests' }}
       />
       <div className="grid max-w-[980px] min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        <TestSheetContent sheet={sheet.data} recordResults={recordResults} status={sheet.status} isNotFound={isNotFound} onRetry={() => void sheet.refetch()} />
+        <TestSheetContent organizationId={organizationId} sheet={sheet.data} recordResults={recordResults} status={sheet.status} isNotFound={isNotFound} onRetry={() => void sheet.refetch()} />
       </div>
     </div>
   )
 }
 
 interface TestSheetContentProps {
+  organizationId: string
   sheet?: TestSheet
   recordResults: ReturnType<typeof useRecordResults>
   status: 'pending' | 'error' | 'success'
@@ -51,13 +54,22 @@ interface TestSheetContentProps {
   onRetry: () => void
 }
 
-function TestSheetContent({ sheet, recordResults, status, isNotFound, onRetry }: TestSheetContentProps) {
+function TestSheetContent({ organizationId, sheet, recordResults, status, isNotFound, onRetry }: TestSheetContentProps) {
   if (!sheet) {
     if (isNotFound) return <EmptyMessage icon={FileQuestion} title="Test not found." text="It may have been removed, or the link is old." />
     if (status === 'error') return <LoadError what="test" onRetry={onRetry} />
     return <SkeletonRows />
   }
 
+  if (sheet.format === 'ONLINE') {
+    return (
+      <>
+        <OnlineTestWindow test={sheet} />
+        {sheet.description ? <p className="whitespace-pre-wrap break-words">{sheet.description}</p> : null}
+        <TestQuestionsSection organizationId={organizationId} test={sheet} />
+      </>
+    )
+  }
   return (
     <>
       <p className="flex flex-wrap gap-x-3 text-[0.93rem] text-ink-2">
