@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { AuthUser, MemberRole } from '@shigjetademy/shared/auth'
-import type { Test, TestGroup, TestQuestion, TestQuestionList, TestSheet } from '@shigjetademy/shared/tests'
+import type { StudentAttempt, StudentTest, StudentTestView, Test, TestGroup, TestQuestion, TestQuestionList, TestSheet } from '@shigjetademy/shared/tests'
 import { buildUser, DEFAULT_SETTINGS, signInAs } from '#/test/fixtures'
 import { renderRoute } from '#/test/render-route'
 import { server } from '#/test/server'
@@ -168,3 +168,117 @@ describe('online tests: questions', () => {
   })
 })
 
+
+const studentQuestions = (isReleased: boolean): StudentAttempt['questions'] =>
+  QUESTIONS.map((question) => ({
+    id: question.id,
+    kind: question.kind,
+    prompt: question.prompt,
+    points: question.points,
+    options: question.options.map((option) => ({ id: option.id, label: option.label })),
+    correct_option_ids: isReleased ? question.options.filter((option) => option.is_correct).map((option) => option.id) : null,
+  }))
+
+// One start and deadline for every response, as the server keeps them
+const STARTED_AT = isoFromNow(-0.1)
+const DEADLINE_AT = isoFromNow(0.5)
+
+const attemptOf = (overrides: Partial<StudentAttempt> = {}): StudentAttempt => ({
+  status: 'IN_PROGRESS',
+  started_at: STARTED_AT,
+  deadline_at: DEADLINE_AT,
+  submitted_at: null,
+  questions: studentQuestions(false),
+  answers: [],
+  ...overrides,
+})
+
+const viewOf = (overrides: Partial<StudentTestView> = {}): StudentTestView => ({ test: buildOnlineTest({ can_edit: false, can_remove: false }), attempt: null, result: null, ...overrides })
+
+const serveView = (view: StudentTestView) => server.use(http.get(`${ORG}/t-1/attempt`, () => HttpResponse.json({ data: view })))
+
+describe('online tests: taking', () => {
+  it('shows an open online test on the student’s list with a Start link', async () => {
+    signInWithRole('STUDENT')
+    const listed: StudentTest = { ...buildOnlineTest({ can_edit: false, can_remove: false }), result: null, attempt: null }
+    server.use(http.get(`${ORG}/mine`, () => HttpResponse.json({ data: [listed] })))
+    renderRoute('/dashboard/tests')
+
+    const upcoming = within(await screen.findByRole('region', { name: 'Upcoming' }))
+    expect(upcoming.getByText('30 minutes')).toBeInTheDocument()
+    expect(upcoming.getByRole('link', { name: 'Start test' })).toHaveAttribute('href', '/dashboard/tests/t-1')
+  })
+
+  it('starts the test, saves a choice right away and a written answer when moving on, then submits', async () => {
+    signInWithRole('STUDENT')
+    serveView(viewOf())
+    const saves: unknown[] = []
+    let isSubmitted = false
+    server.use(
+      http.post(`${ORG}/t-1/attempt`, () => HttpResponse.json({ data: viewOf({ attempt: attemptOf() }) })),
+      http.put(`${ORG}/t-1/attempt/answers/:questionId`, async ({ request, params }) => {
+        const body = (await request.json()) as { selected_option_ids: string[]; text: string }
+        saves.push({ question: params.questionId, ...body })
+        return HttpResponse.json({ data: viewOf({ attempt: attemptOf({ answers: [{ question_id: String(params.questionId), selected_option_ids: body.selected_option_ids, text: body.text, awarded_points: null, feedback: null }] }) }) })
+      }),
+      http.post(`${ORG}/t-1/attempt/submit`, () => {
+        isSubmitted = true
+        return HttpResponse.json({ data: viewOf({ attempt: attemptOf({ status: 'SUBMITTED', submitted_at: isoFromNow(0) }) }) })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/tests/t-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Start test' }))
+    expect(await screen.findByText('2 + 2?')).toBeInTheDocument()
+    expect(screen.getByRole('timer', { name: 'Time left' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: '4' }))
+    await waitFor(() => expect(saves).toEqual([{ question: 'q-1', selected_option_ids: ['o-2'], text: '' }]))
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.type(await screen.findByLabelText('Your answer'), 'Because.')
+    await user.click(screen.getByRole('button', { name: 'Submit test' }))
+    await user.click(within(screen.getByRole('group', { name: 'Submit test' })).getByRole('button', { name: 'Submit' }))
+
+    expect(await screen.findByText('Submitted')).toBeInTheDocument()
+    expect(saves[1]).toEqual({ question: 'q-2', selected_option_ids: [], text: 'Because.' })
+    expect(isSubmitted).toBe(true)
+    expect(screen.getByText('Your result shows here once your lecturer releases it.', { exact: false })).toBeInTheDocument()
+  })
+
+  it('says when the test has not opened yet, and offers no start', async () => {
+    signInWithRole('STUDENT')
+    serveView(viewOf({ test: buildOnlineTest({ held_at: isoFromNow(2), closes_at: isoFromNow(3) }) }))
+    renderRoute('/dashboard/tests/t-1')
+
+    expect(await screen.findByText(/This test opens/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start test' })).not.toBeInTheDocument()
+  })
+
+  it('shows the released result with marks and the correct options', async () => {
+    signInWithRole('STUDENT')
+    serveView(
+      viewOf({
+        test: buildOnlineTest({ released_at: isoFromNow(-0.5), closes_at: isoFromNow(-1), held_at: isoFromNow(-2) }),
+        attempt: attemptOf({
+          status: 'SUBMITTED',
+          submitted_at: isoFromNow(-1.5),
+          questions: studentQuestions(true),
+          answers: [
+            { question_id: 'q-1', selected_option_ids: ['o-1'], text: null, awarded_points: 0, feedback: null },
+            { question_id: 'q-2', selected_option_ids: [], text: 'Because.', awarded_points: 2, feedback: 'Say more.' },
+          ],
+        }),
+        result: { points: 2, is_absent: false, feedback: null, recorded_at: isoFromNow(-0.5) },
+      }),
+    )
+    renderRoute('/dashboard/tests/t-1')
+
+    expect(await screen.findByText('2 / 5 points')).toBeInTheDocument()
+    const answers = within(screen.getByRole('region', { name: 'Your answers' }))
+    expect(answers.getByText('0 / 2')).toBeInTheDocument()
+    expect(answers.getByLabelText('Correct')).toBeInTheDocument()
+    expect(answers.getByLabelText('Not correct')).toBeInTheDocument()
+    expect(answers.getByText('Say more.')).toBeInTheDocument()
+  })
+})
