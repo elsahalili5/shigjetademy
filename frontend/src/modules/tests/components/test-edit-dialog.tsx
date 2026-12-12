@@ -31,7 +31,7 @@ export function TestEditDialog({ dialogRef, organizationId, test, timeZone }: Te
 
   return (
     <FormDialog dialogRef={dialogRef} title="Edit test" subtitle="Changes show to the group’s students right away." onClose={handleClose}>
-      <TestFormFields form={form} submitLabel="Save changes" timeZone={timeZone} isPending={updateTest.isPending} error={updateTest.error} onSubmit={handleSubmit} onCancel={handleClose} />
+      <TestFormFields form={form} submitLabel="Save changes" timeZone={timeZone} canChooseFormat={false} isPending={updateTest.isPending} error={updateTest.error} onSubmit={handleSubmit} onCancel={handleClose} />
     </FormDialog>
   )
 }

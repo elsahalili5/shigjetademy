@@ -9,6 +9,7 @@ import { getErrorMessage } from '#/lib/error-message'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import { useRemoveTest } from '../hooks/use-remove-test'
 import { getPointsLabel } from '../utils/points'
+import { OnlineTestWindow } from './online-test-window'
 import { TestEditDialog } from './test-edit-dialog'
 
 interface TestItemProps {
@@ -38,10 +39,14 @@ export function TestItem({ organizationId, test, timeZone }: TestItemProps) {
             {test.title}
           </Link>
         </h3>
-        <p className="flex flex-wrap gap-x-3 text-[0.93rem] text-ink-2">
-          <time dateTime={test.held_at}>{formatDateTime(test.held_at)}</time>
-          <span>{getPointsLabel(test.max_points)}</span>
-        </p>
+        {test.format === 'ONLINE' ? (
+          <OnlineTestWindow test={test} />
+        ) : (
+          <p className="flex flex-wrap gap-x-3 text-[0.93rem] text-ink-2">
+            <time dateTime={test.held_at}>{formatDateTime(test.held_at)}</time>
+            <span>{getPointsLabel(test.max_points)}</span>
+          </p>
+        )}
         {test.description ? <p className="whitespace-pre-wrap break-words">{test.description}</p> : null}
         {isConfirmingRemove ? (
           <ConfirmGroup label={`Remove ${test.title}`} question="Remove this test and its results?" confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />

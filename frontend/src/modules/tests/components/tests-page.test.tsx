@@ -29,8 +29,13 @@ const GROUP_B: TestGroup = { id: GROUP_B_ID, name: 'Group B', course_name: 'Phys
 const buildTest = (overrides: Partial<Test> & Pick<Test, 'id' | 'title'>): Test => ({
   group: { id: GROUP_A_ID, name: 'Group A', course_name: 'Mathematics' },
   description: 'Chapters 4 to 6.',
+  format: 'PAPER',
   held_at: '2026-11-20T08:00:00.000Z',
+  closes_at: null,
+  time_limit_minutes: null,
   max_points: 40,
+  released_at: null,
+  question_count: 0,
   author: ARBEN,
   created_at: '2026-11-10T11:00:00.000Z',
   updated_at: '2026-11-10T11:00:00.000Z',
@@ -101,7 +106,7 @@ describe('tests: setting', () => {
 
     expect(await screen.findByText('Unit 3 test')).toBeInTheDocument()
     // 09:00 in Belgrade is 08:00 UTC in November
-    expect(sent).toEqual({ group_id: GROUP_A_ID, title: 'Unit 3 test', description: 'Chapters 4 to 6.', held_at: '2026-11-20T08:00:00.000Z', max_points: 40 })
+    expect(sent).toEqual({ group_id: GROUP_A_ID, title: 'Unit 3 test', description: 'Chapters 4 to 6.', format: 'PAPER', held_at: '2026-11-20T08:00:00.000Z', closes_at: null, time_limit_minutes: null, max_points: 40 })
     expect(screen.queryByRole('dialog', { name: 'Set test' })).not.toBeInTheDocument()
   })
 
@@ -133,7 +138,7 @@ describe('tests: setting', () => {
     await user.click(dialog.getByRole('button', { name: 'Save changes' }))
 
     expect(await screen.findByText('Unit 3 test (retake)')).toBeInTheDocument()
-    expect(sent).toEqual({ title: 'Unit 3 test (retake)', description: 'Chapters 4 to 6.', held_at: '2026-11-20T08:00:00.000Z', max_points: 50 })
+    expect(sent).toEqual({ title: 'Unit 3 test (retake)', description: 'Chapters 4 to 6.', format: 'PAPER', held_at: '2026-11-20T08:00:00.000Z', closes_at: null, time_limit_minutes: null, max_points: 50 })
   })
 
   it('removes a test after one confirmation', async () => {
@@ -191,9 +196,9 @@ const ERZA = { id: '7c1f2c4e-8f7a-4d2b-9c3e-1a2b3c4d5e03', first_name: 'Erza', l
 const sheetOf = (overrides: Partial<TestSheet> = {}): TestSheet => ({
   ...buildTest({ id: 't-1', title: 'Unit 3 test' }),
   rows: [
-    { student: ALBA, result: result({ points: 36, feedback: 'Strong on limits.' }) },
-    { student: DREN, result: result({ is_absent: true }) },
-    { student: ERZA, result: null },
+    { student: ALBA, result: result({ points: 36, feedback: 'Strong on limits.' }), attempt: null },
+    { student: DREN, result: result({ is_absent: true }), attempt: null },
+    { student: ERZA, result: null, attempt: null },
   ],
   ...overrides,
 })
@@ -314,6 +319,7 @@ describe('tests: recording results', () => {
 const studentTest = (overrides: Partial<StudentTest> & Pick<StudentTest, 'id' | 'title'>): StudentTest => ({
   ...buildTest({ id: overrides.id, title: overrides.title, can_edit: false, can_remove: false }),
   result: null,
+  attempt: null,
   ...overrides,
 })
 

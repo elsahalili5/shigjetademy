@@ -587,6 +587,7 @@ model Student {
   student_parent_notes StudentParentNote[]
   assignment_hand_ins  AssignmentSubmission[]
   test_results         TestResult[]
+  test_attempts        TestAttempt[]
   invoices             Invoice[]
   payments             Payment[]
 
@@ -1364,25 +1365,48 @@ model AssignmentSubmission {
 // TESTS
 // ─────────────────────────────────────────
 
-/// A paper or in-class test set for one group. Its lecturers, the owner and admins with MANAGE_TESTS set, change and remove it, and record each student's result.
+/// Paper tests are held in class and their results typed into a sheet; online tests are taken in the app between held_at and closes_at
+enum TestFormat {
+  PAPER
+  ONLINE
+}
+
+enum TestQuestionKind {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  WRITTEN
+}
+
+/// A paper, in-class or online test set for one group. Its lecturers, the owner and admins with MANAGE_TESTS set, change and remove it, and record each student's result.
 /// An archived group's tests stay readable and take no changes or results (kept by the tests service).
 model Test {
-  id                   String   @id @default(uuid()) @db.Uuid
-  organization_id      String   @db.Uuid
-  group_id             String   @db.Uuid
-  author_membership_id String   @db.Uuid
+  id                   String     @id @default(uuid()) @db.Uuid
+  organization_id      String     @db.Uuid
+  group_id             String     @db.Uuid
+  author_membership_id String     @db.Uuid
   title                String
   description          String?
+  format               TestFormat @default(PAPER)
+  /// When a paper test is held, or when an online test opens
   held_at              DateTime
+  /// An online test's close; null for paper
+  closes_at            DateTime?
+  /// An online test's time per attempt once started; null for no limit
+  time_limit_minutes   Int?
+  /// An online test's max is the sum of its questions' points
   max_points           Int
+  /// When an online test's results went to its students and the gradebook
+  released_at          DateTime?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  group        Group        @relation(fields: [group_id], references: [id], onDelete: Cascade)
-  author       Membership   @relation(fields: [author_membership_id], references: [id], onDelete: Cascade)
+  organization Organization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  group        Group          @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  author       Membership     @relation(fields: [author_membership_id], references: [id], onDelete: Cascade)
   results      TestResult[]
+  questions    TestQuestion[]
+  attempts     TestAttempt[]
 
   @@index([organization_id, group_id, held_at])
   @@index([group_id])
@@ -1415,6 +1439,75 @@ model TestResult {
   @@index([organization_id])
   @@index([student_id])
   @@index([recorded_by_membership_id])
+}
+
+/// One question of an online test, in order. Locked once any student starts the test.
+model TestQuestion {
+  id       String           @id @default(uuid()) @db.Uuid
+  test_id  String           @db.Uuid
+  position Int
+  kind     TestQuestionKind
+  prompt   String
+  points   Int
+
+  test    Test                 @relation(fields: [test_id], references: [id], onDelete: Cascade)
+  options TestQuestionOption[]
+  answers TestAnswer[]
+
+  @@index([test_id, position])
+}
+
+/// A choice question's option; is_correct never reaches a student before the results are released
+model TestQuestionOption {
+  id          String  @id @default(uuid()) @db.Uuid
+  question_id String  @db.Uuid
+  position    Int
+  label       String
+  is_correct  Boolean @default(false)
+
+  question TestQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+
+  @@index([question_id, position])
+}
+
+/// A student's one try at an online test. Its deadline is the earlier of started_at plus the time limit and the test's close; an attempt still open past it counts as submitted then.
+model TestAttempt {
+  id           String    @id @default(uuid()) @db.Uuid
+  test_id      String    @db.Uuid
+  student_id   String    @db.Uuid
+  started_at   DateTime
+  submitted_at DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  test    Test         @relation(fields: [test_id], references: [id], onDelete: Cascade)
+  student Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  answers TestAnswer[]
+
+  @@unique([test_id, student_id])
+  @@index([student_id])
+}
+
+/// A student's answer to one question: the options they chose or what they wrote. Choice answers are marked on submit, written ones by a lecturer.
+model TestAnswer {
+  id                  String   @id @default(uuid()) @db.Uuid
+  attempt_id          String   @db.Uuid
+  question_id         String   @db.Uuid
+  selected_option_ids String[] @db.Uuid
+  text                String?
+  /// Null until marked
+  awarded_points      Int?
+  feedback            String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  attempt  TestAttempt  @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  question TestQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+
+  @@unique([attempt_id, question_id])
+  @@index([question_id])
 }
 
 enum NotificationType {

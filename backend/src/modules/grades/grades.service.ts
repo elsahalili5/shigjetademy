@@ -62,7 +62,7 @@ const gradeHandInSelect = { assignment_id: true, student_id: true, points: true,
 
 type StoredGradeHandIn = Prisma.AssignmentSubmissionGetPayload<{ select: typeof gradeHandInSelect }>
 
-const gradeTestSelect = { id: true, group_id: true, title: true, held_at: true, max_points: true } as const satisfies Prisma.TestSelect
+const gradeTestSelect = { id: true, group_id: true, title: true, held_at: true, closes_at: true, max_points: true } as const satisfies Prisma.TestSelect
 
 type StoredGradeTest = Prisma.TestGetPayload<{ select: typeof gradeTestSelect }>
 
@@ -98,7 +98,8 @@ type ToTestCellParams = {
 const getTestStatus = ({ test, result, now }: ToTestCellParams): GradeCellStatus => {
   if (result?.is_absent) return 'ABSENT'
   if (result && result.points !== null) return 'MARKED'
-  return now > test.held_at ? 'NOT_RECORDED' : 'NOT_DUE'
+  // An online test is due once it closes
+  return now > (test.closes_at ?? test.held_at) ? 'NOT_RECORDED' : 'NOT_DUE'
 }
 
 const toTestCell = (params: ToTestCellParams): GradeCell => {
