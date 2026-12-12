@@ -12,3 +12,13 @@ export const getTimeLimitLabel = (minutes: number | null) => (minutes === null ?
 
 /** "3 questions" */
 export const getQuestionCountLabel = (count: number) => `${count} ${count === 1 ? 'question' : 'questions'}`
+
+const SECONDS_PER_MINUTE = 60
+
+/** "12:05" left, or "1:02:05" past an hour */
+export const getCountdownLabel = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / SECONDS_PER_MINUTE)
+  const rest = String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+}

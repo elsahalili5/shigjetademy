@@ -1,7 +1,12 @@
+import { useState } from 'react'
 import { FileQuestion } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import type { StudentTest, TestResult } from '@shigjetademy/shared/tests'
+import { useLearningChild } from '#/lib/learning-child'
 import { useFormatDateTime } from '#/lib/use-format-date'
+import { getOnlineTestPhase } from '../utils/online-test-phase'
 import { getPointsLabel, getResultPointsLabel } from '../utils/points'
+import { OnlineTestWindow } from './online-test-window'
 
 interface StudentTestItemProps {
   test: StudentTest
@@ -9,9 +14,13 @@ interface StudentTestItemProps {
   isPast: boolean
 }
 
-/** One test for its student: when it is held, its points, and their own result once it is recorded */
+/** One test for its student: when it is held or open, its points, an online test's state, and their own result once it is recorded or released */
 export function StudentTestItem({ test, isPast }: StudentTestItemProps) {
   const formatDateTime = useFormatDateTime()
+  // A guardian reads a child's list and takes nothing
+  const isChildView = !!useLearningChild()
+  const isOnline = test.format === 'ONLINE'
+  const canOpen = isOnline && !isChildView
 
   return (
     <li className="flex gap-4 border-b border-rule px-5 py-4 last:border-b-0">
@@ -19,19 +28,66 @@ export function StudentTestItem({ test, isPast }: StudentTestItemProps) {
         <FileQuestion size={19} strokeWidth={1.8} />
       </span>
       <div className="grid min-w-0 flex-1 gap-1">
-        <h3 className="font-semibold break-words">{test.title}</h3>
-        <p className="flex flex-wrap gap-x-3 text-[0.93rem] text-ink-2">
-          <span>
-            {test.group.name} · {test.group.course_name}
-          </span>
-          <time dateTime={test.held_at}>{formatDateTime(test.held_at)}</time>
-          <span>{getPointsLabel(test.max_points)}</span>
+        <h3 className="font-semibold break-words">
+          {canOpen ? (
+            <Link to="/dashboard/tests/$testId" params={{ testId: test.id }} className="text-ink underline-offset-2 hover:underline">
+              {test.title}
+            </Link>
+          ) : (
+            test.title
+          )}
+        </h3>
+        <p className="text-[0.93rem] text-ink-2">
+          {test.group.name} · {test.group.course_name}
         </p>
+        {isOnline ? (
+          <OnlineTestWindow test={test} />
+        ) : (
+          <p className="flex flex-wrap gap-x-3 text-[0.93rem] text-ink-2">
+            <time dateTime={test.held_at}>{formatDateTime(test.held_at)}</time>
+            <span>{getPointsLabel(test.max_points)}</span>
+          </p>
+        )}
         {test.description ? <p className="whitespace-pre-wrap break-words">{test.description}</p> : null}
         {test.result ? <StudentTestResult result={test.result} maxPoints={test.max_points} /> : null}
-        {!test.result && isPast ? <p className="text-[0.93rem] text-ink-3">No result yet</p> : null}
+        {!test.result && isOnline ? <OnlineTestState test={test} canOpen={canOpen} /> : null}
+        {!test.result && !isOnline && isPast ? <p className="text-[0.93rem] text-ink-3">No result yet</p> : null}
       </div>
     </li>
+  )
+}
+
+interface OnlineTestStateProps {
+  test: StudentTest
+  canOpen: boolean
+}
+
+/** Where the student is with an online test before its result: start, continue, submitted or missed */
+function OnlineTestState({ test, canOpen }: OnlineTestStateProps) {
+  // The moment the list rendered, read once, so rendering stays pure
+  const [now] = useState(() => new Date())
+  if (test.attempt?.status === 'SUBMITTED') return <p className="text-[0.93rem] text-ink-3">Submitted · the result shows once it is released</p>
+  if (test.attempt?.status === 'IN_PROGRESS') return <OnlineTestLink testId={test.id} label="Continue test" canOpen={canOpen} fallback="In progress" />
+  const phase = getOnlineTestPhase({ test, now })
+  if (phase === 'CLOSED') return <p className="text-[0.93rem] text-ink-3">Missed</p>
+  if (phase === 'NOT_OPEN') return null
+  return <OnlineTestLink testId={test.id} label="Start test" canOpen={canOpen} fallback="Open now" />
+}
+
+interface OnlineTestLinkProps {
+  testId: string
+  label: string
+  canOpen: boolean
+  /** Said instead of the link where the reader can't take the test */
+  fallback: string
+}
+
+function OnlineTestLink({ testId, label, canOpen, fallback }: OnlineTestLinkProps) {
+  if (!canOpen) return <p className="text-[0.93rem] font-semibold text-green-deep">{fallback}</p>
+  return (
+    <Link to="/dashboard/tests/$testId" params={{ testId }} className="button button--primary mt-1 min-h-9 w-fit px-3.5 text-[0.95rem]">
+      {label}
+    </Link>
   )
 }
 
