@@ -33,7 +33,7 @@ export function StudentTestPage({ organizationId, testId }: StudentTestPageProps
         subtitle={test ? `${test.group.name} · ${test.group.course_name}` : 'An online test'}
         backTo={{ to: '/dashboard/tests', label: 'Back to Tests' }}
       />
-      <div className="grid max-w-[860px] min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
+      <div className="grid max-w-[860px] min-w-0 gap-5 *:min-w-0 px-[clamp(20px,3.4vw,44px)] pb-10">
         <StudentTestContent view={view} actions={actions} isNotFound={isNotFound} />
       </div>
     </div>

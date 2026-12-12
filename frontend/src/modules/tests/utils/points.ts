@@ -22,3 +22,9 @@ export const getCountdownLabel = (seconds: number) => {
   const rest = String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
 }
+
+/** "A", "B", … for an option's place */
+export const getOptionLetter = (index: number) => String.fromCharCode(65 + index)
+
+/** "2 points" */
+export const getPointsCountLabel = (points: number) => `${points} ${points === 1 ? 'point' : 'points'}`

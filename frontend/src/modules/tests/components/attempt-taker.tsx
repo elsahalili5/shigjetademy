@@ -119,11 +119,23 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-rule px-5 py-3">
-        <p className="text-ink-2">
-          {answeredCount} of {attempt.questions.length} answered
-        </p>
-        <p className={`flex items-center gap-2 font-data font-semibold ${remaining <= URGENT_SECONDS ? 'text-coral-deep' : 'text-ink'}`} role="timer" aria-label="Time left">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-card border border-rule bg-white px-5 py-3 shadow-[0_6px_18px_-12px_rgb(0_0_0/0.25)]">
+        <div className="grid min-w-40 flex-1 gap-1.5">
+          <p className="text-[0.93rem] text-ink-2">
+            <span className="font-semibold text-ink">
+              {answeredCount} of {attempt.questions.length}
+            </span>{' '}
+            answered
+          </p>
+          <div className="h-1.5 max-w-64 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+            <div className="h-full rounded-full bg-green-deep transition-[width] duration-300 ease-out" style={{ width: `${(answeredCount / attempt.questions.length) * 100}%` }} />
+          </div>
+        </div>
+        <p
+          className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[1.05rem] font-semibold tabular-nums ${remaining <= URGENT_SECONDS ? 'bg-coral-wash text-coral-deep' : 'bg-mist text-ink'}`}
+          role="timer"
+          aria-label="Time left"
+        >
           <Clock size={17} aria-hidden="true" />
           {getCountdownLabel(remaining)}
         </p>
