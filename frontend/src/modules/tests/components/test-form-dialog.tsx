@@ -32,7 +32,7 @@ export function TestFormDialog({ dialogRef, organizationId, group, timeZone }: T
 
   return (
     <FormDialog dialogRef={dialogRef} title="Set test" subtitle={`For ${group.name} · ${group.course_name}. Its students see it once it is set.`} onClose={handleClose}>
-      <TestFormFields form={form} submitLabel="Set test" timeZone={timeZone} isPending={setTest.isPending} error={setTest.error} onSubmit={handleSubmit} onCancel={handleClose} />
+      <TestFormFields form={form} submitLabel="Set test" timeZone={timeZone} canChooseFormat isPending={setTest.isPending} error={setTest.error} onSubmit={handleSubmit} onCancel={handleClose} />
     </FormDialog>
   )
 }
