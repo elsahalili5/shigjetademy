@@ -1,12 +1,14 @@
-import { useState } from 'react'
 import type { Test } from '@shigjetademy/shared/tests'
 import { FormAlert } from '#/components/FormAlert'
 import { getErrorMessage } from '#/lib/error-message'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import type { useAttemptActions } from '../hooks/use-attempt-actions'
+import { useClock } from '../hooks/use-clock'
 import { getTimeLimitLabel } from '../utils/points'
 import { getOnlineTestPhase } from '../utils/online-test-phase'
 import { OnlineTestWindow } from './online-test-window'
+
+const PHASE_TICK_MS = 1000
 
 interface TestStartCardProps {
   test: Test
@@ -16,9 +18,9 @@ interface TestStartCardProps {
 /** Before the student starts: when the test is open, its time limit, and Start while it is open */
 export function TestStartCard({ test, start }: TestStartCardProps) {
   const formatDateTime = useFormatDateTime()
-  // The moment the page opened, read once, so rendering stays pure
-  const [now] = useState(() => new Date())
-  const phase = getOnlineTestPhase({ test, now })
+  // Ticks, so Start shows the moment the test opens
+  const now = useClock(PHASE_TICK_MS)
+  const phase = getOnlineTestPhase({ test, now: new Date(now) })
 
   return (
     <div className="grid gap-4 rounded-card border border-rule px-5 py-5">

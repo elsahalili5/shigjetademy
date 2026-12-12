@@ -3,13 +3,13 @@
 import type { SaveTestQuestionsInput, TestQuestionList } from '@shigjetademy/shared/tests'
 import { HttpError } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
-import { findManagedTest, findReachableTest, requireOnline, requireSetter } from './test-access.ts'
+import { findManagedTest, findReachableTest, lockTest, requireOnline, requireSetter } from './test-access.ts'
 import type { TestScope } from './test-access.ts'
-import { questionOrder, questionSelect, toQuestion } from './test-attempt-view.ts'
+import { loadQuestions, toQuestion } from './test-attempt-view.ts'
 
 const loadQuestionList = async (testId: string): Promise<TestQuestionList> => {
   const [questions, attempts] = await Promise.all([
-    prisma.testQuestion.findMany({ where: { test_id: testId }, orderBy: questionOrder, select: questionSelect }),
+    loadQuestions({ db: prisma, testId }),
     prisma.testAttempt.count({ where: { test_id: testId } }),
   ])
   return { questions: questions.map(toQuestion), is_locked: attempts > 0 }
@@ -28,7 +28,8 @@ export const TestQuestionService = {
     const test = await findManagedTest(scope)
     requireOnline(test)
     await prisma.$transaction(async (tx) => {
-      // Checked in the transaction, so a student starting meanwhile keeps the questions they saw
+      // Locked and checked in the transaction, so a student starting meanwhile waits and then sees the saved questions
+      await lockTest({ tx, testId: test.id })
       if ((await tx.testAttempt.count({ where: { test_id: test.id } })) > 0) throw new HttpError(409, 'A student has started this test, so its questions can’t change.')
       await tx.testQuestion.deleteMany({ where: { test_id: test.id } })
       for (const [position, question] of data.questions.entries()) {

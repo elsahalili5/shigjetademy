@@ -7,6 +7,7 @@ import { FormAlert } from '#/components/FormAlert'
 import { SectionCard } from '#/components/SectionCard'
 import { getErrorMessage } from '#/lib/error-message'
 import { fullName } from '#/lib/full-name'
+import { useClock } from '../hooks/use-clock'
 import { useReleaseResults } from '../hooks/use-release-results'
 import { getOnlineTestPhase } from '../utils/online-test-phase'
 import type { OnlineTestPhase } from '../utils/online-test-phase'
@@ -15,6 +16,8 @@ import { AttemptReviewPanel } from './attempt-review-panel'
 const HEADER_CELL_CLASS = 'px-4 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
 const CELL_CLASS = 'px-4 py-3'
+
+const PHASE_TICK_MS = 5000
 
 interface OnlineResultsSectionProps {
   organizationId: string
@@ -26,9 +29,9 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
   const release = useReleaseResults({ organizationId, testId: sheet.id })
   const [reviewedId, setReviewedId] = useState<string | null>(null)
   const [isConfirmingRelease, setIsConfirmingRelease] = useState(false)
-  // The moment the page opened, read once, so rendering stays pure
-  const [now] = useState(() => new Date())
-  const phase = getOnlineTestPhase({ test: sheet, now })
+  // Ticks, so Release shows once the test closes
+  const now = useClock(PHASE_TICK_MS)
+  const phase = getOnlineTestPhase({ test: sheet, now: new Date(now) })
   const unmarked = sheet.rows.reduce((sum, row) => sum + (row.attempt?.unmarked_count ?? 0), 0)
   const canRelease = sheet.can_edit && !sheet.released_at && phase === 'CLOSED'
 

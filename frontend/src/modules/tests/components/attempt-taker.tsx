@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Clock } from 'lucide-react'
 import type { StudentAttempt } from '@shigjetademy/shared/tests'
 import { ConfirmGroup } from '#/components/ConfirmGroup'
@@ -14,6 +14,14 @@ import { AnswerInput } from './answer-input'
 /** The countdown turns urgent in the last five minutes */
 const URGENT_SECONDS = 300
 
+/** A written answer saves this long after the student stops typing */
+const AUTOSAVE_MS = 1500
+
+/** In the last seconds it saves sooner, so little is lost when time runs out */
+const LAST_SECONDS = 15
+
+const LAST_SECONDS_AUTOSAVE_MS = 300
+
 interface AttemptTakerProps {
   attempt: StudentAttempt
   actions: ReturnType<typeof useAttemptActions>
@@ -21,31 +29,51 @@ interface AttemptTakerProps {
   onTimeUp: () => void
 }
 
-/** Taking the test: one question at a time with the clock running; choices save as they are made and written answers when the student leaves the box */
+/** Taking the test: one question at a time with the clock running; choices save as they are made, and written answers as the student pauses typing and when they leave the box */
 export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) {
   const [drafts, setDrafts] = useState(() => toAnswerDrafts(attempt))
   const [index, setIndex] = useState(0)
   const [isConfirmingSubmit, setIsConfirmingSubmit] = useState(false)
   const remaining = useRemainingSeconds(attempt.deadline_at)
   const question = attempt.questions[index]
-  const savedText = (questionId: string) => attempt.answers.find((answer) => answer.question_id === questionId)?.text ?? ''
   const answeredCount = attempt.questions.filter((item) => isAnswered(getDraft({ drafts, questionId: item.id }))).length
   // A save in flight doesn't block the buttons: leaving a written answer saves it on blur, and the click that caused the blur must still land
   const isBusy = actions.submit.isPending
+  // Saves run one after another, so a quick change of mind is never overtaken by an older save
+  const saveQueue = useRef<Promise<boolean>>(Promise.resolve(true))
+  // The written text last sent per question, so the same text isn't sent twice
+  const sentTexts = useRef(new Map(attempt.answers.map((answer) => [answer.question_id, answer.text ?? ''])))
+  const autosaveTimer = useRef<number | undefined>(undefined)
 
-  const saveDraft = (questionId: string, draft: AnswerDraft) => actions.saveAnswer.mutateAsync({ questionId, input: { selected_option_ids: draft.selected, text: draft.text } })
+  /** Queues a save; false when it failed, which the save's error line shows */
+  const enqueueSave = (questionId: string, draft: AnswerDraft) => {
+    const next = saveQueue.current.then(async () => {
+      try {
+        await actions.saveAnswer.mutateAsync({ questionId, input: { selected_option_ids: draft.selected, text: draft.text } })
+        return true
+      } catch {
+        return false
+      }
+    })
+    saveQueue.current = next
+    return next
+  }
 
-  /** A written answer typed since its last save goes to the server first; false when that save failed, which the save's error line shows */
-  const saveWrittenIfChanged = async () => {
-    if (!question || question.kind !== 'WRITTEN') return true
-    const draft = getDraft({ drafts, questionId: question.id })
-    if (draft.text === savedText(question.id)) return true
-    try {
-      await saveDraft(question.id, draft)
-      return true
-    } catch {
-      return false
-    }
+  /** Sends a written answer typed since it was last sent, then waits for every queued save */
+  const saveWrittenIfChanged = (questionId: string, draft: AnswerDraft) => {
+    window.clearTimeout(autosaveTimer.current)
+    if (draft.text === (sentTexts.current.get(questionId) ?? '')) return saveQueue.current
+    sentTexts.current.set(questionId, draft.text)
+    return enqueueSave(questionId, draft).then((isSaved) => {
+      // A failed save is sent again next time
+      if (!isSaved) sentTexts.current.delete(questionId)
+      return isSaved
+    })
+  }
+
+  const saveCurrentWritten = () => {
+    if (!question || question.kind !== 'WRITTEN') return saveQueue.current
+    return saveWrittenIfChanged(question.id, getDraft({ drafts, questionId: question.id }))
   }
 
   const handleToggleOption = (optionId: string) => {
@@ -53,22 +81,26 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
     const current = getDraft({ drafts, questionId: question.id })
     const selected = toggleOption({ question, selected: current.selected, optionId })
     setDrafts({ ...drafts, [question.id]: { ...current, selected } })
-    actions.saveAnswer.mutate({ questionId: question.id, input: { selected_option_ids: selected, text: '' } })
+    void enqueueSave(question.id, { selected, text: '' })
   }
 
   const handleTextChange = (text: string) => {
     if (!question) return
-    setDrafts({ ...drafts, [question.id]: { ...getDraft({ drafts, questionId: question.id }), text } })
+    const draft = { ...getDraft({ drafts, questionId: question.id }), text }
+    setDrafts({ ...drafts, [question.id]: draft })
+    window.clearTimeout(autosaveTimer.current)
+    const questionId = question.id
+    autosaveTimer.current = window.setTimeout(() => void saveWrittenIfChanged(questionId, draft), remaining <= LAST_SECONDS ? LAST_SECONDS_AUTOSAVE_MS : AUTOSAVE_MS)
   }
 
   // A failed save keeps the student on the question, so the answer isn't lost
   const handleGoTo = async (next: number) => {
-    if (await saveWrittenIfChanged()) setIndex(next)
+    if (await saveCurrentWritten()) setIndex(next)
   }
 
   const handleSubmit = async () => {
     setIsConfirmingSubmit(false)
-    if (await saveWrittenIfChanged()) actions.submit.mutate()
+    if (await saveCurrentWritten()) actions.submit.mutate()
   }
 
   if (remaining === 0) {
@@ -128,7 +160,7 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
           isDisabled={actions.submit.isPending}
           onToggleOption={handleToggleOption}
           onTextChange={handleTextChange}
-          onTextBlur={() => void saveWrittenIfChanged()}
+          onTextBlur={() => void saveCurrentWritten()}
         />
       </section>
 

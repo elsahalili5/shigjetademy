@@ -1,12 +1,14 @@
-import { useState } from 'react'
 import { FileQuestion } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import type { StudentTest, TestResult } from '@shigjetademy/shared/tests'
 import { useLearningChild } from '#/lib/learning-child'
 import { useFormatDateTime } from '#/lib/use-format-date'
+import { useClock } from '../hooks/use-clock'
 import { getOnlineTestPhase } from '../utils/online-test-phase'
 import { getPointsLabel, getResultPointsLabel } from '../utils/points'
 import { OnlineTestWindow } from './online-test-window'
+
+const PHASE_TICK_MS = 5000
 
 interface StudentTestItemProps {
   test: StudentTest
@@ -64,8 +66,8 @@ interface OnlineTestStateProps {
 
 /** Where the student is with an online test before its result: start, continue, submitted or missed */
 function OnlineTestState({ test, canOpen }: OnlineTestStateProps) {
-  // The moment the list rendered, read once, so rendering stays pure
-  const [now] = useState(() => new Date())
+  // Ticks, so Start shows once the test opens and Missed once it closes
+  const now = new Date(useClock(PHASE_TICK_MS))
   if (test.attempt?.status === 'SUBMITTED') return <p className="text-[0.93rem] text-ink-3">Submitted · the result shows once it is released</p>
   if (test.attempt?.status === 'IN_PROGRESS') return <OnlineTestLink testId={test.id} label="Continue test" canOpen={canOpen} fallback="In progress" />
   const phase = getOnlineTestPhase({ test, now })

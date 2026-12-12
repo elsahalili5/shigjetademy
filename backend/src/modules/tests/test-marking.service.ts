@@ -8,9 +8,9 @@ import { prisma } from '@lib/prisma.ts'
 import { activeEnrolments } from '@modules/groups/group-selects.ts'
 import { NotificationEvents } from '@modules/notifications/notification-events.ts'
 import { sumMarks } from './online-test-rules.ts'
-import { findManagedTest, findReachableTest, requireOnline, requireSetter, toTest } from './test-access.ts'
+import { findManagedTest, findReachableTest, lockTest, requireOnline, requireSetter, testStudentSelect, toTest } from './test-access.ts'
 import type { StoredTest, TestScope } from './test-access.ts'
-import { attemptSelect, getAttemptTimes, questionOrder, questionSelect, toAnswer, toAttemptSummary, toQuestion } from './test-attempt-view.ts'
+import { attemptSelect, getAttemptTimes, loadQuestions, toAnswer, toAttemptSummary, toQuestion } from './test-attempt-view.ts'
 import type { StoredAttempt } from './test-attempt-view.ts'
 import { TestService } from './tests.service.ts'
 
@@ -20,12 +20,10 @@ type StudentScope = TestScope & {
 
 const ATTEMPT_NOT_FOUND = 'This student hasn’t started the test.'
 
-const reviewStudentSelect = { id: true, first_name: true, last_name: true, student_number: true } as const satisfies Prisma.StudentSelect
-
 const findStudentAttempt = async ({ test, studentId }: { test: StoredTest; studentId: string }) => {
   const attempt = await prisma.testAttempt.findUnique({
     where: { test_id_student_id: { test_id: test.id, student_id: studentId } },
-    select: { ...attemptSelect, student: { select: reviewStudentSelect } },
+    select: { ...attemptSelect, student: { select: testStudentSelect } },
   })
   if (!attempt) throw new HttpError(404, ATTEMPT_NOT_FOUND)
   return attempt
@@ -61,7 +59,7 @@ export const TestMarkingService = {
     requireOnline(test)
     const [attempt, questions] = await Promise.all([
       findStudentAttempt({ test, studentId }),
-      prisma.testQuestion.findMany({ where: { test_id: test.id }, orderBy: questionOrder, select: questionSelect }),
+      loadQuestions({ db: prisma, testId: test.id }),
     ])
     const { student, ...stored } = attempt
     return {
@@ -95,7 +93,10 @@ export const TestMarkingService = {
           update: columns,
         })
       }
-      if (!test.released_at) return
+      // Read under the lock, so a release running alongside is seen
+      await lockTest({ tx, testId: test.id })
+      const { released_at: releasedAt } = await tx.test.findUniqueOrThrow({ where: { id: test.id }, select: { released_at: true } })
+      if (!releasedAt) return
       const marked = await tx.testAttempt.findUniqueOrThrow({ where: { id: attempt.id }, select: attemptSelect })
       const saved = await writeResult({ tx, organizationId: scope.organizationId, test, studentId, attempt: marked, recordedBy: scope.viewer.membershipId, recordedAt: new Date() })
       await NotificationEvents.testResultsRecorded({ tx, organizationId: scope.organizationId, actorMembershipId: scope.viewer.membershipId, testTitle: test.title, results: [saved] })
@@ -111,6 +112,9 @@ export const TestMarkingService = {
     const now = new Date()
     if (!test.closes_at || now < test.closes_at) throw new HttpError(409, 'Release the results once the test has closed.')
     await prisma.$transaction(async (tx) => {
+      // Only the first of two releases at once gets past this
+      const { count } = await tx.test.updateMany({ where: { id: test.id, released_at: null }, data: { released_at: now } })
+      if (count === 0) throw new HttpError(409, 'These results are already released.')
       const students = await tx.student.findMany({
         where: { organization_id: scope.organizationId, status: 'ACTIVE', group_enrolments: { some: { group_id: test.group_id, ...activeEnrolments } } },
         select: { id: true, test_attempts: { where: { test_id: test.id }, select: attemptSelect } },
@@ -121,7 +125,13 @@ export const TestMarkingService = {
       for (const student of students) {
         saved.push(await writeResult({ tx, organizationId: scope.organizationId, test, studentId: student.id, attempt: student.test_attempts[0] ?? null, recordedBy: scope.viewer.membershipId, recordedAt: now }))
       }
-      await tx.test.update({ where: { id: test.id }, data: { released_at: now } })
+      // An attempt left open ended at its deadline; stamping it keeps it ended whatever happens to the window
+      for (const student of students) {
+        const attempt = student.test_attempts[0]
+        if (attempt && !attempt.submitted_at) {
+          await tx.testAttempt.update({ where: { id: attempt.id }, data: { submitted_at: getAttemptTimes({ attempt, test, now }).submittedAt ?? now } })
+        }
+      }
       await NotificationEvents.testResultsRecorded({ tx, organizationId: scope.organizationId, actorMembershipId: scope.viewer.membershipId, testTitle: test.title, results: saved })
     })
     return TestService.getSheet(scope)
