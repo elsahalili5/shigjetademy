@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, FileQuestion, MessageSquare } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
-import art from '#/assets/illustrations/online-learning.png'
+import art from '#/assets/illustrations/lecturer-welcome.png'
 
 const POINTS = [
   { icon: BookOpen, title: 'Learning materials', text: 'Notes and files ready whenever students study.', href: '/platform/materials' },
@@ -41,11 +41,11 @@ export function Anywhere() {
 
           {/* Always visible: the picture never waits on a scroll animation */}
           <img
-            className="block h-auto w-full max-[900px]:-order-1"
+            className="block h-auto max-h-[480px] w-auto justify-self-center max-[900px]:-order-1 max-[900px]:max-h-[340px]"
             src={art}
-            alt="A teacher giving a video lesson while a student reads on a laptop."
-            width={1200}
-            height={896}
+            alt="A smiling teacher holding a laptop and waving."
+            width={685}
+            height={1001}
             decoding="async"
           />
         </div>
