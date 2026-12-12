@@ -234,7 +234,6 @@ function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
       </Link>
       <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/signup">
         Get started
-        <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
       </Link>
     </>
   );
