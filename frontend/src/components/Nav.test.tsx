@@ -13,7 +13,7 @@ describe('site nav', () => {
 
     const header = await siteHeader()
     expect(await header.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
-    expect(header.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/contact')
+    expect(header.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/signup')
     expect(header.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
   })
 
