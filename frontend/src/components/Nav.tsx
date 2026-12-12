@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, CircleHelp, FileText, Lock, LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleHelp, FileText, Lock, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '#/modules/auth/hooks/use-auth'
@@ -210,7 +210,7 @@ interface NavAccountLinksProps {
   onLogout: () => Promise<void>;
 }
 
-/** Log in and Get started for visitors; Log out and the dashboard once signed in */
+/** Log in and Sign up for visitors; Log out and the dashboard once signed in */
 function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
   if (isSignedIn) {
     return (
@@ -229,12 +229,10 @@ function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
   return (
     <>
       <Link className={DESKTOP_LINK_CLASS} to="/login">
-        <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
         Log in
       </Link>
       <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/signup">
-        Get started
-        <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+        Sign up
       </Link>
     </>
   );
@@ -264,7 +262,7 @@ function MenuAccountLinks({ isSignedIn, onLogout, onNavigate }: MenuAccountLinks
         Log in
       </Link>
       <Link className="button button--primary" to="/signup" onClick={onNavigate}>
-        Get started
+        Sign up
       </Link>
     </div>
   );
