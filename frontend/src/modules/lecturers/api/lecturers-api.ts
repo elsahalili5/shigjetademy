@@ -1,6 +1,6 @@
 import { apiClient } from '#/api/client'
 import type { InviteRecordInput } from '@shigjetademy/shared/invitations'
-import type { Lecturer, LecturerInput, LecturerPage, ListLecturersQuery } from '@shigjetademy/shared/lecturers'
+import type { Lecturer, LecturerInput, LecturerPage, LecturerPerformance, ListLecturersQuery } from '@shigjetademy/shared/lecturers'
 
 type ListLecturersParams = ListLecturersQuery & {
   organizationId: string
@@ -36,4 +36,6 @@ export const lecturersApi = {
   invite: ({ organizationId, lecturerId, ...input }: InviteLecturerParams) => apiClient.post<Lecturer, InviteRecordInput>(invitationPath({ organizationId, lecturerId }), input),
   resendInvitation: (params: LecturerActionParams) => apiClient.post<Lecturer>(`${invitationPath(params)}/resend`),
   revokeInvitation: (params: LecturerActionParams) => apiClient.delete<Lecturer>(invitationPath(params)),
+  getPerformance: ({ organizationId, lecturerId, termId }: LecturerActionParams & { termId: string | null }) =>
+    apiClient.get<LecturerPerformance>(`${lecturersPath(organizationId)}/${lecturerId}/performance`, { params: termId ? { term_id: termId } : {} }),
 }

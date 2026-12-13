@@ -3,8 +3,10 @@
 import { z } from 'zod'
 import type { CurrentPeriod } from './academic-periods.ts'
 import { emailSchema, nameSchema } from './auth.ts'
+import type { GradeAverage, GradeGroup, ReportTerms } from './grades.ts'
 import type { GroupScheduleEntry, RescheduledLesson } from './groups.ts'
 import { optionalText } from './organization.ts'
+import type { StudentAttendanceSummary } from './student-roster.ts'
 
 export const LECTURER_STATUSES = ['ACTIVE', 'ARCHIVED'] as const
 
@@ -181,4 +183,66 @@ export type MyTeaching = {
   cover: MyTeachingCover[]
   /** Lessons moved to today or later that they teach on the new date or permanently taught at the original slot, by the day and time they moved to */
   rescheduled_lessons: MyTeachingRescheduledLesson[]
+}
+
+/** A lecturer's report covers one term, like the grades reports; without one it covers the term that holds today */
+export const lecturerPerformanceQuerySchema = z.object({
+  term_id: z.uuid('Choose a term.').optional(),
+})
+
+export type LecturerPerformanceQuery = z.infer<typeof lecturerPerformanceQuerySchema>
+
+/** One lesson session of a group: its calendar day and wall-clock start */
+export type LecturerSessionRef = {
+  group: GradeGroup
+  date: string
+  start_time: string
+}
+
+/** How one of the lecturer's groups did in the term: the gradebook's average and pass mark, and attendance at the sessions the lecturer taught */
+export type LecturerGroupOutcome = {
+  group: GradeGroup
+  student_count: number
+  average: GradeAverage | null
+  below_pass_count: number
+  sessions_taught: number
+  attendance: StudentAttendanceSummary
+}
+
+/**
+ * A lecturer's teaching in a term, counted up to now. Sessions come from the lesson calendar: holidays, days off the term, lessons moved away and
+ * cancelled reschedules or substitutions never count, and a covered session counts for the substitute who taught it, not the group's lecturer.
+ * Outcomes and marking cover the groups the lecturer is the permanent lecturer of during the term.
+ */
+export type LecturerPerformance = ReportTerms & {
+  lecturer: { id: string; first_name: string; last_name: string }
+  load: {
+    group_count: number
+    student_count: number
+    sessions_taught: number
+    /** Of sessions_taught, those covering another lecturer's group */
+    substitute_sessions: number
+  }
+  registers: {
+    /** Sessions taught so far with a register taken */
+    taken: number
+    /** Sessions taught so far */
+    due: number
+    /** taken over due, as a whole percent; null with nothing due */
+    rate: number | null
+    missing_count: number
+    /** The latest sessions still without a register, newest first */
+    missing: LecturerSessionRef[]
+  }
+  marking: {
+    marked: number
+    waiting: number
+    /** From hand-in to mark, in days with one decimal; null with nothing marked */
+    average_days_to_mark: number | null
+    /** Tests held (online ones closed) so far */
+    tests_due: number
+    /** Of those, tests with results recorded (online ones released) */
+    tests_recorded: number
+  }
+  groups: LecturerGroupOutcome[]
 }

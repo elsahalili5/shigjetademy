@@ -14,8 +14,8 @@ type StoredAttendanceRecord = {
 
 const toAttendanceEntry = (record: StoredAttendanceRecord): StudentAttendanceEntry => ({ date: toDay(record.date), start_time: toClock(record.start_time), status: record.status, group: record.group })
 
-/** Marked sessions only; present and tardy both count as attended, so the rate never blames a late arrival as absence */
-const toSummary = (records: StoredAttendanceRecord[]): StudentAttendanceSummary => {
+/** Marked sessions only; present and tardy both count as attended, so the rate never blames a late arrival as absence. A lecturer's report reads its groups' registers this way too. */
+export const toAttendanceSummary = (records: Pick<StoredAttendanceRecord, 'status'>[]): StudentAttendanceSummary => {
   const counts = Object.fromEntries(ATTENDANCE_STATUSES.map((status) => [status, records.filter((record) => record.status === status).length])) as Record<AttendanceStatus, number>
   const total = records.length
   return { present: counts.PRESENT, tardy: counts.TARDY, absent: counts.ABSENT, rate: total === 0 ? null : Math.round(((counts.PRESENT + counts.TARDY) / total) * 100) }
@@ -34,5 +34,5 @@ export const getStudentAttendance = async ({ studentId, groupIds }: GetStudentAt
     orderBy: [{ date: 'desc' }, { start_time: 'desc' }],
     select: { date: true, start_time: true, status: true, group: { select: { id: true, name: true } } },
   })
-  return { attendance: records.map(toAttendanceEntry), summary: toSummary(records) }
+  return { attendance: records.map(toAttendanceEntry), summary: toAttendanceSummary(records) }
 }

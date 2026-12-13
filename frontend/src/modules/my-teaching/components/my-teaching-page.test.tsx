@@ -80,8 +80,9 @@ describe('My teaching', () => {
         { ...moved, id: 'r2', original_date: '2026-11-23', new_date: '2026-11-25', is_teaching: false },
       ],
     })
-    renderRoute('/dashboard/my-teaching')
+    const { user } = renderRoute('/dashboard/my-teaching')
 
+    await user.click(await screen.findByRole('tab', { name: 'Cover & moved lessons' }))
     const section = await screen.findByRole('region', { name: 'Rescheduled lessons' })
     const [toTake, movedAway] = within(section).getAllByRole('listitem')
     expect(toTake).toHaveTextContent('Group A · Mathematics')
@@ -160,8 +161,10 @@ describe('My teaching: groups and cover', () => {
 
     const groups = await screen.findByRole('region', { name: 'Your groups' })
     const [groupA, groupB] = within(groups).getAllByRole('listitem')
-    expect(groupA).toHaveTextContent('Mon 17:00–18:30 · Wed 17:00–18:30')
-    expect(groupA).toHaveTextContent('Students: Arta Gashi, Besa Berisha')
+    expect(within(groupA).getByText('Mon 17:00–18:30')).toBeInTheDocument()
+    expect(within(groupA).getByText('Wed 17:00–18:30')).toBeInTheDocument()
+    expect(groupA).toHaveTextContent('2 students')
+    expect(groupA).toHaveTextContent('Arta Gashi, Besa Berisha')
     expect(groupB).toHaveTextContent('No schedule')
     expect(groupB).toHaveTextContent('No students yet')
   })
@@ -176,8 +179,11 @@ describe('My teaching: groups and cover', () => {
         { id: 'cover-2', status: 'UPCOMING', start_date: '2026-11-10', end_date: '2026-11-12', group: { ...COVER_GROUP, id: 'group-d', name: 'Group D' } },
       ],
     })
-    renderRoute('/dashboard/my-teaching')
+    const { user } = renderRoute('/dashboard/my-teaching')
 
+    // Groups sit on the overview tab, cover on its own
+    expect(within(await screen.findByRole('region', { name: 'Your groups' })).queryByText('Group C')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Cover & moved lessons' }))
     const cover = await screen.findByRole('region', { name: 'Cover' })
     const [current, upcoming] = within(cover).getAllByRole('listitem')
     expect(current).toHaveTextContent('Group C')
@@ -187,16 +193,16 @@ describe('My teaching: groups and cover', () => {
     expect(upcoming).toHaveTextContent('Upcoming')
     expect(upcoming).toHaveTextContent('10 Nov 2026 – 12 Nov 2026')
     expect(current).toHaveTextContent('Mon 17:00–18:30 · Wed 17:00–18:30')
-    expect(within(screen.getByRole('region', { name: 'Your groups' })).queryByText('Group C')).not.toBeInTheDocument()
   })
 
   it('says when there are no groups and no cover', async () => {
     signInAs(LECTURER)
     serveMyTeaching()
-    renderRoute('/dashboard/my-teaching')
+    const { user } = renderRoute('/dashboard/my-teaching')
 
     expect(await screen.findByText('No groups yet.')).toBeInTheDocument()
-    expect(screen.getByText('No cover coming up.')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Cover & moved lessons' }))
+    expect(await screen.findByText('No cover coming up.')).toBeInTheDocument()
   })
 
   it('leaves both out until a record is linked', async () => {

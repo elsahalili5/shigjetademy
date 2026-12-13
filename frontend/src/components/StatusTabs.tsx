@@ -20,7 +20,7 @@ export function StatusTabs<TStatus extends string>({ label, statuses, labels, co
           type="button"
           role="tab"
           aria-selected={status === current}
-          className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 font-semibold text-ink-2 transition-colors duration-150 hover:text-ink aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-card"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 font-semibold whitespace-nowrap text-ink-2 transition-colors duration-150 hover:text-ink aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-card"
           onClick={() => onChange(status)}
         >
           {labels[status]} <span className="tabular text-[0.9rem] text-ink-3">{counts ? countFormatter.format(counts[status]) : null}</span>

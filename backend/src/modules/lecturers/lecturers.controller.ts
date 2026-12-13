@@ -2,6 +2,8 @@ import type { Response } from 'express'
 import { sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
+import { lecturerPerformanceQuerySchema } from '@shigjetademy/shared/lecturers'
+import { LecturerPerformanceService } from './lecturer-performance.service.ts'
 import { LecturerService } from './lecturers.service.ts'
 import { listLecturersQuerySchema } from './lecturers.schema.ts'
 import type { LecturerInput, LecturerParam } from './lecturers.types.ts'
@@ -13,6 +15,17 @@ type UpdateLecturerRequest = AuthRequest & TypedRequest<LecturerInput, LecturerP
 type LecturerRequest = AuthRequest & TypedRequest<unknown, LecturerParam>
 
 export const LecturerController = {
+  getPerformance: async (req: LecturerRequest, res: Response) => {
+    try {
+      // The route already answered 400 for a bad query; parsing again types it
+      const { term_id: termId } = lecturerPerformanceQuerySchema.parse(req.query)
+      const performance = await LecturerPerformanceService.getForStaff({ ...req.params, termId })
+      return res.status(200).json({ data: performance })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the lecturer’s performance' })
+    }
+  },
+
   listLecturers: async (req: TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
     try {
       // The route already answered 400 for a bad query; parsing again types the coerced values
