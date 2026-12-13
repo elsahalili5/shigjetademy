@@ -4,6 +4,7 @@ import { requirePermission } from '@shared/middleware/permissionMiddleware.ts'
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { organizationIdParamSchema } from '@modules/organization/organization.schema.ts'
 import { LecturerController } from './lecturers.controller.ts'
+import { lecturerPerformanceQuerySchema } from '@shigjetademy/shared/lecturers'
 import { lecturerParamSchema, lecturerSchema, listLecturersQuerySchema } from './lecturers.schema.ts'
 
 // Mounted at /api/organizations. Only the owner and school admins with MANAGE_LECTURERS read or change lecturer records.
@@ -27,6 +28,16 @@ router.post(LECTURERS, authMiddleware, validateRequestMiddleware(organizationIdP
 
 // Before LECTURER, so "subjects" is never read as a lecturer id
 router.get(`${LECTURERS}/subjects`, authMiddleware, validateRequestMiddleware(organizationIdParamSchema, 'params'), canManage, LecturerController.listSubjects)
+
+// The lecturer's teaching in a term: load, registers, marking and their groups' outcomes
+router.get(
+  `${LECTURER}/performance`,
+  authMiddleware,
+  validateRequestMiddleware(lecturerParamSchema, 'params'),
+  canManage,
+  validateRequestMiddleware(lecturerPerformanceQuerySchema, 'query'),
+  LecturerController.getPerformance,
+)
 
 router.get(LECTURER, authMiddleware, validateRequestMiddleware(lecturerParamSchema, 'params'), canManage, LecturerController.getLecturer)
 

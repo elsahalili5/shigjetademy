@@ -109,7 +109,7 @@ const toTestCell = (params: ToTestCellParams): GradeCell => {
 }
 
 /** A column with how to read one student's cell in it */
-type ColumnSource = {
+export type ColumnSource = {
   column: GradeColumn
   groupId: string
   toCell: (studentId: string) => GradeCell
@@ -159,7 +159,7 @@ const toAverage = (graded: GradedCell[]): GradeAverage | null => {
 }
 
 /** The term a report covers, and how to read a moment's calendar day in the organization's time zone */
-type TermFilter = {
+export type TermFilter = {
   term: DayRange
   dayOf: (moment: Date) => string
 }
@@ -168,7 +168,7 @@ type TermFilter = {
 const toPaddedWindow = (term: DayRange) => ({ gte: toDate(addDays({ day: term.start_date, days: -1 })), lt: toDate(addDays({ day: term.end_date, days: 2 })) })
 
 /** Whether a column's date falls on a day of the term, both days included; every date does without a term */
-const isDatedInTerm = ({ filter, date }: { filter: TermFilter | null; date: Date }) => !filter || isDayWithin({ range: filter.term, day: filter.dayOf(date) })
+export const isDatedInTerm = ({ filter, date }: { filter: TermFilter | null; date: Date }) => !filter || isDayWithin({ range: filter.term, day: filter.dayOf(date) })
 
 type LoadGradeColumnsParams = {
   organizationId: string
@@ -215,12 +215,12 @@ export const listStudentGrades = async ({ organizationId, studentId, groups, ter
   })
 }
 
-type GroupStudent = GradeStudent & {
+export type GroupStudent = GradeStudent & {
   groupIds: string[]
 }
 
 /** The groups' columns dated inside the term (every column without one), and their actively enrolled students by name, each with their hand-ins and results */
-const loadGroupsGrades = async ({ organizationId, groupIds, termFilter }: LoadGradeColumnsParams) => {
+export const loadGroupsGrades = async ({ organizationId, groupIds, termFilter }: LoadGradeColumnsParams) => {
   const [{ assignments, tests }, students] = await Promise.all([
     loadGradeColumns({ organizationId, groupIds, termFilter }),
     prisma.student.findMany({
@@ -288,8 +288,37 @@ const toPerformance = (graded: GradedCell[]): Performance => ({
   missing_count: countStatus({ graded, status: 'MISSING' }),
 })
 
+type ToGroupPerformancesParams = {
+  groups: GradeGroup[]
+  sources: ColumnSource[]
+  students: GroupStudent[]
+}
+
+/**
+ * Each group's performance: its students' marked work together, as if the group were one student, and how many of them average under the pass mark.
+ * The overview and a lecturer's report both read groups this way. A student under the pass mark in any of the groups is in belowPassIds once.
+ */
+export const toGroupPerformances = ({ groups, sources, students }: ToGroupPerformancesParams) => {
+  const belowPassIds = new Set<string>()
+  const performances = groups.map((group): GroupPerformance & { below_pass_count: number } => {
+    const groupSources = sources.filter((source) => source.groupId === group.id)
+    const groupStudents = students.filter((student) => student.groupIds.includes(group.id))
+    const gradedByStudent = groupStudents.map((student) => ({ student, graded: groupSources.map((source) => ({ column: source.column, cell: source.toCell(student.id) })) }))
+    let belowPass = 0
+    for (const { student, graded } of gradedByStudent) {
+      const average = toAverage(graded)
+      if (average && average.percent < PASS_MARK_PERCENT) {
+        belowPassIds.add(student.id)
+        belowPass += 1
+      }
+    }
+    return { group, student_count: groupStudents.length, ...toPerformance(gradedByStudent.flatMap(({ graded }) => graded)), below_pass_count: belowPass }
+  })
+  return { performances, belowPassIds }
+}
+
 /** Reads the term the report covers, with its days read in the organization's time zone */
-const loadReportScope = async ({ organizationId, termId }: { organizationId: string; termId?: string }) => {
+export const loadReportScope = async ({ organizationId, termId }: { organizationId: string; termId?: string }) => {
   const timeZone = await getOrganizationTimeZone({ db: prisma, organizationId })
   const reportTerms = await loadReportTerms({ organizationId, termId, today: todayIn(timeZone) })
   const termFilter: TermFilter | null = reportTerms.term ? { term: reportTerms.term, dayOf: createDayReader(timeZone) } : null
@@ -324,18 +353,8 @@ export const GradeService = {
     requireGrader(viewer)
     const [groups, { reportTerms, termFilter }] = await Promise.all([loadViewerGroups({ organizationId, viewer }), loadReportScope({ organizationId, termId })])
     const { sources, students } = await loadGroupsGrades({ organizationId, groupIds: groups.map((group) => group.id), termFilter })
-    const belowPassIds = new Set<string>()
-    const performances = groups.map((group): GroupPerformance => {
-      const groupSources = sources.filter((source) => source.groupId === group.id)
-      const groupStudents = students.filter((student) => student.groupIds.includes(group.id))
-      const gradedByStudent = groupStudents.map((student) => ({ student, graded: groupSources.map((source) => ({ column: source.column, cell: source.toCell(student.id) })) }))
-      for (const { student, graded } of gradedByStudent) {
-        const average = toAverage(graded)
-        if (average && average.percent < PASS_MARK_PERCENT) belowPassIds.add(student.id)
-      }
-      return { group: toGradeGroup(group), student_count: groupStudents.length, ...toPerformance(gradedByStudent.flatMap(({ graded }) => graded)) }
-    })
-    return { ...reportTerms, groups: performances, below_pass_count: belowPassIds.size }
+    const { performances, belowPassIds } = toGroupPerformances({ groups: groups.map(toGradeGroup), sources, students })
+    return { ...reportTerms, groups: performances.map(({ below_pass_count: _belowPass, ...performance }) => performance), below_pass_count: belowPassIds.size }
   },
 
   // A group the viewer doesn't reach answers 404, as one that doesn't exist

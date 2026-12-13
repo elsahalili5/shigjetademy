@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, CircleHelp, FileText, Lock, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, CircleHelp, FileText, Lock, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '#/modules/auth/hooks/use-auth'
 ;
 
 const RESOURCE_GROUPS = [
-  { links: [{ href: "/resources", label: "FAQ", hint: "Answers before you get started", icon: CircleHelp }] },
+  {
+    links: [
+      { href: "/guide", label: "Guide", hint: "Set up your school step by step", icon: BookOpen },
+      { href: "/resources", label: "FAQ", hint: "Answers before you get started", icon: CircleHelp },
+    ],
+  },
   {
     links: [
       { href: "/security", label: "Security", hint: "How your data is protected", icon: ShieldCheck },

@@ -16,6 +16,7 @@ import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as appContactRouteImport } from './routes/(app)/contact'
 import { Route as appFeaturesRouteImport } from './routes/(app)/features'
+import { Route as appGuideRouteImport } from './routes/(app)/guide'
 import { Route as appHomeRouteImport } from './routes/(app)/home'
 import { Route as appPrivacyRouteImport } from './routes/(app)/privacy'
 import { Route as appResourcesRouteImport } from './routes/(app)/resources'
@@ -68,6 +69,7 @@ import { Route as DashboardAssignmentsAssignmentIdRouteImport } from './routes/d
 import { Route as DashboardClientsOrganizationIdRouteImport } from './routes/dashboard/clients/$organizationId'
 import { Route as DashboardCoursesCourseIdRouteImport } from './routes/dashboard/courses_.$courseId'
 import { Route as DashboardGroupsGroupIdRouteImport } from './routes/dashboard/groups_.$groupId'
+import { Route as DashboardLecturersLecturerIdRouteImport } from './routes/dashboard/lecturers_.$lecturerId'
 import { Route as DashboardMyChildrenStudentIdRouteImport } from './routes/dashboard/my-children_.$studentId'
 import { Route as DashboardMyStudentsStudentIdRouteImport } from './routes/dashboard/my-students_.$studentId'
 import { Route as DashboardPerformanceStudentIdRouteImport } from './routes/dashboard/performance_.$studentId'
@@ -105,6 +107,11 @@ const appContactRoute = appContactRouteImport.update({
 const appFeaturesRoute = appFeaturesRouteImport.update({
   id: '/features',
   path: '/features',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appGuideRoute = appGuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appHomeRoute = appHomeRouteImport.update({
@@ -374,6 +381,12 @@ const DashboardGroupsGroupIdRoute = DashboardGroupsGroupIdRouteImport.update({
   path: '/groups/$groupId',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardLecturersLecturerIdRoute =
+  DashboardLecturersLecturerIdRouteImport.update({
+    id: '/lecturers_/$lecturerId',
+    path: '/lecturers/$lecturerId',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardMyChildrenStudentIdRoute =
   DashboardMyChildrenStudentIdRouteImport.update({
     id: '/my-children_/$studentId',
@@ -410,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/contact': typeof appContactRoute
   '/features': typeof appFeaturesRoute
+  '/guide': typeof appGuideRoute
   '/home': typeof appHomeRoute
   '/privacy': typeof appPrivacyRoute
   '/resources': typeof appResourcesRoute
@@ -461,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/clients/$organizationId': typeof DashboardClientsOrganizationIdRoute
   '/dashboard/courses/$courseId': typeof DashboardCoursesCourseIdRoute
   '/dashboard/groups/$groupId': typeof DashboardGroupsGroupIdRoute
+  '/dashboard/lecturers/$lecturerId': typeof DashboardLecturersLecturerIdRoute
   '/dashboard/my-children/$studentId': typeof DashboardMyChildrenStudentIdRoute
   '/dashboard/my-students/$studentId': typeof DashboardMyStudentsStudentIdRoute
   '/dashboard/performance/$studentId': typeof DashboardPerformanceStudentIdRoute
@@ -473,6 +488,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/contact': typeof appContactRoute
   '/features': typeof appFeaturesRoute
+  '/guide': typeof appGuideRoute
   '/home': typeof appHomeRoute
   '/privacy': typeof appPrivacyRoute
   '/resources': typeof appResourcesRoute
@@ -524,6 +540,7 @@ export interface FileRoutesByTo {
   '/dashboard/clients/$organizationId': typeof DashboardClientsOrganizationIdRoute
   '/dashboard/courses/$courseId': typeof DashboardCoursesCourseIdRoute
   '/dashboard/groups/$groupId': typeof DashboardGroupsGroupIdRoute
+  '/dashboard/lecturers/$lecturerId': typeof DashboardLecturersLecturerIdRoute
   '/dashboard/my-children/$studentId': typeof DashboardMyChildrenStudentIdRoute
   '/dashboard/my-students/$studentId': typeof DashboardMyStudentsStudentIdRoute
   '/dashboard/performance/$studentId': typeof DashboardPerformanceStudentIdRoute
@@ -540,6 +557,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/(app)/contact': typeof appContactRoute
   '/(app)/features': typeof appFeaturesRoute
+  '/(app)/guide': typeof appGuideRoute
   '/(app)/home': typeof appHomeRoute
   '/(app)/privacy': typeof appPrivacyRoute
   '/(app)/resources': typeof appResourcesRoute
@@ -591,6 +609,7 @@ export interface FileRoutesById {
   '/dashboard/clients/$organizationId': typeof DashboardClientsOrganizationIdRoute
   '/dashboard/courses_/$courseId': typeof DashboardCoursesCourseIdRoute
   '/dashboard/groups_/$groupId': typeof DashboardGroupsGroupIdRoute
+  '/dashboard/lecturers_/$lecturerId': typeof DashboardLecturersLecturerIdRoute
   '/dashboard/my-children_/$studentId': typeof DashboardMyChildrenStudentIdRoute
   '/dashboard/my-students_/$studentId': typeof DashboardMyStudentsStudentIdRoute
   '/dashboard/performance_/$studentId': typeof DashboardPerformanceStudentIdRoute
@@ -606,6 +625,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/contact'
     | '/features'
+    | '/guide'
     | '/home'
     | '/privacy'
     | '/resources'
@@ -657,6 +677,7 @@ export interface FileRouteTypes {
     | '/dashboard/clients/$organizationId'
     | '/dashboard/courses/$courseId'
     | '/dashboard/groups/$groupId'
+    | '/dashboard/lecturers/$lecturerId'
     | '/dashboard/my-children/$studentId'
     | '/dashboard/my-students/$studentId'
     | '/dashboard/performance/$studentId'
@@ -669,6 +690,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/contact'
     | '/features'
+    | '/guide'
     | '/home'
     | '/privacy'
     | '/resources'
@@ -720,6 +742,7 @@ export interface FileRouteTypes {
     | '/dashboard/clients/$organizationId'
     | '/dashboard/courses/$courseId'
     | '/dashboard/groups/$groupId'
+    | '/dashboard/lecturers/$lecturerId'
     | '/dashboard/my-children/$studentId'
     | '/dashboard/my-students/$studentId'
     | '/dashboard/performance/$studentId'
@@ -735,6 +758,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/(app)/contact'
     | '/(app)/features'
+    | '/(app)/guide'
     | '/(app)/home'
     | '/(app)/privacy'
     | '/(app)/resources'
@@ -786,6 +810,7 @@ export interface FileRouteTypes {
     | '/dashboard/clients/$organizationId'
     | '/dashboard/courses_/$courseId'
     | '/dashboard/groups_/$groupId'
+    | '/dashboard/lecturers_/$lecturerId'
     | '/dashboard/my-children_/$studentId'
     | '/dashboard/my-students_/$studentId'
     | '/dashboard/performance_/$studentId'
@@ -853,6 +878,13 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features'
       preLoaderRoute: typeof appFeaturesRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/guide': {
+      id: '/(app)/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof appGuideRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/home': {
@@ -1219,6 +1251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardGroupsGroupIdRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/lecturers_/$lecturerId': {
+      id: '/dashboard/lecturers_/$lecturerId'
+      path: '/lecturers/$lecturerId'
+      fullPath: '/dashboard/lecturers/$lecturerId'
+      preLoaderRoute: typeof DashboardLecturersLecturerIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/my-children_/$studentId': {
       id: '/dashboard/my-children_/$studentId'
       path: '/my-children/$studentId'
@@ -1260,6 +1299,7 @@ declare module '@tanstack/react-router' {
 interface appRouteRouteChildren {
   appContactRoute: typeof appContactRoute
   appFeaturesRoute: typeof appFeaturesRoute
+  appGuideRoute: typeof appGuideRoute
   appHomeRoute: typeof appHomeRoute
   appPrivacyRoute: typeof appPrivacyRoute
   appResourcesRoute: typeof appResourcesRoute
@@ -1273,6 +1313,7 @@ interface appRouteRouteChildren {
 const appRouteRouteChildren: appRouteRouteChildren = {
   appContactRoute: appContactRoute,
   appFeaturesRoute: appFeaturesRoute,
+  appGuideRoute: appGuideRoute,
   appHomeRoute: appHomeRoute,
   appPrivacyRoute: appPrivacyRoute,
   appResourcesRoute: appResourcesRoute,
@@ -1342,6 +1383,7 @@ interface DashboardRouteRouteChildren {
   DashboardClientsOrganizationIdRoute: typeof DashboardClientsOrganizationIdRoute
   DashboardCoursesCourseIdRoute: typeof DashboardCoursesCourseIdRoute
   DashboardGroupsGroupIdRoute: typeof DashboardGroupsGroupIdRoute
+  DashboardLecturersLecturerIdRoute: typeof DashboardLecturersLecturerIdRoute
   DashboardMyChildrenStudentIdRoute: typeof DashboardMyChildrenStudentIdRoute
   DashboardMyStudentsStudentIdRoute: typeof DashboardMyStudentsStudentIdRoute
   DashboardPerformanceStudentIdRoute: typeof DashboardPerformanceStudentIdRoute
@@ -1390,6 +1432,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardClientsOrganizationIdRoute: DashboardClientsOrganizationIdRoute,
   DashboardCoursesCourseIdRoute: DashboardCoursesCourseIdRoute,
   DashboardGroupsGroupIdRoute: DashboardGroupsGroupIdRoute,
+  DashboardLecturersLecturerIdRoute: DashboardLecturersLecturerIdRoute,
   DashboardMyChildrenStudentIdRoute: DashboardMyChildrenStudentIdRoute,
   DashboardMyStudentsStudentIdRoute: DashboardMyStudentsStudentIdRoute,
   DashboardPerformanceStudentIdRoute: DashboardPerformanceStudentIdRoute,

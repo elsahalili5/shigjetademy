@@ -1,16 +1,20 @@
-import { GraduationCap } from 'lucide-react'
+import { useState } from 'react'
+import { Clock, GraduationCap, Users } from 'lucide-react'
 import { getStudentName } from '@shigjetademy/shared/students'
 import type { MyTeaching, MyTeachingCover, MyTeachingCoverGroup, MyTeachingGroup } from '@shigjetademy/shared/lecturers'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
-import { Detail, HomeSkeleton, SchoolYearCard } from '#/components/HomeDetails'
+import { Detail, HomeSkeleton, PeriodDetail } from '#/components/HomeDetails'
 import { LoadError } from '#/components/LoadError'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
 import { SectionCard } from '#/components/SectionCard'
+import { StatusTabs } from '#/components/StatusTabs'
 import { useFormatDay } from '#/lib/use-format-date'
-import { getScheduleLabel } from '#/modules/groups/utils/schedule-label'
+import { initials } from '#/lib/initials'
+import { getScheduleEntryKey, getScheduleEntryLabel, getScheduleLabel } from '#/modules/groups/utils/schedule-label'
 import { EMPLOYMENT_TYPE_LABELS } from '#/modules/lecturers/utils/employment-type-labels'
 import { useMyTeaching } from '../hooks/use-my-teaching'
 import { WelcomeBanner } from './welcome-banner'
+import { YourTeaching } from './your-teaching'
 
 interface MyTeachingPageProps {
   organizationId: string
@@ -25,7 +29,7 @@ const COVER_STATUS_LABELS = {
   UPCOMING: 'Upcoming',
 } as const satisfies Record<MyTeachingCover['status'], string>
 
-/** A lecturer's home: their organization, their own details, what they teach, their moved lessons and the current school year and term, read-only */
+/** A lecturer's home: the greeting, then one tab at a time: an overview of who they are, the school year and their groups; their teaching report; and cover and moved lessons */
 export function MyTeachingPage({ organizationId, organizationName, firstName, timeZone }: MyTeachingPageProps) {
   const myTeaching = useMyTeaching(organizationId)
 
@@ -33,46 +37,103 @@ export function MyTeachingPage({ organizationId, organizationName, firstName, ti
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader icon={GraduationCap} title="My teaching" subtitle={organizationName} />
       {/* Spans the panel's full width, inside the page's side padding */}
-      <div className="px-[clamp(20px,3.4vw,44px)] pb-5">
+      <div className="px-[clamp(20px,3.4vw,44px)] pb-6">
         <WelcomeBanner firstName={firstName} organizationName={organizationName} timeZone={timeZone} myTeaching={myTeaching.data} />
       </div>
-      <div className="grid max-w-[880px] gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        <MyTeachingContent status={myTeaching.status} data={myTeaching.data} onRetry={() => void myTeaching.refetch()} />
+      <div className="max-w-[1040px] px-[clamp(20px,3.4vw,44px)] pb-10">
+        <MyTeachingContent organizationId={organizationId} status={myTeaching.status} data={myTeaching.data} onRetry={() => void myTeaching.refetch()} />
       </div>
     </div>
   )
 }
 
 interface MyTeachingContentProps {
+  organizationId: string
   status: 'pending' | 'error' | 'success'
   data?: MyTeaching
   onRetry: () => void
 }
 
-function MyTeachingContent({ status, data, onRetry }: MyTeachingContentProps) {
+const TEACHING_TABS = ['OVERVIEW', 'TEACHING', 'COVER'] as const
+
+type TeachingTab = (typeof TEACHING_TABS)[number]
+
+const TEACHING_TAB_LABELS = { OVERVIEW: 'Overview', TEACHING: 'Your teaching', COVER: 'Cover & moved lessons' } as const satisfies Record<TeachingTab, string>
+
+function MyTeachingContent({ organizationId, status, data, onRetry }: MyTeachingContentProps) {
+  const [tab, setTab] = useState<TeachingTab>('OVERVIEW')
   if (status === 'error') return <LoadError what="teaching details" onRetry={onRetry} />
   if (!data) return <HomeSkeleton />
+  // Without a lecturer record there is nothing to report or cover yet
+  if (!data.lecturer) return <OverviewTab data={data} />
 
   return (
-    <>
-      <SectionCard title="Your details">
-        <LecturerDetails lecturer={data.lecturer} />
-      </SectionCard>
-      {data.lecturer ? (
-        <>
-          <SectionCard title="Your groups">
-            <TeachingGroups groups={data.groups} />
-          </SectionCard>
+    <div className="grid gap-5">
+      <div className="max-w-full overflow-x-auto">
+        <StatusTabs label="My teaching" statuses={TEACHING_TABS} labels={TEACHING_TAB_LABELS} current={tab} onChange={setTab} />
+      </div>
+      <div role="tabpanel" aria-label={TEACHING_TAB_LABELS[tab]} className="min-w-0">
+        <TeachingTabPanel tab={tab} data={data} organizationId={organizationId} />
+      </div>
+    </div>
+  )
+}
+
+interface TeachingTabPanelProps {
+  tab: TeachingTab
+  data: MyTeaching
+  organizationId: string
+}
+
+function TeachingTabPanel({ tab, data, organizationId }: TeachingTabPanelProps) {
+  switch (tab) {
+    case 'OVERVIEW':
+      return <OverviewTab data={data} />
+    case 'TEACHING':
+      return <YourTeaching organizationId={organizationId} />
+    case 'COVER':
+      return (
+        <div className="grid gap-5">
           <SectionCard title="Cover">
             <TeachingCover cover={data.cover} />
           </SectionCard>
           <SectionCard title="Rescheduled lessons">
             <RescheduledLessons lessons={data.rescheduled_lessons} />
           </SectionCard>
-        </>
+        </div>
+      )
+    default: {
+      const unhandled: never = tab
+      return unhandled
+    }
+  }
+}
+
+interface OverviewTabProps {
+  data: MyTeaching
+}
+
+/** Who they are and the school year side by side, then their groups */
+function OverviewTab({ data }: OverviewTabProps) {
+  return (
+    <div className="grid gap-5">
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <SectionCard title="Your details">
+          <LecturerDetails lecturer={data.lecturer} />
+        </SectionCard>
+        <SectionCard title="This school year">
+          <dl className="grid gap-4 px-5 py-4">
+            <PeriodDetail term="School year" period={data.academic_year} emptyText="No school year set yet" />
+            <PeriodDetail term="Term" period={data.term} emptyText="No term right now" />
+          </dl>
+        </SectionCard>
+      </div>
+      {data.lecturer ? (
+        <SectionCard title="Your groups">
+          <TeachingGroups groups={data.groups} />
+        </SectionCard>
       ) : null}
-      <SchoolYearCard academicYear={data.academic_year} term={data.term} />
-    </>
+    </div>
   )
 }
 
@@ -83,19 +144,67 @@ interface TeachingGroupsProps {
   groups: MyTeachingGroup[]
 }
 
+/** The first names shown on a group card; the rest are counted */
+const SHOWN_STUDENTS = 6
+
 function TeachingGroups({ groups }: TeachingGroupsProps) {
   if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">No groups yet.</p>
   return (
-    <ul className="grid">
+    <ul>
       {groups.map((group) => (
-        <li key={group.id} className="grid gap-0.5 border-b border-rule px-5 py-3 last:border-b-0">
-          <span className="font-semibold">{group.name}</span>
-          <span className="text-[0.93rem] text-ink-2">{getGroupDetails(group)}</span>
-          <span className="tabular text-[0.93rem] text-ink-2">{getScheduleLabel(group.schedule) || 'No schedule'}</span>
-          <span className="text-[0.93rem] text-ink-2">{group.students.length > 0 ? `Students: ${group.students.map(getStudentName).join(', ')}` : 'No students yet'}</span>
+        <li key={group.id} className="grid gap-x-8 gap-y-3 border-b border-rule px-5 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid content-start gap-2.5">
+            <div className="grid gap-0.5">
+              <span className="text-[1.08rem] font-semibold">{group.name}</span>
+              <span className="text-[0.93rem] text-ink-2">{getGroupDetails(group)}</span>
+            </div>
+            <ScheduleChips schedule={group.schedule} />
+          </div>
+          <GroupStudents students={group.students} />
         </li>
       ))}
     </ul>
+  )
+}
+
+interface ScheduleChipsProps {
+  schedule: MyTeachingGroup['schedule']
+}
+
+/** Each weekly slot as a small chip, like "Mon 17:00–18:30" */
+function ScheduleChips({ schedule }: ScheduleChipsProps) {
+  if (schedule.length === 0) return <span className="text-[0.93rem] text-ink-3">No schedule</span>
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {schedule.map((entry) => (
+        <span key={getScheduleEntryKey(entry)} className="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1 text-[0.88rem] font-semibold text-ink tabular-nums">
+          <Clock size={13} strokeWidth={2} className="text-green-deep" aria-hidden="true" />
+          {getScheduleEntryLabel(entry)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+interface GroupStudentsProps {
+  students: MyTeachingGroup['students']
+}
+
+/** How many students, with the first few by name */
+function GroupStudents({ students }: GroupStudentsProps) {
+  if (students.length === 0) return <span className="text-[0.93rem] text-ink-3">No students yet</span>
+  const more = students.length - SHOWN_STUDENTS
+  return (
+    <span className="grid content-start gap-1 text-[0.93rem]">
+      <span className="flex items-center gap-1.5 font-semibold text-ink">
+        <Users size={15} strokeWidth={1.9} className="text-green-deep" aria-hidden="true" />
+        {students.length} {students.length === 1 ? 'student' : 'students'}
+      </span>
+      <span className="text-ink-2">
+        {students.slice(0, SHOWN_STUDENTS).map(getStudentName).join(', ')}
+        {more > 0 ? ` and ${more} more` : null}
+      </span>
+    </span>
   )
 }
 
@@ -130,28 +239,48 @@ interface LecturerDetailsProps {
 
 function LecturerDetails({ lecturer }: LecturerDetailsProps) {
   if (!lecturer) return <p className="px-5 py-4 text-ink-2">Your school hasn’t linked your lecturer record yet.</p>
+  const name = `${lecturer.first_name} ${lecturer.last_name}`
   return (
-    <dl className="grid grid-cols-2 gap-4 px-5 py-4 max-[560px]:grid-cols-1">
-      <Detail term="Name">
-        {lecturer.first_name} {lecturer.last_name}
-      </Detail>
-      <Detail term="Employment">{EMPLOYMENT_TYPE_LABELS[lecturer.employment_type]}</Detail>
-      <Detail term="Subjects">
-        {lecturer.subjects.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
-            {lecturer.subjects.map((subject) => (
-              <li key={subject} className="inline-flex items-center rounded-full bg-green-wash px-2.5 py-0.5 text-[0.93rem] text-green-deep">
-                {subject}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <NotSet />
+    <div className="grid gap-4 px-5 py-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-12 flex-none place-items-center rounded-full bg-green-wash text-[1.05rem] font-semibold text-green-deep" aria-hidden="true">
+          {initials(name)}
+        </span>
+        <span className="grid min-w-0 leading-tight">
+          <span className="font-semibold">{name}</span>
+          <span className="text-[0.93rem] text-ink-2">
+            <span>{EMPLOYMENT_TYPE_LABELS[lecturer.employment_type]}</span>
+            {lecturer.department ? (
+              <>
+                {' · '}
+                <span>{lecturer.department}</span>
+              </>
+            ) : null}
+          </span>
+        </span>
+      </div>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Detail term="Subjects">
+          {lecturer.subjects.length > 0 ? (
+            <ul className="flex flex-wrap gap-1.5">
+              {lecturer.subjects.map((subject) => (
+                <li key={subject} className="inline-flex items-center rounded-full bg-green-wash px-2.5 py-0.5 text-[0.93rem] text-green-deep">
+                  {subject}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <NotSet />
+          )}
+        </Detail>
+        {lecturer.department ? null : (
+          <Detail term="Department">
+            <NotSet />
+          </Detail>
         )}
-      </Detail>
-      <Detail term="Department">{lecturer.department ?? <NotSet />}</Detail>
-      <Detail term="Locations">{lecturer.locations.length > 0 ? lecturer.locations.join(', ') : <NotSet />}</Detail>
-    </dl>
+        <Detail term="Locations">{lecturer.locations.length > 0 ? lecturer.locations.join(', ') : <NotSet />}</Detail>
+      </dl>
+    </div>
   )
 }
 

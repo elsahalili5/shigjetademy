@@ -14,6 +14,7 @@ const COLUMNS = [
       { href: '/solutions', label: 'Solutions' },
       { href: '/features', label: 'Features' },
       { href: '/resources', label: 'Resources' },
+      { href: '/guide', label: 'Guide' },
     ],
   },
   {

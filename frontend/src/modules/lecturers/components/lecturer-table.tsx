@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { getLecturerName } from '@shigjetademy/shared/lecturers'
 import type { Lecturer } from '@shigjetademy/shared/lecturers'
 import { EMPLOYMENT_TYPE_LABELS } from '../utils/employment-type-labels'
@@ -71,7 +72,9 @@ function LecturerRow({ lecturer, actions }: LecturerRowProps) {
     <tr className="border-b border-rule last:border-b-0">
       <td className={CELL_CLASS}>
         <span className="grid gap-0.5 leading-tight">
-          <span className="font-semibold">{getLecturerName(lecturer)}</span>
+          <Link to="/dashboard/lecturers/$lecturerId" params={{ lecturerId: lecturer.id }} className="font-semibold text-ink underline-offset-2 hover:underline">
+            {getLecturerName(lecturer)}
+          </Link>
           <span className="text-[0.88rem] text-ink-3">
             {EMPLOYMENT_TYPE_LABELS[lecturer.employment_type]}
             {lecturer.email ? <span className="break-all"> · {lecturer.email}</span> : null}
