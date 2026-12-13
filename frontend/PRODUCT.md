@@ -28,7 +28,9 @@ Confirmed capabilities (at or near launch):
 
 Stack: React 19 + TypeScript (Vite) in `client/`, Node/Express + TypeScript API in `server/`, npm workspaces.
 
-Undecided: pricing, plans, integrations, languages/localization, mobile apps.
+Pricing (decided 2026-12-12): no subscriptions or plans. Shigjetademy charges a 3% platform commission on the course fee of every student enrolled and managed through it, whatever the payment method. Schools may collect fees online through Shigjetademy or record cash and bank transfer payments manually; the commission applies either way. It is a platform commission on course fees, not a payment processing fee: UI copy must say "platform commission", never "processing fee", and never describe Shigjetademy as free.
+
+Undecided: integrations, languages/localization, mobile apps.
 
 ## Brand Commitments
 
@@ -41,7 +43,7 @@ Undecided: pricing, plans, integrations, languages/localization, mobile apps.
 ## Evidence on Hand
 
 - Logo image (user supplied): the teal graduation wordmark above.
-- No customers, testimonials, metrics, press, pricing, or certifications exist yet. Do not fabricate any of them. Product demonstration data in UI previews must be clearly illustrative.
+- No customers, testimonials, metrics, press, or certifications exist yet. The only pricing is the 3% platform commission on course fees. Do not fabricate any of them. Product demonstration data in UI previews must be clearly illustrative.
 
 ## Product Principles
 
