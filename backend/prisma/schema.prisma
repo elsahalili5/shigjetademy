@@ -278,22 +278,23 @@ model User {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  user_roles           UserRole[]
-  user_tokens          UserTokens[]
-  refresh_tokens       RefreshTokens[]
-  memberships          Membership[]
-  sent_invitations     Invitation[]       @relation("InvitedBy")
-  activity_as_actor    ActivityLog[]      @relation("ActivityActor")
-  activity_as_target   ActivityLog[]      @relation("ActivityTarget")
-  attendance_marked    AttendanceRecord[]
-  lesson_reschedules   LessonReschedule[]
-  lesson_plans_written LessonPlan[]
-  student_records      Student[]
-  lecturer_records     Lecturer[]
-  guardian_records     Guardian[]
-  payments_made        Payment[]
-  refunds_requested    Refund[]
-  expenses_created     Expense[]
+  user_roles                 UserRole[]
+  user_tokens                UserTokens[]
+  refresh_tokens             RefreshTokens[]
+  memberships                Membership[]
+  sent_invitations           Invitation[]       @relation("InvitedBy")
+  activity_as_actor          ActivityLog[]      @relation("ActivityActor")
+  activity_as_target         ActivityLog[]      @relation("ActivityTarget")
+  attendance_marked          AttendanceRecord[]
+  lesson_reschedules         LessonReschedule[]
+  lesson_plans_written       LessonPlan[]
+  student_records            Student[]
+  lecturer_records           Lecturer[]
+  guardian_records           Guardian[]
+  payments_made              Payment[]
+  refunds_requested          Refund[]
+  expenses_created           Expense[]
+  student_documents_uploaded StudentDocument[]
 }
 
 /// Platform-wide roles (PLATFORM_ADMIN); organization roles live on Membership
@@ -391,6 +392,7 @@ model Organization {
   groups               Group[]
   guardians            Guardian[]
   student_parent_notes StudentParentNote[]
+  student_documents    StudentDocument[]
   conversations        Conversation[]
   announcements        Announcement[]
   notifications        Notification[]
@@ -585,6 +587,7 @@ model Student {
   attendance           AttendanceRecord[]
   guardians            StudentGuardian[]
   student_parent_notes StudentParentNote[]
+  student_documents    StudentDocument[]
   assignment_hand_ins  AssignmentSubmission[]
   test_results         TestResult[]
   test_attempts        TestAttempt[]
@@ -1508,6 +1511,44 @@ model TestAnswer {
 
   @@unique([attempt_id, question_id])
   @@index([question_id])
+}
+
+enum StudentDocumentKind {
+  ID
+  CERTIFICATE
+  ENROLMENT_FORM
+  MEDICAL
+  OTHER
+}
+
+/// A document kept on a student's record, like an ID, a certificate or enrolment papers. The file is stored privately and handed out only by an
+/// access-checked download. Staff with MANAGE_STUDENTS add, change and remove documents; the student and their linked guardians read them and may add their own.
+model StudentDocument {
+  id               String              @id @default(uuid()) @db.Uuid
+  organization_id  String              @db.Uuid
+  student_id       String              @db.Uuid
+  kind             StudentDocumentKind
+  note             String?
+  /// A calendar day in the organization's time zone
+  expires_on       DateTime?           @db.Date
+  file_key         String
+  file_name        String
+  file_type        String
+  file_size        Int
+  /// Who added it; removing that login keeps the document
+  uploaded_by_id   String?             @db.Uuid
+  /// Added by the student or a guardian rather than staff
+  is_family_upload Boolean             @default(false)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  uploaded_by  User?        @relation(fields: [uploaded_by_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, student_id, created_at])
+  @@index([uploaded_by_id])
 }
 
 enum NotificationType {

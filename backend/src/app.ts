@@ -36,6 +36,7 @@ import scheduleRoutes from '@modules/schedule/schedule.routes.ts'
 import studentHomeRoutes from '@modules/student-home/student-home.routes.ts'
 import studentRoutes from '@modules/students/students.routes.ts'
 import parentNotesRoutes from '@modules/parent-notes/parent-notes.routes.ts'
+import studentDocumentsRoutes from '@modules/student-documents/student-documents.routes.ts'
 import studentRosterRoutes from '@modules/student-roster/student-roster.routes.ts'
 import userRoutes from '@modules/users/user.routes.ts'
 
@@ -61,6 +62,7 @@ app.use('/api/activity', activityRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/invitations', invitationRoutes)
 app.use('/api/organizations', organizationRoutes)
+app.use('/api/organizations', studentDocumentsRoutes)
 app.use('/api/platform', platformSettingsRoutes)
 app.use('/api/platform', platformPaymentRoutes)
 app.use('/api/organizations', financialRecordsRoutes)

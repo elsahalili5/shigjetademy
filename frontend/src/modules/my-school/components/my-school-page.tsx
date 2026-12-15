@@ -6,6 +6,7 @@ import { LoadError } from '#/components/LoadError'
 import { PaymentTerms } from '#/components/PaymentTerms'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
 import { SectionCard } from '#/components/SectionCard'
+import { StudentDocumentsSection } from '#/modules/student-documents/components/student-documents-section'
 import { getScheduleLabel } from '#/modules/groups/utils/schedule-label'
 import { useMySchool } from '../hooks/use-my-school'
 import { StudentWelcomeBanner } from './student-welcome-banner'
@@ -29,19 +30,22 @@ export function MySchoolPage({ organizationId, organizationName, firstName, time
         <StudentWelcomeBanner firstName={firstName} organizationName={organizationName} timeZone={timeZone} />
       </div>
       <div className="grid max-w-[880px] gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        <MySchoolContent status={mySchool.status} data={mySchool.data} onRetry={() => void mySchool.refetch()} />
+        <MySchoolContent organizationId={organizationId} status={mySchool.status} data={mySchool.data} onRetry={() => void mySchool.refetch()} />
       </div>
     </div>
   )
 }
 
+const OWN_DOCUMENTS = { kind: 'OWN' } as const
+
 interface MySchoolContentProps {
+  organizationId: string
   status: 'pending' | 'error' | 'success'
   data?: MySchool
   onRetry: () => void
 }
 
-function MySchoolContent({ status, data, onRetry }: MySchoolContentProps) {
+function MySchoolContent({ organizationId, status, data, onRetry }: MySchoolContentProps) {
   if (status === 'error') return <LoadError what="school details" onRetry={onRetry} />
   if (!data) return <HomeSkeleton />
 
@@ -69,6 +73,7 @@ function MySchoolContent({ status, data, onRetry }: MySchoolContentProps) {
           <SectionCard title="Rescheduled lessons">
             <RescheduledLessons lessons={data.rescheduled_lessons} />
           </SectionCard>
+          <StudentDocumentsSection organizationId={organizationId} scope={OWN_DOCUMENTS} forWhom="you" />
         </>
       ) : null}
       <SchoolYearCard academicYear={data.academic_year} term={data.term} />
