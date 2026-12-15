@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { UserRound } from 'lucide-react'
 import type { MyChildDetail } from '@shigjetademy/shared/guardians'
+import { getStudentName } from '@shigjetademy/shared/students'
 import type { WeekStart } from '@shigjetademy/shared/organization-settings'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { LearningChildProvider } from '#/lib/learning-child-provider'
@@ -11,6 +12,7 @@ import { StudentTests } from '#/modules/tests/components/student-tests'
 import { PaymentTerms } from '#/components/PaymentTerms'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
 import { SectionCard } from '#/components/SectionCard'
+import { StudentDocumentsSection } from '#/modules/student-documents/components/student-documents-section'
 import { getScheduleLabel } from '#/modules/groups/utils/schedule-label'
 import { StudentDetailView } from '#/modules/student-roster/components/student-detail-page'
 import { useMyChild } from '../hooks/use-my-child'
@@ -62,6 +64,7 @@ function ChildOverview({ organizationId, studentId, belowHeader }: ChildOverview
       <SectionCard title="Rescheduled lessons">
         <RescheduledLessons lessons={detail.rescheduled_lessons} />
       </SectionCard>
+      <StudentDocumentsSection organizationId={organizationId} scope={{ kind: 'CHILD', studentId }} forWhom={getStudentName(detail.student)} />
     </>
   )
 

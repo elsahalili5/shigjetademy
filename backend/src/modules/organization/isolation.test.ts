@@ -126,6 +126,11 @@ const TEST_ANSWER = { selected_option_ids: [], text: 'Taken over' } as const
 // A well-formed question id, so the sweep passes validation and reaches the organization checks
 const SWEEP_QUESTION_ID = '00000000-0000-4000-8000-000000000008'
 
+const STUDENT_DOCUMENT = { kind: 'ID', note: '', expires_on: '' } as const
+
+// A well-formed document id; no organization has it, so a document route answers 404 or refuses the role first
+const SWEEP_DOCUMENT_ID = '00000000-0000-4000-8000-00000000000a'
+
 const GROUP = { course_id: '00000000-0000-4000-8000-000000000001', name: 'Taken over', academic_year_id: '00000000-0000-4000-8000-000000000002', academic_term_id: null, room_id: null, capacity: null, lecturer_id: null, lecturer_effective_from: null, schedule: SCHEDULE } as const
 
 // One line per organization-scoped endpoint; the coverage test below fails when a route is missing here
@@ -207,6 +212,17 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'post', route: '/:organizationId/me/children/:studentId/invoices/:invoiceId/checkout' },
   { method: 'get', route: '/:organizationId/me/lecturer' },
   { method: 'get', route: '/:organizationId/me/teaching/performance' },
+  { method: 'get', route: '/:organizationId/me/documents' },
+  { method: 'post', route: '/:organizationId/me/documents', body: STUDENT_DOCUMENT },
+  { method: 'get', route: '/:organizationId/me/documents/:documentId/download' },
+  { method: 'get', route: '/:organizationId/me/children/:studentId/documents' },
+  { method: 'post', route: '/:organizationId/me/children/:studentId/documents', body: STUDENT_DOCUMENT },
+  { method: 'get', route: '/:organizationId/me/children/:studentId/documents/:documentId/download' },
+  { method: 'get', route: '/:organizationId/students/:studentId/documents' },
+  { method: 'post', route: '/:organizationId/students/:studentId/documents', body: STUDENT_DOCUMENT },
+  { method: 'put', route: '/:organizationId/students/:studentId/documents/:documentId', body: STUDENT_DOCUMENT },
+  { method: 'delete', route: '/:organizationId/students/:studentId/documents/:documentId' },
+  { method: 'get', route: '/:organizationId/students/:studentId/documents/:documentId/download' },
   { method: 'get', route: '/:organizationId/me/children' },
   { method: 'get', route: '/:organizationId/me/children/:studentId' },
   { method: 'get', route: '/:organizationId/me/children/:studentId/notes' },
@@ -383,6 +399,7 @@ const toPath = ({ route, ids }: ToPathParams) =>
     .replace(':expenseId', ids.expenseId)
     .replace(':testId', ids.testId)
     .replace(':questionId', SWEEP_QUESTION_ID)
+    .replace(':documentId', SWEEP_DOCUMENT_ID)
     .replace(':notificationId', ids.notificationId)
     .replace(':date', LESSON_DATE)
     .replace(':startTime', LESSON_START)}`
