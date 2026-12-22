@@ -12,5 +12,10 @@ const noUnreadNotifications = http.get('*/api/organizations/*/notifications/unre
 // The students list loads its group filter's options; a test that filters by group serves its own
 const noStudentGroups = http.get('*/api/organizations/*/students/groups', () => HttpResponse.json({ data: [] }))
 
+// A student's dashboard and payments read whether their access is suspended for an overdue payment; a test about that serves its own
+const ACTIVE_ACCESS = { status: 'ACTIVE', outstanding: [], overdue: [], overdue_since: null, suspends_on: null, suspended_at: null }
+const activeStudentAccess = http.get('*/api/organizations/*/me/access', () => HttpResponse.json({ data: ACTIVE_ACCESS }))
+const activeChildAccess = http.get('*/api/organizations/*/me/children/*/access', () => HttpResponse.json({ data: ACTIVE_ACCESS }))
+
 // Each test adds the handlers it needs with server.use()
-export const server = setupServer(noUnreadMessages, noUnreadAnnouncements, noUnreadDiscussions, noNotifications, noUnreadNotifications, noStudentGroups)
+export const server = setupServer(noUnreadMessages, noUnreadAnnouncements, noUnreadDiscussions, noNotifications, noUnreadNotifications, noStudentGroups, activeStudentAccess, activeChildAccess)

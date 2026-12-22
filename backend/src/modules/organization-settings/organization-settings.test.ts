@@ -42,7 +42,7 @@ describe('organization settings: general preferences', () => {
     await request(app).put(settingsPath).set('Authorization', ownerAuth).send(PREFERENCES)
 
     const after = await request(app).get('/api/auth/me').set('Authorization', adminAuth)
-    expect(after.body.data.memberships[0].organization).toEqual({ id: organizationId, name: 'Oxford Academy', type: 'SCHOOL', status: 'ACTIVE', ...PREFERENCES })
+    expect(after.body.data.memberships[0].organization).toEqual({ id: organizationId, name: 'Oxford Academy', type: 'SCHOOL', sector: 'PRIVATE', status: 'ACTIVE', ...PREFERENCES })
   })
 
   it('saves the owner’s preferences and logs the change', async () => {

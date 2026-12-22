@@ -9,7 +9,7 @@ import { LoadError } from '#/components/LoadError'
 import { initials } from '#/lib/initials'
 import { useClients } from '../hooks/use-clients'
 import { regionNames } from '../utils/format'
-import { MEMBER_ROLE_NOUNS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
+import { MEMBER_ROLE_NOUNS, ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 import { ClientStatusChip } from './client-status-chip'
 
 type StatusFilter = 'ALL' | OrganizationStatus
@@ -211,7 +211,7 @@ function ClientRow({ client }: ClientRowProps) {
               {client.name}
             </Link>
             <span className="text-[0.87rem] text-ink-3">
-              {ORGANIZATION_TYPE_LABELS[client.type]} · {regionNames.of(client.country)}
+              {ORGANIZATION_TYPE_LABELS[client.type]} · {ORGANIZATION_SECTOR_LABELS[client.sector]} · {regionNames.of(client.country)}
             </span>
           </span>
         </span>

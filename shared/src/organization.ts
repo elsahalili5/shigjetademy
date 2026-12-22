@@ -35,6 +35,11 @@ const COUNTRY_CODES = COUNTRIES.map((country) => country.code)
 
 export const ORGANIZATION_NAME_MAX = 80
 
+/** Public or private. A public organization is never suspended or restricted over unpaid invoices, for anyone in it. */
+export const ORGANIZATION_SECTORS = ['PUBLIC', 'PRIVATE'] as const
+
+export type OrganizationSector = (typeof ORGANIZATION_SECTORS)[number]
+
 export const createOrganizationSchema = z.object({
   name: z
     .string()
@@ -45,9 +50,18 @@ export const createOrganizationSchema = z.object({
   country: z.enum(COUNTRY_CODES, 'Choose a country.'),
   currency: z.enum(CURRENCIES, 'Choose a currency.'),
   size: z.enum(STUDENT_COUNTS).optional(),
+  /** Private when left out, as before sectors existed; the app's forms always ask */
+  sector: z.enum(ORGANIZATION_SECTORS, 'Choose public or private.').optional(),
 })
 
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>
+
+/** The sign-up form asks public or private outright, so no public school is left private by an unanswered question */
+export const createOrganizationFormSchema = createOrganizationSchema.extend({
+  sector: z.enum(ORGANIZATION_SECTORS, 'Choose public or private.'),
+})
+
+export type CreateOrganizationFormInput = z.infer<typeof createOrganizationFormSchema>
 
 export const getDefaultCurrency = (country: CountryCode): Currency =>
   COUNTRIES.find((entry) => entry.code === country)?.currency ?? 'EUR'
@@ -64,6 +78,7 @@ export type ClientOrganization = {
   id: string
   name: string
   type: OrganizationTypeValue
+  sector: OrganizationSector
   country: string
   status: OrganizationStatus
   created_at: string
@@ -168,6 +183,8 @@ export const optionalText = (max: number) => z.string().trim().max(max, `Keep it
 
 /** What the owner can change on the organization profile; status and join date are not theirs to change, and addresses live on locations */
 export const updateOrganizationProfileSchema = createOrganizationSchema.extend({
+  /** Left out keeps the current sector, so an update that doesn't mention it can never turn a public school private */
+  sector: z.enum(ORGANIZATION_SECTORS, 'Choose public or private.').optional(),
   email: z.union([z.literal(''), z.email('Enter an email address like hello@school.org.')]),
   phone: optionalText(40),
   website: z.union([z.literal(''), z.url({ protocol: /^https?$/, error: 'Enter a full web address, like https://school.org.' })]),
@@ -179,6 +196,7 @@ export type OrganizationProfile = {
   id: string
   name: string
   type: OrganizationTypeValue
+  sector: OrganizationSector
   country: string
   currency: string
   size: string | null

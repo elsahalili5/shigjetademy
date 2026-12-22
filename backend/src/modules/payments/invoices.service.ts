@@ -6,6 +6,8 @@ import { toDay } from '@lib/calendar-day.ts'
 import { getOrganizationToday } from '@lib/current-period.ts'
 import { HttpError } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
+import { logPaymentActivity } from './payment-activity.ts'
+import { syncStudentAccess } from './student-access.service.ts'
 
 /** A checkout link stays good for a day; a pending attempt older than this has expired */
 export const PENDING_PAYMENT_HOURS = 23
@@ -86,10 +88,12 @@ export const listInvoices = async ({ organizationId, studentId, status }: ListIn
 type VoidInvoiceParams = {
   organizationId: string
   invoiceId: string
+  /** The staff member voiding it, for the activity log */
+  actorId: string
 }
 
 /** Voids an invoice nobody has paid and nobody is paying: the row stays, marked void, so the history is whole. A payment in progress or a paid invoice cannot be voided. */
-export const voidInvoice = async ({ organizationId, invoiceId }: VoidInvoiceParams): Promise<Invoice> => {
+export const voidInvoice = async ({ organizationId, invoiceId, actorId }: VoidInvoiceParams): Promise<Invoice> => {
   const voided = await prisma.$transaction(async (tx) => {
     const invoice = await tx.invoice.findFirst({ where: { id: invoiceId, organization_id: organizationId }, select: { id: true, status: true } })
     if (!invoice) throw new HttpError(404, 'Invoice not found')
@@ -100,7 +104,11 @@ export const voidInvoice = async ({ organizationId, invoiceId }: VoidInvoicePara
     // Only an open invoice is voided, so a payment confirmed in between wins
     const { count } = await tx.invoice.updateMany({ where: { id: invoice.id, status: 'OPEN' }, data: { status: 'VOID', voided_at: new Date() } })
     if (count === 0) throw new HttpError(409, 'This invoice changed while you were voiding it. Reload and try again.')
-    return tx.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: invoiceSelect })
+    await logPaymentActivity({ tx, action: 'INVOICE_VOIDED', invoiceId: invoice.id, actorId })
+    const voided = await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: invoiceSelect })
+    // A voided invoice is no longer owed, so it can end a suspension
+    await syncStudentAccess({ db: tx, organizationId, studentId: voided.student.id, actorId })
+    return voided
   })
   const today = await getOrganizationToday({ db: prisma, organizationId })
   return toInvoiceJson({ invoice: voided, today, pendingInvoiceIds: new Set(), refundedByInvoice: new Map() })

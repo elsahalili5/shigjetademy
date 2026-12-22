@@ -26,7 +26,14 @@ const FAQS = [
   },
 ]
 
-export function Faq() {
+type FaqItem = { q: string; a: string }
+
+interface FaqProps {
+  items?: FaqItem[]
+  title?: string
+}
+
+export function Faq({ items = FAQS, title = 'Questions, answered.' }: FaqProps) {
   const [open, setOpen] = useState<number | null>(0)
 
   return (
@@ -35,7 +42,7 @@ export function Faq() {
       className="section shell relative isolate grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-[clamp(28px,5vw,80px)] pb-[clamp(96px,13vw,160px)] before:absolute before:inset-y-0 before:-inset-x-[calc(50vw-50%)] before:-z-10 before:bg-[color-mix(in_srgb,var(--kraft-wash)_70%,var(--haze))] before:content-[''] max-[900px]:grid-cols-1"
       id="faq" aria-labelledby="faq-title">
       <div data-reveal>
-        <h2 id="faq-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">Questions, answered.</h2>
+        <h2 id="faq-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{title}</h2>
         <p className="mt-[18px] text-ink-2">
           Something else on your mind? <Link to="/contact" className="font-semibold text-green-deep">
             Contact us
@@ -43,7 +50,7 @@ export function Faq() {
         </p>
       </div>
       <ul className="grid gap-2.5">
-        {FAQS.map((f, n) => {
+        {items.map((f, n) => {
           const isOpen = open === n
           return (
             <li

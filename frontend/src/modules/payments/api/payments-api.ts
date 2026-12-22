@@ -1,5 +1,5 @@
 import { apiClient } from '#/api/client'
-import type { CheckoutSession, Invoice, InvoiceStatus, PaymentsSummary, PaymentTransaction, PlatformPaymentsSummary } from '@shigjetademy/shared/payments'
+import type { CheckoutSession, Invoice, InvoiceStatus, OverdueStudent, PaymentsSummary, PaymentTransaction, PlatformPaymentsSummary, StudentAccess } from '@shigjetademy/shared/payments'
 
 type InvoicesParams = {
   organizationId: string
@@ -11,7 +11,9 @@ type CheckoutParams = InvoicesParams & {
   invoiceId: string
 }
 
-const getBase = ({ organizationId, studentId }: InvoicesParams) => `/organizations/${organizationId}/me${studentId ? `/children/${studentId}` : ''}/invoices`
+const getStudentBase = ({ organizationId, studentId }: InvoicesParams) => `/organizations/${organizationId}/me${studentId ? `/children/${studentId}` : ''}`
+
+const getBase = (params: InvoicesParams) => `${getStudentBase(params)}/invoices`
 
 type StaffInvoicesParams = {
   organizationId: string
@@ -44,6 +46,8 @@ type RefundResult = {
 
 export const paymentsApi = {
   listMine: (params: InvoicesParams) => apiClient.get<Invoice[]>(getBase(params)),
+  getAccess: (params: InvoicesParams) => apiClient.get<StudentAccess>(`${getStudentBase(params)}/access`),
+  listOverdueStudents: (organizationId: string) => apiClient.get<OverdueStudent[]>(`/organizations/${organizationId}/payments/overdue-students`),
   startCheckout: ({ invoiceId, ...params }: CheckoutParams) => apiClient.post<CheckoutSession>(`${getBase(params)}/${invoiceId}/checkout`),
   listForStaff: ({ organizationId, status }: StaffInvoicesParams) => apiClient.get<Invoice[]>(`/organizations/${organizationId}/invoices`, { params: { status } }),
   voidInvoice: ({ organizationId, invoiceId }: InvoiceActionParams) => apiClient.post<Invoice>(`/organizations/${organizationId}/invoices/${invoiceId}/void`),

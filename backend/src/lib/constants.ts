@@ -26,6 +26,7 @@ export const safeUserSelect = {
           id: true,
           name: true,
           type: true,
+          sector: true,
           status: true,
           country: true,
           settings: { select: { time_zone: true, week_start: true, date_format: true, student_messaging_enabled: true } },

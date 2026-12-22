@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, ArrowRightLeft, Building2, CalendarClock, CalendarCog, CalendarX2, ClipboardPen, CalendarPlus, CalendarRange, CalendarX, CirclePause, CirclePlay, Crown, DoorClosed, DoorOpen, KeyRound, Layers, Link2, Lock, Mail, MailCheck, MailX, MapPin, MapPinOff, MapPinPen, Network, Power, PowerOff, Send, Settings, SlidersHorizontal, SquarePen, Trash2, TreePalm, Unlink, UserMinus, UserPen, UserPlus, UserRoundCheck, UserRoundMinus, UserRoundPen, UserRoundPlus, UserRoundX, UsersRound } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRightLeft, BadgeCheck, Ban, Building2, CalendarClock, CalendarCog, CalendarX2, ClipboardPen, CalendarPlus, CalendarRange, CalendarX, CirclePause, CirclePlay, CircleX, Crown, DoorClosed, DoorOpen, KeyRound, Layers, Link2, Lock, LockOpen, Mail, MailCheck, MailX, MapPin, MapPinOff, MapPinPen, Network, Power, PowerOff, Send, Settings, SlidersHorizontal, SquarePen, Trash2, TreePalm, Undo2, Unlink, UserMinus, UserPen, UserPlus, UserRoundCheck, UserRoundMinus, UserRoundPen, UserRoundPlus, UserRoundX, UsersRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ActivityAction, ActivityEntry, ActivityUser } from '@shigjetademy/shared/activity'
 import { useFormatDateTime } from '#/lib/use-format-date'
@@ -69,6 +69,12 @@ const ACTION_ICONS = {
   GUARDIAN_UPDATED: UserPen,
   GUARDIAN_LINKED: Link2,
   GUARDIAN_UNLINKED: Unlink,
+  INVOICE_PAID: BadgeCheck,
+  PAYMENT_FAILED: CircleX,
+  INVOICE_VOIDED: Ban,
+  PAYMENT_REFUNDED: Undo2,
+  STUDENT_ACCESS_SUSPENDED: Lock,
+  STUDENT_ACCESS_RESTORED: LockOpen,
 } as const satisfies Record<ActivityAction, LucideIcon>
 
 type FullNameParams = {
@@ -85,6 +91,7 @@ const UNNAMED_SUBJECT = 'with no name'
 const UNNAMED_EMAIL = 'someone'
 const UNNAMED_ATTENDANCE_STUDENT = 'a student'
 const UNNAMED_LESSON = 'a lesson'
+const UNNAMED_INVOICE = 'an invoice'
 
 interface ActivityRowProps {
   entry: ActivityEntry
@@ -312,6 +319,48 @@ function ActivitySentence({ entry, shouldLinkOrganization }: ActivityRowProps) {
       return <GuardianLinkSentence entry={entry} verb="linked" organization={subjectOrganization} />
     case 'GUARDIAN_UNLINKED':
       return <GuardianLinkSentence entry={entry} verb="unlinked" organization={subjectOrganization} />
+    case 'INVOICE_PAID':
+      return (
+        <>
+          {entry.actor ? `${fullName({ user: entry.actor, fallback: DELETED_ACTOR })} paid` : 'Paid:'} {entry.subject_name ?? UNNAMED_INVOICE}
+          {subjectOrganization ? <> at {subjectOrganization}</> : null}
+        </>
+      )
+    case 'PAYMENT_FAILED':
+      return (
+        <>
+          A payment {entry.actor ? `by ${fullName({ user: entry.actor, fallback: DELETED_TARGET })} ` : ''}failed for {entry.subject_name ?? UNNAMED_INVOICE}
+          {subjectOrganization ? <> at {subjectOrganization}</> : null}
+        </>
+      )
+    case 'INVOICE_VOIDED':
+      return (
+        <>
+          {fullName({ user: entry.actor, fallback: DELETED_ACTOR })} voided the invoice {entry.subject_name ?? UNNAMED_INVOICE}
+          {subjectOrganization ? <> at {subjectOrganization}</> : null}
+        </>
+      )
+    case 'PAYMENT_REFUNDED':
+      return (
+        <>
+          {entry.actor ? `${fullName({ user: entry.actor, fallback: DELETED_ACTOR })} refunded` : 'Refunded in the payment provider:'} {entry.subject_name ?? UNNAMED_INVOICE}
+          {subjectOrganization ? <> at {subjectOrganization}</> : null}
+        </>
+      )
+    case 'STUDENT_ACCESS_SUSPENDED':
+      return (
+        <>
+          {entry.subject_name ?? UNNAMED_ATTENDANCE_STUDENT}’s access was suspended for a payment overdue more than 30 days
+          {subjectOrganization ? <> at {subjectOrganization}</> : null}
+        </>
+      )
+    case 'STUDENT_ACCESS_RESTORED':
+      return (
+        <>
+          {entry.subject_name ?? UNNAMED_ATTENDANCE_STUDENT}’s access was restored {entry.actor ? `by ${fullName({ user: entry.actor, fallback: DELETED_TARGET })}` : 'after payment'}
+          {subjectOrganization ? <> at {subjectOrganization}</> : null}
+        </>
+      )
     default: {
       const unknown: never = entry.action
       throw new Error(`Unknown activity action: ${String(unknown)}`)

@@ -64,4 +64,10 @@ export const ACTIVITY_ACTION_LABELS = {
   GUARDIAN_UPDATED: 'Guardian changed',
   GUARDIAN_LINKED: 'Guardian linked',
   GUARDIAN_UNLINKED: 'Guardian unlinked',
+  INVOICE_PAID: 'Invoice paid',
+  PAYMENT_FAILED: 'Payment failed',
+  INVOICE_VOIDED: 'Invoice voided',
+  PAYMENT_REFUNDED: 'Payment refunded',
+  STUDENT_ACCESS_SUSPENDED: 'Student access suspended',
+  STUDENT_ACCESS_RESTORED: 'Student access restored',
 } as const satisfies Record<ActivityAction, string>

@@ -12,6 +12,7 @@ import { listInvoices, voidInvoice } from './invoices.service.ts'
 import { refundInvoice } from './refunds.service.ts'
 import { handlePaymentWebhook } from './payment-webhook.service.ts'
 import { getPaymentProvider } from './provider-registry.ts'
+import { getOwnStudentAccess, listOverdueStudents, syncStudentAccess } from './student-access.service.ts'
 
 export const listInvoicesQuerySchema = z.object({
   status: z.enum(INVOICE_STATUSES).optional(),
@@ -63,7 +64,8 @@ export const PaymentController = {
 
   voidInvoice: async (req: InvoiceRequest, res: Response) => {
     try {
-      const invoice = await voidInvoice(req.params)
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const invoice = await voidInvoice({ ...req.params, actorId: req.user.id })
       return res.status(200).json({ data: invoice })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to void the invoice' })
@@ -114,6 +116,37 @@ export const PaymentController = {
       return res.status(200).json({ data: transactions })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to fetch the transactions' })
+    }
+  },
+
+  // For staff with MANAGE_PAYMENTS: students with an overdue invoice, in their grace period or suspended
+  listOverdueStudents: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      return res.status(200).json({ data: await listOverdueStudents({ organizationId: req.params.organizationId }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the overdue students' })
+    }
+  },
+
+  // A student reads whether their access is suspended and what they owe; reachable while suspended
+  getMyAccess: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      return res.status(200).json({ data: await getOwnStudentAccess({ organizationId: req.params.organizationId, userId: req.user.id }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch your access' })
+    }
+  },
+
+  // A parent reads their linked child's access and balance; the child was confirmed linked by the route's gate
+  getChildAccess: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      if (!req.childStudentId) return res.status(401).json({ error: 'Unauthorized' })
+      const access = await syncStudentAccess({ organizationId: req.params.organizationId, studentId: req.childStudentId })
+      if (!access) throw new HttpError(404, 'Student not found')
+      return res.status(200).json({ data: access })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the access' })
     }
   },
 

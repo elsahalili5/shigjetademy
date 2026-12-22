@@ -11,6 +11,9 @@ export const MINOR_UNITS_PER_MAJOR = 100
 /** 10000 basis points is 100% */
 export const BASIS_POINTS = 10_000
 
+/** Shigjetademy's platform commission on course fees, in basis points: 3%. Each organization stores its own rate, starting from this one. */
+export const PLATFORM_COMMISSION_BPS = 300
+
 /** The largest single amount, in minor units: 1,000,000.00 */
 export const MAX_AMOUNT_MINOR = 100_000_000
 

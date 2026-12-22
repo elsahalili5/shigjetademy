@@ -4,6 +4,7 @@ import { prisma } from '@lib/prisma.ts'
 import { HttpError } from '@lib/httpError.ts'
 import { DAY_MS } from '@lib/constants.ts'
 import { ActivityService } from '@modules/activity/activity.service.ts'
+import { restoreOrganizationAccess } from '@modules/payments/student-access.service.ts'
 import { PlatformSettingsService } from '@modules/platform-settings/platform-settings.service.ts'
 import type { CreateOrganizationInput, UpdateMemberInput, UpdateOrganizationProfileInput, UpdateOrganizationStatusInput } from './organization.types.ts'
 
@@ -104,6 +105,7 @@ const profileSelect = {
   id: true,
   name: true,
   type: true,
+  sector: true,
   country: true,
   currency: true,
   size: true,
@@ -137,10 +139,11 @@ export const OrganizationService = {
         country: data.country,
         currency: data.currency,
         size: data.size ?? null,
+        sector: data.sector ?? 'PRIVATE',
         trial_ends_at: default_trial_days > 0 ? new Date(Date.now() + default_trial_days * DAY_MS) : null,
         memberships: { create: { user_id: userId, role: 'OWNER' } },
       },
-      select: { id: true, name: true, type: true, country: true, currency: true, status: true, created_at: true },
+      select: { id: true, name: true, type: true, sector: true, country: true, currency: true, status: true, created_at: true },
     })
   },
 
@@ -153,6 +156,7 @@ export const OrganizationService = {
           id: true,
           name: true,
           type: true,
+          sector: true,
           country: true,
           status: true,
           created_at: true,
@@ -217,6 +221,7 @@ export const OrganizationService = {
         id: true,
         name: true,
         type: true,
+        sector: true,
         country: true,
         currency: true,
         size: true,
@@ -290,6 +295,7 @@ export const OrganizationService = {
           country: data.country,
           currency: data.currency,
           size: data.size ?? null,
+          sector: data.sector,
           email: data.email || null,
           phone: data.phone || null,
           website: data.website || null,
@@ -297,6 +303,8 @@ export const OrganizationService = {
         select: profileSelect,
       })
       await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_PROFILE_UPDATED', organization_id: organizationId } })
+      // Becoming public lifts every payment suspension in the organization at once
+      if (profile.sector === 'PUBLIC') await restoreOrganizationAccess({ db: tx, organizationId, actorId })
       return profile
     }),
 

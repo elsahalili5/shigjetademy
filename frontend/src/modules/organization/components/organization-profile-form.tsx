@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { COUNTRIES, CURRENCIES, ORGANIZATION_NAME_MAX, ORGANIZATION_TYPES, STUDENT_COUNTS } from '@shigjetademy/shared/organization'
+import { COUNTRIES, CURRENCIES, ORGANIZATION_NAME_MAX, ORGANIZATION_SECTORS, ORGANIZATION_TYPES, STUDENT_COUNTS } from '@shigjetademy/shared/organization'
 import type { OrganizationProfile, UpdateOrganizationProfileInput } from '@shigjetademy/shared/organization'
 import { FormAlert } from '#/components/FormAlert'
 import { SectionCard } from '#/components/SectionCard'
@@ -10,6 +10,7 @@ import { FormSuccess } from '#/modules/auth/components/form-success'
 import { useOrganizationProfileForm } from '../hooks/use-organization-profile-form'
 import { useUpdateOrganizationProfile } from '../hooks/use-update-organization-profile'
 import { currencyNames, regionNames } from '../utils/format'
+import { ORGANIZATION_SECTOR_HINTS, ORGANIZATION_SECTOR_LABELS } from '../utils/labels'
 import { toProfileFormValues } from '../utils/profile-form-values'
 
 interface OrganizationProfileFormProps {
@@ -27,6 +28,7 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
   const ids = {
     name: useId(),
     type: useId(),
+    sector: useId(),
     country: useId(),
     currency: useId(),
     size: useId(),
@@ -63,6 +65,13 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
                 </option>
               ))}
             </SelectField>
+            <SelectField id={ids.sector} label="Public or private" disabled={isPending} error={fieldError('sector')} {...form.register('sector')}>
+              {ORGANIZATION_SECTORS.map((option) => (
+                <option key={option} value={option}>
+                  {ORGANIZATION_SECTOR_LABELS[option]}
+                </option>
+              ))}
+            </SelectField>
             <SelectField id={ids.size} label="Students" hint="Optional" disabled={isPending} {...profileForm.sizeField}>
               <option value="">Choose a range</option>
               {STUDENT_COUNTS.map((count) => (
@@ -86,6 +95,7 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
               ))}
             </SelectField>
           </div>
+          <p className="text-[0.93rem] text-ink-2">{ORGANIZATION_SECTOR_HINTS[form.watch('sector') ?? profile.sector]}</p>
         </div>
       </SectionCard>
 

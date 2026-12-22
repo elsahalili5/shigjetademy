@@ -4,7 +4,9 @@ import type { Prisma } from '@generated/prisma/client.ts'
 import { splitPayment } from '@shigjetademy/shared/money'
 import { prisma } from '@lib/prisma.ts'
 import type { PaymentEvent, PaymentProvider } from './payment-provider.ts'
+import { logPaymentActivity } from './payment-activity.ts'
 import { recordProviderRefund } from './refunds.service.ts'
+import { syncStudentAccess } from './student-access.service.ts'
 
 export type WebhookOutcome = 'paid' | 'failed' | 'refunded' | 'duplicate' | 'ignored' | 'unknown_payment' | 'mismatch' | 'invoice_not_open' | 'already_processed'
 
@@ -16,7 +18,7 @@ type ApplyParams = {
 }
 
 const findPayment = (tx: Prisma.TransactionClient, event: PaymentEvent) =>
-  event.paymentId ? tx.payment.findUnique({ where: { id: event.paymentId }, select: { id: true, organization_id: true, invoice_id: true, status: true, amount_minor: true, currency: true, provider_checkout_id: true, invoice: { select: { status: true, amount_minor: true, currency: true } } } }) : null
+  event.paymentId ? tx.payment.findUnique({ where: { id: event.paymentId }, select: { id: true, organization_id: true, invoice_id: true, student_id: true, payer_user_id: true, status: true, amount_minor: true, currency: true, provider_checkout_id: true, invoice: { select: { status: true, amount_minor: true, currency: true } } } }) : null
 
 const applySuccess = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome> => {
   const payment = await findPayment(tx, event)
@@ -45,6 +47,9 @@ const applySuccess = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome>
   await tx.ledgerEntry.create({
     data: { organization_id: payment.organization_id, payment_id: payment.id, invoice_id: payment.invoice_id, kind: 'PAYMENT', gross_minor: payment.amount_minor, fee_minor: feeMinor, net_minor: netMinor, fee_rate_bps: organization.fee_rate_bps, currency: payment.currency },
   })
+  await logPaymentActivity({ tx, action: 'INVOICE_PAID', invoiceId: payment.invoice_id, actorId: payment.payer_user_id })
+  // Paying the last overdue invoice gives a suspended student their access back, in the same transaction as the payment
+  await syncStudentAccess({ db: tx, organizationId: payment.organization_id, studentId: payment.student_id })
   return 'paid'
 }
 
@@ -53,7 +58,9 @@ const applyFailure = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome>
   if (!payment) return 'unknown_payment'
   // A failure never touches a payment that already succeeded, and never creates a ledger entry, so no commission is taken on it
   const { count } = await tx.payment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { status: 'FAILED', failure_reason: event.reason ?? 'The payment failed.' } })
-  return count > 0 ? 'failed' : 'already_processed'
+  if (count === 0) return 'already_processed'
+  await logPaymentActivity({ tx, action: 'PAYMENT_FAILED', invoiceId: payment.invoice_id, actorId: payment.payer_user_id })
+  return 'failed'
 }
 
 const applyRefund = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome> => {

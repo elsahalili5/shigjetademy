@@ -123,3 +123,44 @@ export type PaymentTransaction = {
 }
 
 export const TRANSACTIONS_PAGE_SIZE = 50
+
+/** Days a student keeps full access after an invoice falls due; from the day after, their access is suspended until it is paid */
+export const PAYMENT_GRACE_DAYS = 30
+
+/** The code a refused request carries while the student's access is suspended, so the app can show why */
+export const ACCESS_SUSPENDED_CODE = 'PAYMENT_OVERDUE'
+
+export const STUDENT_ACCESS_STATUSES = ['ACTIVE', 'GRACE', 'SUSPENDED', 'OVERDUE'] as const
+
+/**
+ * ACTIVE: nothing overdue. GRACE: an invoice is overdue and still within the grace period. SUSPENDED: one is past it.
+ * OVERDUE: an invoice is overdue in a public organization, where access is never suspended or restricted, however long it stays unpaid.
+ */
+export type StudentAccessStatus = (typeof STUDENT_ACCESS_STATUSES)[number]
+
+/** An amount in one currency */
+export type MoneyAmount = {
+  amount_minor: number
+  currency: PaymentCurrency
+}
+
+/** Where a student stands with their payments, for the student, their guardians and the school's staff */
+export type StudentAccess = {
+  status: StudentAccessStatus
+  /** Every open invoice, overdue or not, summed per currency */
+  outstanding: MoneyAmount[]
+  /** The overdue part of it */
+  overdue: MoneyAmount[]
+  /** The due date of the oldest unpaid invoice, a calendar day; null with nothing overdue */
+  overdue_since: string | null
+  /** The first calendar day access is (or was) suspended for that invoice; null with nothing overdue, and always null in a public organization */
+  suspends_on: string | null
+  /** When the suspension was recorded; null while not suspended */
+  suspended_at: string | null
+}
+
+/** A student with an overdue invoice, on the staff's payments page */
+export type OverdueStudent = StudentAccess & {
+  status: Exclude<StudentAccessStatus, 'ACTIVE'>
+  student: { id: string; first_name: string; last_name: string; student_number: string }
+}

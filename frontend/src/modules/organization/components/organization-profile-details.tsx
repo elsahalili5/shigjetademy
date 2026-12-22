@@ -1,7 +1,7 @@
 import type { OrganizationProfile } from '@shigjetademy/shared/organization'
 import { SectionCard } from '#/components/SectionCard'
 import { currencyNames, regionNames } from '../utils/format'
-import { ORGANIZATION_TYPE_LABELS } from '../utils/labels'
+import { ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 
 interface OrganizationProfileDetailsProps {
   profile: OrganizationProfile
@@ -12,6 +12,7 @@ export function OrganizationProfileDetails({ profile }: OrganizationProfileDetai
   const details = [
     { label: 'Organization name', value: profile.name },
     { label: 'Type', value: ORGANIZATION_TYPE_LABELS[profile.type] },
+    { label: 'Public or private', value: ORGANIZATION_SECTOR_LABELS[profile.sector] },
     { label: 'Country', value: regionNames.of(profile.country) ?? profile.country },
     { label: 'Currency', value: `${profile.currency} · ${currencyNames.of(profile.currency) ?? ''}` },
     { label: 'Students', value: profile.size },

@@ -2,6 +2,7 @@ import 'dotenv/config'
 import bcrypt from 'bcrypt'
 import { prisma } from '../src/lib/prisma.ts'
 import { ROLES } from '../src/lib/roles.ts'
+import { seedDemo } from './seed-demo.ts'
 
 const BCRYPT_ROUNDS = 10
 
@@ -37,6 +38,13 @@ async function main() {
     create: { user_id: admin.id, role_id: role.id },
   })
   console.log(`Platform admin ready: ${email}`)
+
+  if (process.env.SEED_DEMO === 'false') return
+  const demoPassword = process.env.SEED_DEMO_PASSWORD
+  if (!demoPassword) {
+    throw new Error('Set SEED_DEMO_PASSWORD in backend/.env, or SEED_DEMO=false to skip the demo school')
+  }
+  await seedDemo({ password: demoPassword })
 }
 
 main()

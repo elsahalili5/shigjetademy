@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { authMiddleware } from '@shared/middleware/authMiddleware.ts'
 import { ROLES } from '@lib/roles.ts'
 import { roleMiddleware } from '@shared/middleware/roleMiddleware.ts'
-import { requireMembership } from '@shared/middleware/membershipMiddleware.ts'
+import { requireMembershipWhileAccessSuspended } from '@shared/middleware/membershipMiddleware.ts'
 import { requirePermission } from '@shared/middleware/permissionMiddleware.ts'
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { organizationIdParamSchema } from '@modules/organization/organization.schema.ts'
@@ -10,6 +10,7 @@ import { PaymentController, invoiceParamSchema, listInvoicesQuerySchema, refundB
 
 // Mounted at /api/organizations. Staff with MANAGE_PAYMENTS read the organization's invoices and void unpaid ones; a student reads and pays their own.
 // A parent's routes for a child live with the other child routes. Paying never marks an invoice paid: only the provider's signed webhook does.
+// A student's own payment routes stay open while their access is suspended for an overdue invoice, so they can see what they owe and pay it.
 const router = Router()
 
 const INVOICES = '/:organizationId/invoices'
@@ -26,9 +27,15 @@ router.post(`${INVOICES}/:invoiceId/void`, authMiddleware, invoiceParam, canMana
 
 router.post(`${INVOICES}/:invoiceId/refund`, authMiddleware, invoiceParam, canManage, validateRequestMiddleware(refundBodySchema, 'body'), PaymentController.refundInvoice)
 
-router.get('/:organizationId/me/invoices', authMiddleware, organizationParam, requireMembership(['STUDENT']), PaymentController.listMyInvoices)
+const isStudent = requireMembershipWhileAccessSuspended(['STUDENT'])
 
-router.post('/:organizationId/me/invoices/:invoiceId/checkout', authMiddleware, invoiceParam, requireMembership(['STUDENT']), PaymentController.checkoutMine)
+router.get('/:organizationId/me/invoices', authMiddleware, organizationParam, isStudent, PaymentController.listMyInvoices)
+
+router.post('/:organizationId/me/invoices/:invoiceId/checkout', authMiddleware, invoiceParam, isStudent, PaymentController.checkoutMine)
+
+router.get('/:organizationId/me/access', authMiddleware, organizationParam, isStudent, PaymentController.getMyAccess)
+
+router.get('/:organizationId/payments/overdue-students', authMiddleware, organizationParam, canManage, PaymentController.listOverdueStudents)
 
 router.get('/:organizationId/payments/summary', authMiddleware, organizationParam, canManage, PaymentController.organizationSummary)
 

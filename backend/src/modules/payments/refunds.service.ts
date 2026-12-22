@@ -5,6 +5,7 @@ import type { Prisma } from '@generated/prisma/client.ts'
 import { isPaymentCurrency, splitRefund } from '@shigjetademy/shared/money'
 import { HttpError } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
+import { logPaymentActivity } from './payment-activity.ts'
 import { getPaymentProvider } from './provider-registry.ts'
 
 type RefundInvoiceParams = {
@@ -52,6 +53,8 @@ type LedgerRefund = {
   invoice_id: string
   amount_minor: number
   currency: string
+  /** Who started it here; null for one made in the provider's dashboard */
+  requested_by_user_id: string | null
 }
 
 type WriteRefundLedgerParams = {
@@ -80,6 +83,7 @@ const writeRefundLedger = async ({ tx, refund, payment }: WriteRefundLedgerParam
       currency: refund.currency,
     },
   })
+  await logPaymentActivity({ tx, action: 'PAYMENT_REFUNDED', invoiceId: refund.invoice_id, actorId: refund.requested_by_user_id })
   return refundedBeforeMinor + refund.amount_minor
 }
 

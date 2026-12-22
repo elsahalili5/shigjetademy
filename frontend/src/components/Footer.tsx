@@ -13,6 +13,7 @@ const COLUMNS = [
       { href: '/platform', label: 'Platform' },
       { href: '/solutions', label: 'Solutions' },
       { href: '/features', label: 'Features' },
+      { href: '/pricing', label: 'Pricing' },
       { href: '/resources', label: 'Resources' },
       { href: '/guide', label: 'Guide' },
     ],

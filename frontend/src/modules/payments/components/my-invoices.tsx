@@ -7,6 +7,7 @@ import { SkeletonRows } from '#/components/SkeletonRows'
 import { useMyInvoices } from '../hooks/use-my-invoices'
 import { splitInvoices } from '../utils/invoice-sections'
 import { InvoiceItem } from './invoice-item'
+import { PaymentAccessNotice } from './payment-access-notice'
 
 interface MyInvoicesProps {
   organizationId: string
@@ -22,6 +23,7 @@ export function MyInvoices({ organizationId }: MyInvoicesProps) {
   const { toPay, history } = splitInvoices(invoices.data)
   return (
     <div className="grid gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
+      <PaymentAccessNotice organizationId={organizationId} isConfirming={invoices.data.some((invoice) => invoice.has_pending_payment)} />
       <InvoiceSection organizationId={organizationId} title="To pay" emptyText="Nothing to pay right now." invoices={toPay} />
       <InvoiceSection organizationId={organizationId} title="History" emptyText="No payments made yet." invoices={history} />
     </div>

@@ -5,14 +5,15 @@ import type { LucideIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { ORGANIZATION_TYPES, STUDENT_COUNTS } from '@shigjetademy/shared'
 import type { OrganizationType } from '@shigjetademy/shared'
-import { COUNTRIES, CURRENCIES, ORGANIZATION_NAME_MAX } from '@shigjetademy/shared/organization'
-import type { CreateOrganizationInput } from '@shigjetademy/shared/organization'
+import { COUNTRIES, CURRENCIES, ORGANIZATION_NAME_MAX, ORGANIZATION_SECTORS } from '@shigjetademy/shared/organization'
+import type { CreateOrganizationFormInput } from '@shigjetademy/shared/organization'
 import wordmark from '#/assets/brand/shigjetademy-wordmark.png'
 import { FormAlert } from '#/components/FormAlert'
 import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { FieldError, INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import { useCreateOrganizationForm } from '../hooks/use-create-organization-form'
 import { currencyNames, regionNames } from '../utils/format'
+import { ORGANIZATION_SECTOR_HINTS, ORGANIZATION_SECTOR_LABELS } from '../utils/labels'
 import { OrganizationPreview } from './organization-preview'
 
 const TYPE_DETAILS = {
@@ -41,7 +42,7 @@ type CreateOrganizationVariant = keyof typeof VARIANT_COPY
 
 interface CreateOrganizationProps {
   variant: CreateOrganizationVariant
-  onCreate: (input: CreateOrganizationInput) => void
+  onCreate: (input: CreateOrganizationFormInput) => void
   onEdit: () => void
   isPending: boolean
   backendError: unknown
@@ -52,10 +53,10 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
   const createOrganizationForm = useCreateOrganizationForm({ onSubmit: onCreate })
   const { form } = createOrganizationForm
   const { errors } = form.formState
-  const fieldError = (fieldName: keyof CreateOrganizationInput) =>
-    getFieldError<CreateOrganizationInput>({ fieldName, formErrors: errors, backendError })
+  const fieldError = (fieldName: keyof CreateOrganizationFormInput) =>
+    getFieldError<CreateOrganizationFormInput>({ fieldName, formErrors: errors, backendError })
   const copy = VARIANT_COPY[variant]
-  const ids = { name: useId(), type: useId(), country: useId(), currency: useId(), size: useId() }
+  const ids = { name: useId(), type: useId(), sector: useId(), country: useId(), currency: useId(), size: useId() }
 
   const name = form.watch('name')
   const type = form.watch('type')
@@ -118,6 +119,23 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
                 })}
               </div>
               {fieldError('type') ? <FieldError id={ids.type}>{fieldError('type')}</FieldError> : null}
+            </fieldset>
+
+            <fieldset className="grid min-w-0 gap-2.5" aria-describedby={fieldError('sector') ? ids.sector : undefined}>
+              <legend className="mb-2.5 text-[0.987rem] font-[650]">Is it public or private?</legend>
+              <div className="grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1">
+                {ORGANIZATION_SECTORS.map((option) => (
+                  <label
+                    key={option}
+                    className="grid cursor-pointer gap-1 rounded-xl border border-rule-strong bg-white p-3.5 leading-snug transition-[border-color,box-shadow,background-color] duration-150 hover:border-ink-3 has-checked:border-green-deep has-checked:bg-green-wash/40 has-checked:shadow-[0_0_0_1px_var(--green-deep)] has-focus-visible:shadow-[0_0_0_3px_var(--green-wash)] has-disabled:opacity-60"
+                  >
+                    <input className="visually-hidden" type="radio" value={option} disabled={isPending} {...form.register('sector')} />
+                    <span className="font-semibold">{ORGANIZATION_SECTOR_LABELS[option]}</span>
+                    <span className="text-[0.93rem] text-ink-3">{ORGANIZATION_SECTOR_HINTS[option]}</span>
+                  </label>
+                ))}
+              </div>
+              {fieldError('sector') ? <FieldError id={ids.sector}>{fieldError('sector')}</FieldError> : null}
             </fieldset>
 
             <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 max-[520px]:grid-cols-1">

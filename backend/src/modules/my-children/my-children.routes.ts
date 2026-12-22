@@ -68,6 +68,8 @@ router.get(`${CHILD_MATERIAL}/download`, ...asChild, validateRequestMiddleware(c
 // A child's invoices: the parent reads them and pays, on behalf of the child, with their own login
 router.get(`${CHILD}/invoices`, ...asChild, childParam, actAsLinkedChild, PaymentController.listChildInvoices)
 
+router.get(`${CHILD}/access`, ...asChild, childParam, actAsLinkedChild, PaymentController.getChildAccess)
+
 router.post('/:organizationId/me/children/:studentId/invoices/:invoiceId/checkout', ...asChild, validateRequestMiddleware(invoiceParamSchema.extend(studentParamSchema.shape), 'params'), actAsLinkedChild, PaymentController.checkoutChild)
 
 export default router

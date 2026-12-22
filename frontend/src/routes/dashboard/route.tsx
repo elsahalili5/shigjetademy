@@ -27,6 +27,7 @@ import { OrganizationSuspended } from '#/modules/organization/components/organiz
 import { OrganizationDeactivated } from '#/modules/organization-settings/components/organization-deactivated'
 import { OrganizationMark } from '#/modules/organization/components/organization-mark'
 import { OrganizationSwitcher } from '#/modules/organization/components/organization-switcher'
+import { StudentAccessGate } from '#/modules/payments/components/student-access-gate'
 
 const SIDEBAR_LINK_CLASS =
   'flex items-center gap-3 rounded-xl px-3.5 py-[10px] font-[550] text-on-navy-2 no-underline transition-colors duration-[180ms] ease-out hover:text-white aria-[current=page]:bg-navy-2 aria-[current=page]:text-white rail:justify-center rail:px-0 [&_svg]:flex-none aria-[current=page]:[&_svg]:text-green'
@@ -115,7 +116,7 @@ function DashboardLayout() {
   const panel = (
     // data-flush-end opts out of the marketing pages' bottom padding on main's last child
     <div className="h-full print:h-auto" data-flush-end>
-      <DashboardPanel organizationStatus={organizationStatus} organizationName={organizationName} isOwner={isOwner} />
+      <DashboardPanel organizationStatus={organizationStatus} organizationName={organizationName} isOwner={isOwner} studentOrganizationId={isOrganizationStudent(membership) ? (membership?.organization.id ?? null) : null} />
     </div>
   )
 
@@ -314,13 +315,22 @@ interface DashboardPanelProps {
   organizationStatus: OrganizationStatus
   organizationName: string
   isOwner: boolean
+  /** Set for a student, whose pages give way to a notice while their access is suspended for an overdue payment */
+  studentOrganizationId: string | null
 }
 
 /** The active page, or a notice in its place while the organization can't be used */
-function DashboardPanel({ organizationStatus, organizationName, isOwner }: DashboardPanelProps) {
+function DashboardPanel({ organizationStatus, organizationName, isOwner, studentOrganizationId }: DashboardPanelProps) {
   const matchRoute = useMatchRoute()
   switch (organizationStatus) {
     case 'ACTIVE':
+      if (studentOrganizationId) {
+        return (
+          <StudentAccessGate organizationId={studentOrganizationId} organizationName={organizationName}>
+            <Outlet />
+          </StudentAccessGate>
+        )
+      }
       return <Outlet />
     case 'SUSPENDED':
       return <OrganizationSuspended organizationName={organizationName} />

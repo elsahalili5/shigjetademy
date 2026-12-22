@@ -11,6 +11,7 @@ const PROFILE: OrganizationProfile = {
   id: 'org-1',
   name: 'Oxford Academy',
   type: 'ACADEMY',
+  sector: 'PRIVATE',
   country: 'XK',
   currency: 'EUR',
   size: null,

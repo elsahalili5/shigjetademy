@@ -1,18 +1,18 @@
 import type { ChangeEvent } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { COUNTRIES, createOrganizationSchema, getDefaultCurrency } from '@shigjetademy/shared/organization'
-import type { CountryCode, CreateOrganizationInput } from '@shigjetademy/shared/organization'
+import { COUNTRIES, createOrganizationFormSchema, getDefaultCurrency } from '@shigjetademy/shared/organization'
+import type { CountryCode, CreateOrganizationFormInput } from '@shigjetademy/shared/organization'
 
 const DEFAULT_COUNTRY: CountryCode = 'XK'
 
 type UseCreateOrganizationFormParams = {
-  onSubmit: (input: CreateOrganizationInput) => void
+  onSubmit: (input: CreateOrganizationFormInput) => void
 }
 
 export const useCreateOrganizationForm = ({ onSubmit }: UseCreateOrganizationFormParams) => {
-  const form = useForm<CreateOrganizationInput>({
-    resolver: zodResolver(createOrganizationSchema),
+  const form = useForm<CreateOrganizationFormInput>({
+    resolver: zodResolver(createOrganizationFormSchema),
     defaultValues: {
       name: '',
       country: DEFAULT_COUNTRY,

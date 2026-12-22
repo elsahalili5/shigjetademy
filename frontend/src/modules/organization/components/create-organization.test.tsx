@@ -9,11 +9,14 @@ import { server } from '#/test/server'
 type FillAndSubmitParams = {
   name?: string
   type?: RegExp
+  /** Left unanswered when null */
+  sector?: RegExp | null
 }
 
-const fillAndSubmit = async (user: ReturnType<typeof renderRoute>['user'], { name = 'Oxford Academy', type = /Academy/ }: FillAndSubmitParams = {}) => {
+const fillAndSubmit = async (user: ReturnType<typeof renderRoute>['user'], { name = 'Oxford Academy', type = /Academy/, sector = /^Private/ }: FillAndSubmitParams = {}) => {
   await user.type(await screen.findByLabelText('Organization name'), name)
   await user.click(screen.getByRole('radio', { name: type }))
+  if (sector) await user.click(screen.getByRole('radio', { name: sector }))
   await user.click(screen.getByRole('button', { name: /Create organization/ }))
 }
 
@@ -34,6 +37,28 @@ describe('CreateOrganization', () => {
     await fillAndSubmit(user)
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/overview'))
+  })
+
+  it('asks public or private outright, and sends the answer', async () => {
+    signInAs(buildUser())
+    let sent: unknown = null
+    server.use(
+      http.post('*/api/organizations', async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json({ error: 'stop here' }, { status: 500 })
+      }),
+    )
+    const { user } = renderRoute('/onboarding')
+
+    await fillAndSubmit(user, { name: 'Shkolla Fillore', type: /^School/, sector: null })
+    expect(await screen.findByText('Choose public or private.')).toBeInTheDocument()
+    expect(sent).toBeNull()
+
+    await user.click(screen.getByRole('radio', { name: /^Public/ }))
+    expect(screen.getByRole('radio', { name: /^Public/ })).toHaveAccessibleName(/Nobody’s access is ever paused over unpaid fees/)
+    await user.click(screen.getByRole('button', { name: /Create organization/ }))
+
+    await waitFor(() => expect(sent).toMatchObject({ name: 'Shkolla Fillore', type: 'School', sector: 'PUBLIC' }))
   })
 
   it('shows the server’s message, and clears it once the user edits the form', async () => {

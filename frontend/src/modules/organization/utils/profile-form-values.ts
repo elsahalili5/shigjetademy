@@ -12,6 +12,7 @@ const toStudentCount = (value: string | null) => STUDENT_COUNTS.find((count) => 
 export const toProfileFormValues = (profile: OrganizationProfile): Partial<UpdateOrganizationProfileInput> => ({
   name: profile.name,
   type: ORGANIZATION_TYPE_LABELS[profile.type],
+  sector: profile.sector,
   country: isCountryCode(profile.country) ? profile.country : undefined,
   currency: isCurrency(profile.currency) ? profile.currency : undefined,
   size: toStudentCount(profile.size),

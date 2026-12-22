@@ -31,6 +31,7 @@ const CLIENTS: ClientOrganization[] = [
     id: 'org-1',
     name: 'Oxford Academy',
     type: 'ACADEMY',
+    sector: 'PRIVATE',
     country: 'XK',
     status: 'SUSPENDED',
     created_at: '2026-09-01T09:00:00.000Z',

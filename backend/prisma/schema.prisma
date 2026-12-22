@@ -32,6 +32,12 @@ enum OrganizationType {
   OTHER
 }
 
+/// Who runs the organization. A public school is never suspended or restricted over unpaid invoices, for anyone in it.
+enum OrganizationSector {
+  PUBLIC
+  PRIVATE
+}
+
 enum OrganizationStatus {
   ACTIVE
   SUSPENDED
@@ -140,6 +146,12 @@ enum ActivityAction {
   GUARDIAN_UPDATED
   GUARDIAN_LINKED
   GUARDIAN_UNLINKED
+  INVOICE_PAID
+  PAYMENT_FAILED
+  INVOICE_VOIDED
+  PAYMENT_REFUNDED
+  STUDENT_ACCESS_SUSPENDED
+  STUDENT_ACCESS_RESTORED
 }
 
 /// How a guardian is related to one student; it lives on the link, so one guardian can be a mother to one child and a legal guardian to another
@@ -364,6 +376,8 @@ model Organization {
   id            String             @id @default(uuid()) @db.Uuid
   name          String
   type          OrganizationType
+  /// Public organizations are exempt from every payment-based access restriction (student-access-rules.ts)
+  sector        OrganizationSector @default(PRIVATE)
   country       String             @db.Char(2)
   currency      String             @db.Char(3)
   size          String?
@@ -564,18 +578,21 @@ model AcademicHoliday {
 /// A student the organization keeps a record of. It is not an account: academic data hangs on the student's id, never on a user's,
 /// so linking a login later never creates a second record or changes history.
 model Student {
-  id              String        @id @default(uuid()) @db.Uuid
-  organization_id String        @db.Uuid
-  first_name      String
-  last_name       String
-  date_of_birth   DateTime?     @db.Date
+  id                  String        @id @default(uuid()) @db.Uuid
+  organization_id     String        @db.Uuid
+  first_name          String
+  last_name           String
+  date_of_birth       DateTime?     @db.Date
   /// Unique in the organization; assigned as STU-0001, STU-0002… unless staff type their own
-  student_number  String
-  enrolled_on     DateTime      @default(dbgenerated("CURRENT_DATE")) @db.Date
-  status          StudentStatus @default(ACTIVE)
+  student_number      String
+  enrolled_on         DateTime      @default(dbgenerated("CURRENT_DATE")) @db.Date
+  status              StudentStatus @default(ACTIVE)
   /// The login linked to this record, at most one; none until student logins exist
-  user_id         String?       @db.Uuid
-  notes           String?
+  user_id             String?       @db.Uuid
+  notes               String?
+  /// Set while the student's own access is suspended for an invoice left unpaid past the grace period, from when; cleared once paid. Only the record of it:
+  /// whether a request is refused is worked out from the open invoices at that moment (student-access.ts), which keeps this in step and logs each change.
+  access_suspended_at DateTime?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt

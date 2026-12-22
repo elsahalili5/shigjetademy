@@ -24,6 +24,7 @@ const RESOURCE_GROUPS = [
 const LINKS = [
   { href: "/platform", label: "Platform" },
   { href: "/solutions", label: "Solutions" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/resources", label: "Resources", groups: RESOURCE_GROUPS },
   { href: "/contact", label: "Contact" },
 ];

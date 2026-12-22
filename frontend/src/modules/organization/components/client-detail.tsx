@@ -11,7 +11,7 @@ import { ROLE_LABELS } from '#/modules/auth/utils/role-labels'
 import { useClient } from '../hooks/use-client'
 import { useUpdateClientStatus } from '../hooks/use-update-client-status'
 import { currencyNames, regionNames } from '../utils/format'
-import { ORGANIZATION_TYPE_LABELS } from '../utils/labels'
+import { ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 import { ClientStatusChip } from './client-status-chip'
 import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
@@ -89,7 +89,7 @@ function ClientProfile({ client }: ClientProfileProps) {
             <div>
               <h1 className="font-display text-[clamp(1.7rem,2.6vw,2.3rem)] leading-[1.05] font-[680] tracking-[-0.03em]">{client.name}</h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-2.5 text-ink-2">
-                {ORGANIZATION_TYPE_LABELS[client.type]} · {regionNames.of(client.country)}
+                {ORGANIZATION_TYPE_LABELS[client.type]} · {ORGANIZATION_SECTOR_LABELS[client.sector]} · {regionNames.of(client.country)}
                 <ClientStatusChip status={client.status} />
               </p>
             </div>
