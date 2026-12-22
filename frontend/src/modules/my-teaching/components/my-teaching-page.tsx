@@ -5,6 +5,7 @@ import type { MyTeaching, MyTeachingCover, MyTeachingCoverGroup, MyTeachingGroup
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { Detail, HomeSkeleton, PeriodDetail } from '#/components/HomeDetails'
 import { LoadError } from '#/components/LoadError'
+import { CalendarFeedButton } from '#/modules/calendar-feed/components/calendar-feed-button'
 import { RescheduledLessons } from '#/components/RescheduledLessons'
 import { SectionCard } from '#/components/SectionCard'
 import { StatusTabs } from '#/components/StatusTabs'
@@ -35,7 +36,9 @@ export function MyTeachingPage({ organizationId, organizationName, firstName, ti
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={GraduationCap} title="My teaching" subtitle={organizationName} />
+      <DashboardPageHeader icon={GraduationCap} title="My teaching" subtitle={organizationName}>
+        <CalendarFeedButton organizationId={organizationId} />
+      </DashboardPageHeader>
       {/* Spans the panel's full width, inside the page's side padding */}
       <div className="px-[clamp(20px,3.4vw,44px)] pb-6">
         <WelcomeBanner firstName={firstName} organizationName={organizationName} timeZone={timeZone} myTeaching={myTeaching.data} />

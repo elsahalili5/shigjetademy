@@ -6,6 +6,7 @@ import academicPeriodsRoutes from '@modules/academic-periods/academic-periods.ro
 import activityRoutes from '@modules/activity/activity.routes.ts'
 import assignmentRoutes from '@modules/assignments/assignments.routes.ts'
 import attendanceRoutes from '@modules/attendance/attendance.routes.ts'
+import calendarFeedRoutes, { calendarFeedPublicRoutes } from '@modules/calendar-feed/calendar-feed.routes.ts'
 import authRoutes from '@modules/auth/auth.routes.ts'
 import courseRoutes from '@modules/courses/courses.routes.ts'
 import gradeRoutes from '@modules/grades/grades.routes.ts'
@@ -64,6 +65,8 @@ app.use(
 app.use('/api/activity', activityRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/invitations', invitationRoutes)
+app.use('/api/calendar', calendarFeedPublicRoutes)
+app.use('/api/organizations', calendarFeedRoutes)
 app.use('/api/organizations', organizationRoutes)
 app.use('/api/organizations', studentDocumentsRoutes)
 app.use('/api/platform', platformSettingsRoutes)

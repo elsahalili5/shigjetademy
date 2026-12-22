@@ -1016,9 +1016,21 @@ model Membership {
   marked_hand_ins    AssignmentSubmission[]
   tests              Test[]
   recorded_results   TestResult[]
+  calendar_feed      CalendarFeed?
 
   @@unique([user_id, organization_id])
   @@index([organization_id, role])
+}
+
+/// A member's private calendar link, so Google or Apple Calendar can subscribe to their timetable. Calendar apps can't sign in, so the token in
+/// the address is the key; it is kept readable so the member can copy the link again, and resetting it replaces the row's token.
+model CalendarFeed {
+  id            String   @id @default(uuid()) @db.Uuid
+  membership_id String   @unique @db.Uuid
+  token         String   @unique
+  created_at    DateTime @default(now())
+
+  membership Membership @relation(fields: [membership_id], references: [id], onDelete: Cascade)
 }
 
 /// An invitation to join an organization by email. The link's token is stored only as its sha256 hash.

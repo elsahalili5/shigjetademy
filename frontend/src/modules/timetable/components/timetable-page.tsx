@@ -3,6 +3,7 @@ import type { WeekStart } from '@shigjetademy/shared/organization-settings'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { HomeSkeleton } from '#/components/HomeDetails'
 import { LoadError } from '#/components/LoadError'
+import { CalendarFeedButton } from '#/modules/calendar-feed/components/calendar-feed-button'
 import { useMyAssignments } from '#/modules/assignments/hooks/use-my-assignments'
 import { useMySchool } from '#/modules/my-school/hooks/use-my-school'
 import { useMyTests } from '#/modules/tests/hooks/use-my-tests'
@@ -30,7 +31,9 @@ export function TimetablePage({ organizationId, organizationName, weekStart, tim
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={CalendarDays} title="Timetable" subtitle={organizationName} />
+      <DashboardPageHeader icon={CalendarDays} title="Timetable" subtitle={organizationName}>
+        <CalendarFeedButton organizationId={organizationId} />
+      </DashboardPageHeader>
       <div className="grid min-w-0 gap-4 px-[clamp(20px,3.4vw,44px)] pb-10">
         <TimetableContent
           mySchool={mySchool.data}

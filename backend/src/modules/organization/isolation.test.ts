@@ -351,6 +351,8 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'get', route: '/:organizationId/grades/students/:studentId/report' },
   { method: 'get', route: '/:organizationId/grades/students/:studentId/report-card' },
   { method: 'get', route: '/:organizationId/me/report-card' },
+  { method: 'get', route: '/:organizationId/me/calendar-feed' },
+  { method: 'post', route: '/:organizationId/me/calendar-feed' },
   { method: 'get', route: '/:organizationId/tests/groups' },
   { method: 'get', route: '/:organizationId/tests/mine' },
   { method: 'get', route: '/:organizationId/tests' },

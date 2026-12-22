@@ -13,6 +13,7 @@
     "./organization-settings": "./src/organization-settings.ts",
     "./students": "./src/students.ts",
     "./student-import": "./src/student-import.ts",
+    "./calendar-feed": "./src/calendar-feed.ts",
     "./lecturers": "./src/lecturers.ts",
     "./courses": "./src/courses.ts",
     "./money": "./src/money.ts",
