@@ -1,4 +1,5 @@
-import { Printer, TrendingUp } from 'lucide-react'
+import { FileText, Printer, TrendingUp } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import type { StudentReport } from '@shigjetademy/shared/grades'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { EmptyMessage } from '#/components/EmptyMessage'
@@ -32,10 +33,16 @@ export function StudentReportPage({ organizationId, studentId, search }: Student
     <div className="flex h-full min-w-0 flex-col overflow-y-auto print:h-auto print:overflow-visible">
       <DashboardPageHeader icon={TrendingUp} title={title} subtitle={subtitle} backTo={backTo}>
         {report.data ? (
-          <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={() => window.print()}>
-            <Printer size={17} strokeWidth={2} aria-hidden="true" />
-            Print
-          </button>
+          <>
+            <Link className="button button--primary min-h-11 px-4 text-base" to="/dashboard/performance/$studentId/report-card" params={{ studentId }} search={search}>
+              <FileText size={17} strokeWidth={2} aria-hidden="true" />
+              Report card
+            </Link>
+            <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={() => window.print()}>
+              <Printer size={17} strokeWidth={2} aria-hidden="true" />
+              Print
+            </button>
+          </>
         ) : null}
       </DashboardPageHeader>
       <div className="grid gap-4 px-[clamp(20px,3.4vw,44px)] pt-4 pb-10">

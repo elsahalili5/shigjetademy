@@ -47,6 +47,9 @@ app.use(cors())
 // A provider's webhook is verified over the exact bytes it sent, so this route reads the raw body and must come before the JSON parser
 app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }), PaymentController.receiveWebhook)
 
+// A student import carries up to a thousand spreadsheet rows, so its route reads a larger body before the general limit applies
+app.use('/api/organizations/:organizationId/students/import', express.json({ limit: '1mb' }))
+
 app.use(express.json({ limit: '20kb' }))
 
 // Serves uploaded files (e.g. profile avatars) stored on local disk; nosniff stops a browser from

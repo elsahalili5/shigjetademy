@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { FileText } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { HomeSkeleton } from '#/components/HomeDetails'
 import { LoadError } from '#/components/LoadError'
 import { SectionCard } from '#/components/SectionCard'
@@ -34,6 +36,13 @@ export function ChildProgress({ organizationId, studentId }: ChildProgressProps)
 
   return (
     <div className="grid max-w-[880px] gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-rule px-5 py-4">
+        <p className="text-ink-2">The term’s grades and attendance on one page, to print or save as PDF.</p>
+        <Link className="button button--ghost min-h-11 px-4 text-base" to="/dashboard/my-children/$studentId/report-card" params={{ studentId }}>
+          <FileText size={17} strokeWidth={2} aria-hidden="true" />
+          Report card
+        </Link>
+      </div>
       <MyChildGrades organizationId={organizationId} studentId={studentId} />
       <SectionCard title="Assignments">{assignments.data ? <AssignmentProgress assignments={assignments.data} now={now} /> : <HomeSkeleton />}</SectionCard>
       <SectionCard title="Attendance">{child.data ? <AttendanceSummary summary={child.data.summary} /> : <HomeSkeleton />}</SectionCard>

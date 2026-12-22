@@ -4,6 +4,7 @@ import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import type { SpaceViewer } from '@modules/groups/space-access.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { GradeService } from './grades.service.ts'
+import { ReportCardService } from './report-card.service.ts'
 import type { GradeGroupParam, GradeGroupQuery, GradeReportQuery, GradeStudentParam } from './grades.types.ts'
 
 type OrganizationRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam>
@@ -76,6 +77,40 @@ export const GradeController = {
       return res.status(200).json({ data: report })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to fetch the student’s report' })
+    }
+  },
+
+  // A student's report card, for staff and lecturers who may report on them
+  getReportCard: async (req: StudentReportRequest, res: Response) => {
+    try {
+      const viewer = findViewer(req)
+      if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
+      const card = await ReportCardService.getForStaff({ organizationId: req.params.organizationId, viewer, studentId: req.params.studentId, termId: req.query.term_id })
+      return res.status(200).json({ data: card })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the report card' })
+    }
+  },
+
+  // The signed-in student's own report card
+  getMyReportCard: async (req: OverviewRequest, res: Response) => {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const card = await ReportCardService.getMine({ organizationId: req.params.organizationId, userId: req.user.id, termId: req.query.term_id })
+      return res.status(200).json({ data: card })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch your report card' })
+    }
+  },
+
+  // A parent's linked child's report card; the route confirmed the link
+  getChildReportCard: async (req: OverviewRequest, res: Response) => {
+    try {
+      if (!req.childStudentId) return res.status(401).json({ error: 'Unauthorized' })
+      const card = await ReportCardService.getForChild({ organizationId: req.params.organizationId, studentId: req.childStudentId, termId: req.query.term_id })
+      return res.status(200).json({ data: card })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the report card' })
     }
   },
 

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { hasOrganizationPermission } from '@shigjetademy/shared/auth'
 import { authMiddleware } from '@shared/middleware/authMiddleware.ts'
-import { requireOrganizationAccess } from '@shared/middleware/membershipMiddleware.ts'
+import { requireMembership, requireOrganizationAccess } from '@shared/middleware/membershipMiddleware.ts'
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { organizationIdParamSchema } from '@modules/organization/organization.schema.ts'
 import { GradeController } from './grades.controller.ts'
@@ -32,6 +32,11 @@ router.get(`${GRADES}/overview/groups/:groupId`, authMiddleware, validateRequest
 
 // One student's report card: their work and average in each group
 router.get(`${GRADES}/students/:studentId/report`, authMiddleware, validateRequestMiddleware(gradeStudentParamSchema, 'params'), usesGrades, reportQuery, GradeController.getStudentReport)
+
+// A student's report card for a term: staff and lecturers for a student they report on, and the student for their own
+router.get(`${GRADES}/students/:studentId/report-card`, authMiddleware, validateRequestMiddleware(gradeStudentParamSchema, 'params'), usesGrades, reportQuery, GradeController.getReportCard)
+
+router.get('/:organizationId/me/report-card', authMiddleware, organizationParam, requireMembership(['STUDENT']), reportQuery, GradeController.getMyReportCard)
 
 // One group's students by assignments with points and tests
 router.get(GRADES, authMiddleware, organizationParam, usesGrades, validateRequestMiddleware(gradeGroupQuerySchema, 'query'), GradeController.getGradebook)

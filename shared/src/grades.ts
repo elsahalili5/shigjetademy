@@ -1,6 +1,7 @@
 // Grades: a read-only gradebook filled in from marked assignment hand-ins and recorded test results. Nothing is stored for it; each cell and average is worked out when it is read.
 import { z } from 'zod'
 import type { AcademicTerm } from './academic-periods.ts'
+import type { StudentAttendanceSummary } from './student-roster.ts'
 
 export const gradeGroupQuerySchema = z.object({
   group_id: z.uuid('Choose a group.'),
@@ -140,4 +141,27 @@ export type GroupReport = ReportTerms & {
 export type StudentReport = ReportTerms & {
   student: GradeStudent
   groups: StudentGroupGrades[]
+}
+
+/** One group on a report card: its lecturer, the student's average over marked work, how much work was marked or missing, and attendance in the term */
+export type ReportCardGroup = {
+  group: GradeGroup
+  /** The group's lecturer today; null without one */
+  lecturer_name: string | null
+  average: GradeAverage | null
+  marked_count: number
+  missing_count: number
+  attendance: StudentAttendanceSummary
+}
+
+/** A student's report card for one term, from the grades and attendance already in the app, ready to print */
+export type ReportCard = ReportTerms & {
+  organization: { name: string; address: string | null; phone: string | null; email: string | null }
+  student: GradeStudent & { student_number: string; date_of_birth: string | null }
+  groups: ReportCardGroup[]
+  /** Over every group's marked work together */
+  average: GradeAverage | null
+  attendance: StudentAttendanceSummary
+  /** The organization's calendar day it was produced */
+  issued_on: string
 }

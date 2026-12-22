@@ -7,6 +7,8 @@ import { studentParamSchema } from '@modules/students/students.schema.ts'
 import { AssignmentController } from '@modules/assignments/assignments.controller.ts'
 import { MaterialController } from '@modules/materials/materials.controller.ts'
 import { materialSpaceSchema } from '@modules/materials/materials.schema.ts'
+import { GradeController } from '@modules/grades/grades.controller.ts'
+import { gradeReportQuerySchema } from '@modules/grades/grades.schema.ts'
 import { PaymentController } from '@modules/payments/payments.controller.ts'
 import { invoiceParamSchema } from '@modules/payments/payments.controller.ts'
 import { TestController } from '@modules/tests/tests.controller.ts'
@@ -69,6 +71,9 @@ router.get(`${CHILD_MATERIAL}/download`, ...asChild, validateRequestMiddleware(c
 router.get(`${CHILD}/invoices`, ...asChild, childParam, actAsLinkedChild, PaymentController.listChildInvoices)
 
 router.get(`${CHILD}/access`, ...asChild, childParam, actAsLinkedChild, PaymentController.getChildAccess)
+
+// A child's report card for a term
+router.get(`${CHILD}/report-card`, ...asChild, childParam, validateRequestMiddleware(gradeReportQuerySchema, 'query'), actAsLinkedChild, GradeController.getChildReportCard)
 
 router.post('/:organizationId/me/children/:studentId/invoices/:invoiceId/checkout', ...asChild, validateRequestMiddleware(invoiceParamSchema.extend(studentParamSchema.shape), 'params'), actAsLinkedChild, PaymentController.checkoutChild)
 

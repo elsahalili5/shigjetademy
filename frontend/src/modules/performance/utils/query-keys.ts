@@ -17,5 +17,6 @@ const CURRENT_TERM = 'current'
 export const performanceQueryKeys = {
   overview: ({ organizationId, termId }: OverviewKeyParams) => ['organizations', organizationId, 'grades', 'overview', termId ?? CURRENT_TERM] as const,
   groupReport: ({ organizationId, groupId, termId }: GroupReportKeyParams) => ['organizations', organizationId, 'grades', 'overview', termId ?? CURRENT_TERM, 'groups', groupId] as const,
+  reportCard: ({ organizationId, owner, termId }: OverviewKeyParams & { owner: string }) => ['organizations', organizationId, 'report-card', owner, termId ?? CURRENT_TERM] as const,
   studentReport: ({ organizationId, studentId, termId }: StudentReportKeyParams) => ['organizations', organizationId, 'grades', 'overview', termId ?? CURRENT_TERM, 'students', studentId] as const,
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { TrendingUp } from 'lucide-react'
+import { FileText, TrendingUp } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import type { StudentAssignment } from '@shigjetademy/shared/assignments'
 import type { StudentGroupGrades } from '@shigjetademy/shared/grades'
 import type { MyAttendance } from '@shigjetademy/shared/students'
@@ -41,7 +42,12 @@ export function MyProgressPage({ organizationId, organizationName }: MyProgressP
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={TrendingUp} title="My progress" subtitle={organizationName} />
+      <DashboardPageHeader icon={TrendingUp} title="My progress" subtitle={organizationName}>
+        <Link className="button button--ghost min-h-11 px-4 text-base" to="/dashboard/report-card">
+          <FileText size={17} strokeWidth={2} aria-hidden="true" />
+          Report card
+        </Link>
+      </DashboardPageHeader>
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         <MyProgressContent
           grades={grades.data}

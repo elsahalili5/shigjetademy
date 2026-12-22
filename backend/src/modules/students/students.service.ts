@@ -47,7 +47,7 @@ const STUDENT_NUMBER_PREFIX = 'STU-'
 const STUDENT_NUMBER_DIGITS = 4
 
 /** One past the highest STU-number the organization has used, archived students included, so a number is never handed out twice */
-const nextStudentNumber = async ({ tx, organizationId }: OrganizationScope) => {
+export const nextStudentNumber = async ({ tx, organizationId }: OrganizationScope) => {
   // Up to 9 digits, so a hand-typed number that is far too long can't overflow the cast
   const [row] = await tx.$queryRaw<{ highest: number | null }[]>`
     SELECT MAX(substring(student_number FROM '^STU-([0-9]{1,9})$')::int) AS highest

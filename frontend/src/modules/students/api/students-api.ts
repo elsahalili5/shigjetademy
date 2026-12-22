@@ -1,5 +1,6 @@
 import { apiClient } from '#/api/client'
 import type { InviteRecordInput } from '@shigjetademy/shared/invitations'
+import type { ImportStudentsInput, ImportStudentsResult } from '@shigjetademy/shared/student-import'
 import type { CreateStudentInput, ListStudentsQuery, Student, StudentGroupOption, StudentPage, UpdateStudentInput } from '@shigjetademy/shared/students'
 
 type ListStudentsParams = ListStudentsQuery & {
@@ -24,7 +25,12 @@ type InviteStudentParams = StudentActionParams & InviteRecordInput
 
 const invitationPath = ({ organizationId, studentId }: StudentActionParams) => `/organizations/${organizationId}/students/${studentId}/invitation`
 
+type ImportStudentsParams = ImportStudentsInput & {
+  organizationId: string
+}
+
 export const studentsApi = {
+  importRows: ({ organizationId, ...input }: ImportStudentsParams) => apiClient.post<ImportStudentsResult, ImportStudentsInput>(`/organizations/${organizationId}/students/import`, input),
   list: ({ organizationId, ...params }: ListStudentsParams) => apiClient.get<StudentPage>(`/organizations/${organizationId}/students`, { params }),
   groupOptions: (organizationId: string) => apiClient.get<StudentGroupOption[]>(`/organizations/${organizationId}/students/groups`),
   create: ({ organizationId, ...input }: CreateStudentParams) => apiClient.post<Student, CreateStudentInput>(`/organizations/${organizationId}/students`, input),

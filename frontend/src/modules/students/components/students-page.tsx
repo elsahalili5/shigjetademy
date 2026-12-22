@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Plus, Search, Users } from 'lucide-react'
+import { Plus, Search, Upload, Users } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { useNavigate } from '@tanstack/react-router'
 import { getStudentName, STUDENT_STATUSES } from '@shigjetademy/shared/students'
+import type { ImportStudentsResult } from '@shigjetademy/shared/student-import'
 import type { Student, StudentStatus } from '@shigjetademy/shared/students'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { LoadError } from '#/components/LoadError'
@@ -20,6 +21,7 @@ import { StudentActions } from './student-actions'
 import type { StudentInvitationChange, StudentStatusChange } from './student-actions'
 import { StudentDialog } from './student-dialog'
 import type { StudentDialogMode } from './student-dialog'
+import { StudentImportDialog } from './student-import-dialog'
 import { StudentInviteDialog } from './student-invite-dialog'
 import type { StudentInviteTarget } from './student-invite-dialog'
 import { StudentTable } from './student-table'
@@ -43,6 +45,7 @@ interface StudentsPageProps {
 export function StudentsPage({ organizationId, organizationName }: StudentsPageProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inviteDialogRef = useRef<HTMLDialogElement>(null)
+  const importDialogRef = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
   const searchId = useId()
   const studentSearch = useDebouncedSearch()
@@ -62,6 +65,14 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
   const handleAdd = () => {
     setDialogMode((current) => ({ kind: 'add', openCount: current.kind === 'add' ? current.openCount + 1 : 0 }))
     dialogRef.current?.showModal()
+  }
+
+  const handleImport = () => {
+    importDialogRef.current?.showModal()
+  }
+
+  const handleImported = (result: ImportStudentsResult) => {
+    setNotice({ tone: 'success', text: `Imported ${result.imported_count} ${result.imported_count === 1 ? 'student' : 'students'}.` })
   }
 
   const handleEdit = (student: Student) => {
@@ -139,6 +150,12 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
         <TableToolbar
           addLabel="Add student"
           onAdd={handleAdd}
+          actions={
+            <button type="button" className="button button--ghost min-h-10 px-3.5 text-[0.95rem]" onClick={handleImport}>
+              <Upload size={16} strokeWidth={2.2} aria-hidden="true" />
+              Import
+            </button>
+          }
           search={
             <div className="flex min-w-0 items-center gap-2 max-[560px]:flex-wrap">
               <div className="relative w-[min(100%,340px)]">
@@ -181,6 +198,7 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
 
       <StudentDialog dialogRef={dialogRef} organizationId={organizationId} mode={dialogMode} onSaved={handleSaved} />
       <StudentInviteDialog dialogRef={inviteDialogRef} organizationId={organizationId} target={inviteTarget} onInvited={handleInvited} />
+      <StudentImportDialog dialogRef={importDialogRef} organizationId={organizationId} onImported={handleImported} />
     </div>
   )
 }

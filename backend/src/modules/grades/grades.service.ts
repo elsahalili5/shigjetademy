@@ -325,6 +325,25 @@ export const loadReportScope = async ({ organizationId, termId }: { organization
   return { reportTerms, termFilter }
 }
 
+/**
+ * The student and the groups of theirs a staff member or lecturer may report on: those the viewer reaches that the student is actively enrolled in.
+ * A lecturer sharing no group with the student gets 404, as for one that doesn't exist.
+ */
+export const findReportStudentGroups = async ({ organizationId, viewer, studentId }: Omit<StudentScope, 'termId'>) => {
+  requireGrader(viewer)
+  const [viewerSpaces, student] = await Promise.all([
+    loadViewerSpaces({ organizationId, viewer }),
+    prisma.student.findFirst({
+      where: { id: studentId, organization_id: organizationId },
+      select: { id: true, first_name: true, last_name: true, group_enrolments: { where: activeEnrolments, select: { group_id: true } } },
+    }),
+  ])
+  const enrolledIds = new Set(student?.group_enrolments.map((enrolment) => enrolment.group_id))
+  const groups = viewerSpaces.spaces.filter((space) => space.kind === 'GROUP' && enrolledIds.has(space.id)).map(toGradeGroup)
+  if (!student || (!viewerSpaces.isStaff && groups.length === 0)) throw new HttpError(404, 'Student not found')
+  return { student, groups }
+}
+
 export const GradeService = {
   listGroups: async (scope: ViewerScope): Promise<GradeGroup[]> => {
     requireGrader(scope.viewer)
@@ -376,18 +395,7 @@ export const GradeService = {
 
   // The groups the viewer reaches that the student is actively enrolled in; a lecturer sharing no group with the student gets 404, as for one that doesn't exist
   getStudentReport: async ({ organizationId, viewer, studentId, termId }: StudentScope): Promise<StudentReport> => {
-    requireGrader(viewer)
-    const [viewerSpaces, { reportTerms, termFilter }, student] = await Promise.all([
-      loadViewerSpaces({ organizationId, viewer }),
-      loadReportScope({ organizationId, termId }),
-      prisma.student.findFirst({
-        where: { id: studentId, organization_id: organizationId },
-        select: { id: true, first_name: true, last_name: true, group_enrolments: { where: activeEnrolments, select: { group_id: true } } },
-      }),
-    ])
-    const enrolledIds = new Set(student?.group_enrolments.map((enrolment) => enrolment.group_id))
-    const groups = viewerSpaces.spaces.filter((space) => space.kind === 'GROUP' && enrolledIds.has(space.id)).map(toGradeGroup)
-    if (!student || (!viewerSpaces.isStaff && groups.length === 0)) throw new HttpError(404, 'Student not found')
+    const [{ student, groups }, { reportTerms, termFilter }] = await Promise.all([findReportStudentGroups({ organizationId, viewer, studentId }), loadReportScope({ organizationId, termId })])
     return {
       ...reportTerms,
       student: toStudent(student),
