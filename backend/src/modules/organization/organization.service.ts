@@ -256,10 +256,11 @@ export const OrganizationService = {
   },
 
   // One guarded write, so an owner deactivating at the same moment can't be overwritten; only a real change is logged
+  // A public school is never suspended: its fees may be paid by a municipality, so its access stays open whatever its payment status
   updateOrganizationStatus: ({ organizationId, actorId, data }: UpdateOrganizationStatusParams) =>
     prisma.$transaction(async (tx) => {
       const { count } = await tx.organization.updateMany({
-        where: { id: organizationId, status: { notIn: ['DEACTIVATED', data.status] } },
+        where: { id: organizationId, status: { notIn: ['DEACTIVATED', data.status] }, ...(data.status === 'SUSPENDED' ? { sector: 'PRIVATE' } : {}) },
         data: { status: data.status },
       })
       if (count > 0) {
@@ -267,9 +268,12 @@ export const OrganizationService = {
         return { id: organizationId, status: data.status }
       }
 
-      const current = await tx.organization.findUnique({ where: { id: organizationId }, select: { status: true } })
+      const current = await tx.organization.findUnique({ where: { id: organizationId }, select: { status: true, sector: true } })
       if (!current) {
         throw new HttpError(404, 'Client not found')
+      }
+      if (data.status === 'SUSPENDED' && current.sector === 'PUBLIC') {
+        throw new HttpError(409, 'Public schools can’t be suspended. Their access stays open whatever their payment status.')
       }
       if (current.status === 'DEACTIVATED') {
         throw new HttpError(409, 'The owner deactivated this organization')

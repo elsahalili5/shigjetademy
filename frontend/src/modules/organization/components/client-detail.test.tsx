@@ -71,6 +71,15 @@ describe('ClientDetail', () => {
     expect(screen.getByText('Suspended')).toBeInTheDocument()
   })
 
+  it('offers no suspension for a public school, and says why', async () => {
+    signInAsAdmin()
+    server.use(http.get('*/api/organizations/org-1', () => HttpResponse.json({ data: { ...CLIENT, sector: 'PUBLIC' } })))
+    renderRoute('/dashboard/clients/org-1')
+
+    expect(await screen.findByText('Public schools can’t be suspended. Their access stays open whatever their payment status.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Suspend client' })).not.toBeInTheDocument()
+  })
+
   it('shows a toast when suspending fails', async () => {
     signInAsAdmin()
     server.use(

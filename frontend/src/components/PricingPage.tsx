@@ -31,7 +31,6 @@ const INCLUDED = [
 const TERMS = [
   { term: 'Only on fees that are paid', detail: 'The commission is owed when an invoice is paid. An unpaid or cancelled invoice costs you nothing.' },
   { term: 'Refunds give it back', detail: 'Refund a payment, in full or in part, and the commission on it comes back in the same proportion.' },
-  { term: 'Online or offline, the same rate', detail: `${RATE} of the course fee, whether families pay online through Shigjetademy or your school records a cash or bank payment.` },
   { term: 'No fee, no commission', detail: 'The commission applies to course fees students pay. A course with no fee carries no commission.' },
   { term: 'Every cent in view', detail: 'Your Payments page shows what families paid, the platform commission and what you are owed, payment by payment.' },
 ]
@@ -41,7 +40,7 @@ const PRICING_FAQS = [
   { q: 'Who pays the commission, the school or the families?', a: `It comes out of the course fee. Families pay the fee you set, and your school keeps ${KEPT_RATE} of it.` },
   { q: 'What about public schools or courses with no fee?', a: 'The commission applies only to course fees students pay. A course with no fee carries no commission.' },
   { q: 'Do we pay more as we grow?', a: `The rate stays ${RATE}. More students paying fees means more commission, but there is never a charge per user, per class or per branch.` },
-  { q: `Is the ${RATE} a card processing fee?`, a: 'No. It is Shigjetademy’s platform commission on course fees, the price of using the platform, and it is the same however a fee is paid.' },
+  { q: `Is the ${RATE} a card processing fee?`, a: 'No. It is Shigjetademy’s platform commission on course fees: the price of using the platform.' },
   { q: 'How do we get started?', a: 'Book a demo. We will walk you through the platform with your own courses and fees, and set up your organization with you.' },
 ]
 

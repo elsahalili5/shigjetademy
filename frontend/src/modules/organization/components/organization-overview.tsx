@@ -1,3 +1,4 @@
+import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import type { ReactNode } from 'react'
 import { AlertCircle, History, LayoutDashboard, Mail, RotateCw, ShieldCheck } from 'lucide-react'
 import { MEMBER_ROLES } from '@shigjetademy/shared/auth'
@@ -9,7 +10,6 @@ import { MEMBER_ROLE_NOUNS } from '../utils/labels'
 import { BreakdownList } from './breakdown-list'
 import { StatTile } from './stat-tile'
 import { WeeklyChart } from './weekly-chart'
-import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 
 const SKELETON_ROWS = 3
 
@@ -24,25 +24,7 @@ export function OrganizationOverview({ organizationId, organizationName }: Organ
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <header className="bg-linear-to-b from-green-wash to-white px-[clamp(20px,3.4vw,44px)] pt-[clamp(24px,3.4vw,40px)] pb-6">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex items-start gap-4">
-            <span
-              className="grid size-14 flex-none place-items-center rounded-2xl bg-white text-green-deep shadow-[0_1px_2px_rgba(22,34,46,0.06),0_10px_24px_-12px_rgba(22,34,46,0.3)]"
-              aria-hidden="true"
-            >
-              <LayoutDashboard size={26} strokeWidth={1.7} />
-            </span>
-            <div>
-              <h1 className="font-display text-[clamp(1.7rem,2.6vw,2.3rem)] leading-[1.05] font-[680] tracking-[-0.03em]">Overview</h1>
-              <p className="mt-1.5 text-ink-2">{organizationName}</p>
-            </div>
-          </div>
-          <div className="self-center">
-            <NotificationBell />
-          </div>
-        </div>
-      </header>
+      <DashboardPageHeader icon={LayoutDashboard} title="Overview" subtitle={organizationName} />
 
       <div className="max-w-[1180px] px-[clamp(20px,3.4vw,44px)] pb-10">
         <OverviewContent status={overview.status} overview={overview.data} onRetry={() => void overview.refetch()} />

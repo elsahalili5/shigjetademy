@@ -34,6 +34,8 @@ export const requireOrganizationAccess =
       case 'ACTIVE':
         break
       case 'SUSPENDED':
+        // A public school is never suspended (the service refuses it); this keeps one open even if a row says otherwise
+        if (membership.organization.sector === 'PUBLIC') break
         return res.status(403).json({ error: 'This organization is suspended' })
       case 'DEACTIVATED':
         if (isDeactivatedAllowed) break

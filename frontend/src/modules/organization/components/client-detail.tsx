@@ -1,3 +1,4 @@
+import { HEADER_BELL_CLASS, HEADER_GRID_CLASS, HEADER_SUBTITLE_CLASS, HEADER_TITLE_CLASS } from '#/components/DashboardPageHeader'
 import { useState } from 'react'
 import { AlertCircle, ArrowLeft, Mail, RotateCw } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -81,22 +82,18 @@ function ClientProfile({ client }: ClientProfileProps) {
   return (
     <>
       <header className="bg-linear-to-b from-green-wash to-white px-[clamp(20px,3.4vw,44px)] pt-5 pb-6">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex items-start gap-4">
-            <span className="grid size-14 flex-none place-items-center rounded-2xl bg-kraft-wash font-display text-xl font-bold text-kraft-ink" aria-hidden="true">
-              {initials(client.name)}
-            </span>
-            <div>
-              <h1 className="font-display text-[clamp(1.7rem,2.6vw,2.3rem)] leading-[1.05] font-[680] tracking-[-0.03em]">{client.name}</h1>
-              <p className="mt-1.5 flex flex-wrap items-center gap-2.5 text-ink-2">
-                {ORGANIZATION_TYPE_LABELS[client.type]} · {ORGANIZATION_SECTOR_LABELS[client.sector]} · {regionNames.of(client.country)}
-                <ClientStatusChip status={client.status} />
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 self-center">
+        <div className={HEADER_GRID_CLASS}>
+          <span className="row-span-2 grid size-14 flex-none place-items-center rounded-2xl bg-kraft-wash font-display text-xl font-bold text-kraft-ink" aria-hidden="true">
+            {initials(client.name)}
+          </span>
+          <h1 className={HEADER_TITLE_CLASS}>{client.name}</h1>
+          <div className={HEADER_BELL_CLASS}>
             <NotificationBell />
           </div>
+          <p className={`${HEADER_SUBTITLE_CLASS} flex flex-wrap items-center gap-2.5`}>
+            {ORGANIZATION_TYPE_LABELS[client.type]} · {ORGANIZATION_SECTOR_LABELS[client.sector]} · {regionNames.of(client.country)}
+            <ClientStatusChip status={client.status} />
+          </p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <BackToClientsLink />
@@ -212,6 +209,10 @@ function StatusControl({ client }: StatusControlProps) {
         </button>
       </div>
     )
+  }
+
+  if (client.sector === 'PUBLIC') {
+    return <p className="max-w-[30ch] text-[0.95rem] text-ink-3">Public schools can’t be suspended. Their access stays open whatever their payment status.</p>
   }
 
   if (isConfirming) {

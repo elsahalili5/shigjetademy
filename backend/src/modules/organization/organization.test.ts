@@ -85,6 +85,23 @@ describe('client detail and status', () => {
     expect(restored.body.data.status).toBe('ACTIVE')
   })
 
+  it('never suspends a public school, and keeps one open even if its row says suspended', async () => {
+    const path = `${await clientPath()}/status`
+    await prisma.organization.updateMany({ data: { sector: 'PUBLIC' } })
+
+    const refused = await request(app).patch(path).set('Authorization', adminAuth).send({ status: 'SUSPENDED' })
+
+    expect(refused.status).toBe(409)
+    expect(refused.body.error).toContain('Public schools can’t be suspended')
+    expect((await prisma.organization.findFirstOrThrow()).status).toBe('ACTIVE')
+    expect(await prisma.activityLog.count({ where: { action: 'ORGANIZATION_SUSPENDED' } })).toBe(0)
+
+    await prisma.organization.updateMany({ data: { status: 'SUSPENDED' } })
+    const organization = await prisma.organization.findFirstOrThrow()
+    const studentAuth = await loginAs('student@oxford.test')
+    expect((await request(app).get(`/api/organizations/${organization.id}/announcements`).set('Authorization', studentAuth)).status).toBe(200)
+  })
+
   it('only accepts active or suspended', async () => {
     const response = await request(app).patch(`${await clientPath()}/status`).set('Authorization', adminAuth).send({ status: 'DEACTIVATED' })
 

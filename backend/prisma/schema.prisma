@@ -1702,6 +1702,10 @@ model Invoice {
   issued_at            DateTime      @default(now())
   paid_at              DateTime?
   voided_at            DateTime?
+  /// When the reminder before the due date was sent to the family; set once, so it goes out once
+  reminded_before_at   DateTime?
+  /// When the overdue reminder after the due date was sent; set once
+  reminded_after_at    DateTime?
 
   organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   student      Student           @relation(fields: [student_id], references: [id], onDelete: Restrict)

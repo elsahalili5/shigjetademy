@@ -164,3 +164,9 @@ export type OverdueStudent = StudentAccess & {
   status: Exclude<StudentAccessStatus, 'ACTIVE'>
   student: { id: string; first_name: string; last_name: string; student_number: string }
 }
+
+/** The family is reminded this many days before an invoice falls due */
+export const REMINDER_DAYS_BEFORE_DUE = 3
+
+/** And again this many days after, if it is still unpaid */
+export const REMINDER_DAYS_AFTER_DUE = 3

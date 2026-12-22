@@ -103,3 +103,52 @@ export const sendInvitationEmail = ({ to, inviterName, inviterEmail, organizatio
     html,
   })
 }
+
+export type PaymentReminderEmail = {
+  to: string
+  /** First name of the person written to: the parent, or the student when no parent has an email */
+  recipientFirstName: string
+  /** First name of the student the invoice is for */
+  studentFirstName: string
+  /** True when writing to the student about their own invoice */
+  isToStudent: boolean
+  organizationName: string
+  /** Where replies go: the organization's own address when it has one */
+  replyTo: string
+  description: string
+  /** The amount already formatted, like €45.00 */
+  amount: string
+  /** The due date already formatted in the organization's style, like 17 November 2026 */
+  dueDate: string
+  kind: 'BEFORE_DUE' | 'OVERDUE'
+  /** For an overdue invoice of a private school: the day the student's access would pause, formatted; null for a public school, which never pauses anyone */
+  pauseDate: string | null
+  link: string
+}
+
+/** A reminder that an invoice falls due soon, or is overdue; one per invoice and stage */
+export const sendPaymentReminderEmail = ({ to, recipientFirstName, studentFirstName, isToStudent, organizationName, replyTo, description, amount, dueDate, kind, pauseDate, link }: PaymentReminderEmail) => {
+  const whose = isToStudent ? 'your' : `${studentFirstName}’s`
+  const whoseAtStart = isToStudent ? 'Your' : `${studentFirstName}’s`
+  const isOverdue = kind === 'OVERDUE'
+  const subject = isOverdue ? `Overdue payment for ${organizationName}: ${amount}` : `Payment due on ${dueDate}: ${amount}`
+  const lead = isOverdue
+    ? `${whoseAtStart} payment to ${organizationName} was due on ${dueDate} and is still unpaid.`
+    : `${whoseAtStart} payment to ${organizationName} is due on ${dueDate}.`
+  const pauseLine = isOverdue && pauseDate ? `If it is still unpaid on ${pauseDate}, ${whose} learning access pauses until it is paid. Grades, work and attendance are all kept.` : null
+  const closing = isOverdue ? 'If you have already paid, you can ignore this email.' : 'You can pay online any time before then.'
+  const text = [`Hello ${recipientFirstName},`, '', lead, `${description}: ${amount}`, ...(pauseLine ? ['', pauseLine] : []), '', `Pay online: ${link}`, '', closing].join('\n')
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2937">
+    <p>Hello ${escapeHtml(recipientFirstName)},</p>
+    <p>${escapeHtml(lead)}</p>
+    <p><strong>${escapeHtml(description)}</strong>: ${escapeHtml(amount)}</p>
+    ${pauseLine ? `<p>${escapeHtml(pauseLine)}</p>` : ''}
+    <p><a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 20px; background: #1f2937; color: #ffffff; text-decoration: none; border-radius: 6px">Pay now</a></p>
+    <p>Or open this link: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>
+    <p>${escapeHtml(closing)}</p>
+  </body>
+</html>`
+  return deliver({ from: { name: `${organizationName} via ${SENDER_NAME}`, address: process.env.MAIL_FROM || DEFAULT_MAIL_FROM }, to, replyTo, subject, text, html })
+}

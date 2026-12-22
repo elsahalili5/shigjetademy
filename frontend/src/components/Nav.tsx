@@ -26,7 +26,6 @@ const LINKS = [
   { href: "/solutions", label: "Solutions" },
   { href: "/pricing", label: "Pricing" },
   { href: "/resources", label: "Resources", groups: RESOURCE_GROUPS },
-  { href: "/contact", label: "Contact" },
 ];
 
 const navLinkClass =
