@@ -63,6 +63,15 @@ export const resendVerificationSchema = z.object({
   email: emailSchema,
 })
 
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+})
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1).max(200),
+  password: passwordSchema,
+})
+
 export const userLoginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Enter your password.').max(72),
@@ -91,6 +100,8 @@ export type RegisterUserInput = z.infer<typeof userRegisterSchema>
 export type LoginUserInput = z.infer<typeof userLoginSchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>
 export type LogoutInput = z.infer<typeof logoutSchema>
 
@@ -129,6 +140,9 @@ export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 
 /** The login refusal for an account whose email isn't confirmed yet, so the form can offer to send the link again */
 export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED'
+
+/** The error code when a password reset link has expired or was already used */
+export const RESET_LINK_INVALID_CODE = 'RESET_LINK_INVALID'
 
 export type RefreshTokenResponse = AuthTokens
 

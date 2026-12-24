@@ -11,6 +11,7 @@ import type { SessionUser } from '@lib/session-user.ts'
 import type {
   AuthTokens,
   ChangePasswordInput,
+  ForgotPasswordInput,
   LoginUserInput,
   LoginUserResponse,
   LogoutInput,
@@ -19,11 +20,12 @@ import type {
   RegisterUserInput,
   RegisterUserResponse,
   ResendVerificationInput,
+  ResetPasswordInput,
   UpdateProfileInput,
   VerifyEmailInput,
 } from './auth.types.ts'
-import { EMAIL_NOT_VERIFIED_CODE } from '@shigjetademy/shared/auth'
-import { assertDeliverableEmail, hashToken, isResendTooSoon, sendVerification } from './email-verification.ts'
+import { EMAIL_NOT_VERIFIED_CODE, RESET_LINK_INVALID_CODE } from '@shigjetademy/shared/auth'
+import { assertDeliverableEmail, hashToken, isResendTooSoon, sendPasswordReset, sendVerification } from './email-verification.ts'
 
 const MAX_FAILED_ATTEMPTS = 5
 const MINUTE_MS = 60 * 1000
@@ -169,8 +171,49 @@ export const AuthService = {
   /** Emails a new link to an account still waiting for one; says nothing either way, so it can't tell who has an account */
   resendVerification: async ({ email }: ResendVerificationInput) => {
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, status: true } })
-    if (!user || user.status !== 'PENDING' || (await isResendTooSoon(user.id))) return
+    if (!user || user.status !== 'PENDING' || (await isResendTooSoon({ userId: user.id }))) return
     await sendVerification({ user })
+  },
+
+  /** Emails a reset link to the account; says nothing either way, so it can't tell who has an account. A disabled account gets nothing. */
+  forgotPassword: async ({ email }: ForgotPasswordInput) => {
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, status: true } })
+    if (!user || user.status === 'DISABLED' || (await isResendTooSoon({ userId: user.id, type: 'PASSWORD_RESET' }))) return
+    await sendPasswordReset({ user })
+  },
+
+  /**
+   * Opens the emailed reset link with a new password. The link reached the inbox, so it also confirms a waiting account and lifts a lock.
+   * Every other session is logged out, like a password change, and this one is signed in.
+   */
+  resetPassword: async ({ token, password }: ResetPasswordInput): Promise<LoginUserResponse> => {
+    const invalid = new HttpError(400, 'This link has expired or was already used. Ask for a new one below.', { code: RESET_LINK_INVALID_CODE })
+    const now = new Date()
+    const row = await prisma.userTokens.findUnique({ where: { token_hash: hashToken(token) }, select: { id: true, type: true, expires: true, user_id: true } })
+    if (!row || row.type !== 'PASSWORD_RESET' || row.expires <= now) {
+      throw invalid
+    }
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
+    const user = await withUserLock(row.user_id, async (tx) => {
+      const claimed = await tx.userTokens.updateMany({ where: { id: row.id, used_at: null }, data: { used_at: now } })
+      if (claimed.count === 0) throw invalid
+      const existing = await tx.user.findUniqueOrThrow({ where: { id: row.user_id }, select: { status: true } })
+      if (existing.status === 'DISABLED') throw new HttpError(403, 'Account access denied')
+      await tx.user.update({
+        where: { id: row.user_id },
+        data: { password_hash: passwordHash, status: 'ACTIVE', email_confirmed: true, access_failed_count: 0, locked_until: null },
+      })
+      // Any other link still out stops working: the password it would reset, or the address it would confirm, is settled
+      await tx.userTokens.updateMany({ where: { user_id: row.user_id, used_at: null }, data: { used_at: now } })
+      await tx.refreshTokens.updateMany({ where: { user_id: row.user_id, revoked: false }, data: { revoked: true, revoked_at: now } })
+      await tx.activityLog.create({ data: { actor_id: row.user_id, action: 'PASSWORD_CHANGED', target_user_id: row.user_id } })
+      return tx.user.findUniqueOrThrow({ where: { id: row.user_id }, select: safeUserSelect })
+    })
+    const maintenanceMessage = await getMaintenanceRefusal(user)
+    if (maintenanceMessage) {
+      throw new HttpError(503, maintenanceMessage)
+    }
+    return { user: toSessionUser(user), ...(await issueTokens({ userId: user.id, session: startSession() })) }
   },
 
   loginUser: async ({ email, password }: LoginUserInput): Promise<LoginUserResponse> => {

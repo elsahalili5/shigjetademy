@@ -178,3 +178,29 @@ export const sendVerificationEmail = ({ to, firstName, link }: VerificationEmail
   const address = process.env.MAIL_FROM || DEFAULT_MAIL_FROM
   return deliver({ from: { name: SENDER_NAME, address }, to, replyTo: address, subject: 'Confirm your email for Shigjetademy', text, html })
 }
+
+export type PasswordResetEmail = {
+  to: string
+  firstName: string
+  link: string
+}
+
+/** The link that lets someone who forgot their password choose a new one */
+export const sendPasswordResetEmail = ({ to, firstName, link }: PasswordResetEmail) => {
+  const greeting = `Hi ${firstName},`
+  const body = 'Someone asked to reset the password for your Shigjetademy account. Choose a new one with the link below.'
+  const expiry = 'The link works for 1 hour. If you didn’t ask for this, ignore this email and your password stays the same.'
+  const text = [greeting, '', body, '', `Reset your password: ${link}`, '', expiry].join('\n')
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2937">
+    <p>${escapeHtml(greeting)}</p>
+    <p>${escapeHtml(body)}</p>
+    <p><a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 20px; background: #1f2937; color: #ffffff; text-decoration: none; border-radius: 6px">Reset password</a></p>
+    <p>Or open this link: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>
+    <p>${escapeHtml(expiry)}</p>
+  </body>
+</html>`
+  const address = process.env.MAIL_FROM || DEFAULT_MAIL_FROM
+  return deliver({ from: { name: SENDER_NAME, address }, to, replyTo: address, subject: 'Reset your Shigjetademy password', text, html })
+}

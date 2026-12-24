@@ -4,12 +4,14 @@ import type { AuthTokens } from '@shigjetademy/shared/auth'
 export type {
   AuthTokens,
   ChangePasswordInput,
+  ForgotPasswordInput,
   LoginUserInput,
   LogoutInput,
   RefreshTokenInput,
   RefreshTokenResponse,
   RegisterUserInput,
   ResendVerificationInput,
+  ResetPasswordInput,
   UpdateProfileInput,
   VerifyEmailInput,
 } from '@shigjetademy/shared/auth'

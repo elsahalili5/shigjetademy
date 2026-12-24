@@ -61,6 +61,9 @@ export function LoginForm({ inviteToken }: LoginFormProps) {
           error={getFieldError<LoginUserInput>({ fieldName: 'password', formErrors: errors, backendError: login.error })}
           {...loginForm.register('password')}
         />
+        <Link to="/forgot-password" className="-mt-1 justify-self-end text-[0.95rem] font-[650] text-green-deep">
+          Forgot password?
+        </Link>
 
         {login.isError ? <FormAlert>{getErrorMessage(login.error)}</FormAlert> : null}
         {isWaitingForEmail ? <ResendVerificationButton email={loginForm.getValues('email')} /> : null}

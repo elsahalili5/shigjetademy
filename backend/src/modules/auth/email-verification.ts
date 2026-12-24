@@ -1,19 +1,23 @@
-// The link that proves a new account owns its email. Only its sha256 hash is stored, it works once and for 24 hours,
-// and asking again replaces any link still out, so only the newest email works.
+// One-time emailed links: the one that proves a new account owns its email (24 hours) and the one that resets a forgotten
+// password (1 hour). Only a link's sha256 hash is stored, it works once, and asking again replaces any link of that kind
+// still out, so only the newest email works.
 import { createHash, randomBytes } from 'node:crypto'
 import type { Prisma } from '@generated/prisma/client.ts'
 import { checkEmailDomain } from '@lib/email-domain.ts'
 import { refuseField } from '@lib/httpError.ts'
-import { sendVerificationEmail } from '@lib/mailer.ts'
+import { sendPasswordResetEmail, sendVerificationEmail } from '@lib/mailer.ts'
 import { prisma } from '@lib/prisma.ts'
 
 const HOUR_MS = 60 * 60 * 1000
 const VERIFICATION_VALID_MS = 24 * HOUR_MS
+const PASSWORD_RESET_VALID_MS = HOUR_MS
 /** A new email at most this often per account, so the resend button can't flood an inbox */
 export const RESEND_WAIT_MS = 60 * 1000
 const TOKEN_BYTES = 32
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
+
+type OneTimeLinkType = 'EMAIL_VERIFICATION' | 'PASSWORD_RESET'
 
 const appUrl = () => {
   const configured = process.env.APP_URL?.trim()
@@ -41,22 +45,41 @@ export const assertDeliverableEmail = async (email: string) => {
   }
 }
 
-type SendVerificationParams = {
+type SendLinkParams = {
   user: { id: string; email: string; first_name: string }
   db?: Prisma.TransactionClient | typeof prisma
 }
 
-/** Retires any link still out and emails a new one */
-export const sendVerification = async ({ user, db = prisma }: SendVerificationParams) => {
+type IssueLinkParams = SendLinkParams & { type: OneTimeLinkType; validMs: number }
+
+/** Retires any link of this kind still out and stores a new one; returns the raw token for the email */
+const issueLink = async ({ user, db = prisma, type, validMs }: IssueLinkParams) => {
   const token = randomBytes(TOKEN_BYTES).toString('base64url')
   const now = new Date()
-  await db.userTokens.updateMany({ where: { user_id: user.id, type: 'EMAIL_VERIFICATION', used_at: null }, data: { used_at: now } })
-  await db.userTokens.create({ data: { user_id: user.id, type: 'EMAIL_VERIFICATION', token_hash: hashToken(token), expires: new Date(now.getTime() + VERIFICATION_VALID_MS) } })
+  await db.userTokens.updateMany({ where: { user_id: user.id, type, used_at: null }, data: { used_at: now } })
+  await db.userTokens.create({ data: { user_id: user.id, type, token_hash: hashToken(token), expires: new Date(now.getTime() + validMs) } })
+  return token
+}
+
+/** Retires any confirmation link still out and emails a new one */
+export const sendVerification = async ({ user, db }: SendLinkParams) => {
+  const token = await issueLink({ user, db, type: 'EMAIL_VERIFICATION', validMs: VERIFICATION_VALID_MS })
   await sendVerificationEmail({ to: user.email, firstName: user.first_name, link: `${appUrl()}/verify-email?token=${encodeURIComponent(token)}` })
 }
 
-/** Whether the account was sent a link too recently for another */
-export const isResendTooSoon = async (userId: string) => {
-  const latest = await prisma.userTokens.findFirst({ where: { user_id: userId, type: 'EMAIL_VERIFICATION' }, orderBy: { created_at: 'desc' }, select: { created_at: true } })
+/** Retires any reset link still out and emails a new one, good for an hour */
+export const sendPasswordReset = async ({ user, db }: SendLinkParams) => {
+  const token = await issueLink({ user, db, type: 'PASSWORD_RESET', validMs: PASSWORD_RESET_VALID_MS })
+  await sendPasswordResetEmail({ to: user.email, firstName: user.first_name, link: `${appUrl()}/reset-password?token=${encodeURIComponent(token)}` })
+}
+
+type IsResendTooSoonParams = {
+  userId: string
+  type?: OneTimeLinkType
+}
+
+/** Whether the account was sent a link of this kind too recently for another */
+export const isResendTooSoon = async ({ userId, type = 'EMAIL_VERIFICATION' }: IsResendTooSoonParams) => {
+  const latest = await prisma.userTokens.findFirst({ where: { user_id: userId, type }, orderBy: { created_at: 'desc' }, select: { created_at: true } })
   return !!latest && Date.now() - latest.created_at.getTime() < RESEND_WAIT_MS
 }
