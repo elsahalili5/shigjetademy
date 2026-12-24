@@ -528,23 +528,9 @@
   }
 }
 
-/* Hero: the photo settles, the underline draws */
+/* Hero: the underline draws */
 @theme static {
   --animate-mark-draw: draw 900ms var(--ease-out) 650ms forwards;
-  --animate-media-in: media-in 1200ms var(--ease-out) both;
-  --animate-media-settle: media-settle 2000ms var(--ease-out) both;
-
-  @keyframes media-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes media-settle {
-    from {
-      transform: scale(1.08);
-    }
-  }
 }
 
 /* Before/after: notes settle in once when the photo first appears */

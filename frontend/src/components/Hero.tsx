@@ -16,9 +16,9 @@ export function Hero() {
       aria-labelledby="hero-title"
     >
       {/* The fade: solid navy where the copy sits, clearing towards the people */}
-      <figure className="absolute top-0 right-0 bottom-0 -z-20 m-0 w-[max(58%,calc(50%+160px))] bg-navy-2 after:absolute after:inset-0 after:bg-[linear-gradient(90deg,var(--navy)_0%,rgba(20,42,61,0.86)_16%,rgba(20,42,61,0.38)_42%,rgba(20,42,61,0.06)_72%),linear-gradient(0deg,var(--navy)_0%,rgba(20,42,61,0.55)_16%,rgba(20,42,61,0)_38%),linear-gradient(180deg,rgba(20,42,61,0.35)_0%,rgba(20,42,61,0)_18%)] after:content-[''] motion-safe:animate-media-in max-[900px]:bottom-auto max-[900px]:left-0 max-[900px]:h-[460px] max-[900px]:w-full max-[900px]:after:bg-[linear-gradient(0deg,var(--navy)_0%,rgba(20,42,61,0.6)_24%,rgba(20,42,61,0)_55%),linear-gradient(180deg,rgba(20,42,61,0.3)_0%,rgba(20,42,61,0)_20%)]">
+      <figure className="absolute top-0 right-0 bottom-0 -z-20 m-0 w-[max(58%,calc(50%+160px))] bg-navy-2 after:absolute after:inset-0 after:bg-[linear-gradient(90deg,var(--navy)_0%,rgba(20,42,61,0.86)_16%,rgba(20,42,61,0.38)_42%,rgba(20,42,61,0.06)_72%),linear-gradient(0deg,var(--navy)_0%,rgba(20,42,61,0.55)_16%,rgba(20,42,61,0)_38%),linear-gradient(180deg,rgba(20,42,61,0.35)_0%,rgba(20,42,61,0)_18%)] after:content-[''] max-[900px]:bottom-auto max-[900px]:left-0 max-[900px]:h-[460px] max-[900px]:w-full max-[900px]:after:bg-[linear-gradient(0deg,var(--navy)_0%,rgba(20,42,61,0.6)_24%,rgba(20,42,61,0)_55%),linear-gradient(180deg,rgba(20,42,61,0.3)_0%,rgba(20,42,61,0)_20%)]">
         <img
-          className="size-full object-cover object-[50%_30%] motion-safe:animate-media-settle"
+          className="size-full object-cover object-[50%_30%]"
           src={classPhoto}
           alt="A lecturer leans in to help a student with a tablet while classmates work on a laptop and in a notebook"
           width={928}
