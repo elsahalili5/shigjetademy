@@ -1,29 +1,39 @@
-import { useId } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
-import type { RegisterUserInput } from '@shigjetademy/shared/auth'
+import { useId, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { FormAlert } from '#/components/FormAlert'
-import { getErrorMessage, getFieldError } from '#/lib/error-message'
+import { getErrorMessage, getFieldError, getFieldErrorsFromBackendError } from '#/lib/error-message'
 import { useRegister } from '../hooks/use-register'
-import { useRegisterForm } from '../hooks/use-register-form'
+import { toRegisterInput, useRegisterForm } from '../hooks/use-register-form'
+import type { RegisterFormValues } from '../hooks/use-register-form'
 import { AuthField } from './auth-field'
+import { CheckEmail } from './check-email'
 import { SubmitButton } from './auth-form-parts'
 
-/** Sign-up for education providers: the account comes first, the organization is the next step */
+/** Sign-up for education providers: the account comes first and waits for its emailed link; the organization is the next step */
 export function SignupForm() {
   const registerForm = useRegisterForm()
   const register = useRegister()
-  const navigate = useNavigate()
-  const ids = { firstName: useId(), lastName: useId(), email: useId(), password: useId() }
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const ids = { firstName: useId(), lastName: useId(), email: useId(), password: useId(), confirmPassword: useId() }
   const { errors } = registerForm.formState
+  // A refusal tied to a field shows under that field only
+  const hasFieldError = Object.keys(getFieldErrorsFromBackendError(register.error)).length > 0
 
-  const handleSubmit = registerForm.handleSubmit((input: RegisterUserInput) => {
-    register.mutate(input, { onSuccess: () => void navigate({ to: '/onboarding' }) })
+  const handleSubmit = registerForm.handleSubmit((values: RegisterFormValues) => {
+    register.mutate(toRegisterInput(values), { onSuccess: (result) => setSentTo(result.status === 'VERIFY_EMAIL' ? result.email : null) })
   })
 
   // A server error belongs to the values that were sent; editing them clears it
   const handleEdit = () => {
     if (register.isError) register.reset()
   }
+
+  const handleChangeEmail = () => {
+    setSentTo(null)
+    register.reset()
+  }
+
+  if (sentTo) return <CheckEmail email={sentTo} onChangeEmail={handleChangeEmail} />
 
   return (
     <>
@@ -38,7 +48,7 @@ export function SignupForm() {
             label="First name"
             autoComplete="given-name"
             disabled={register.isPending}
-            error={getFieldError<RegisterUserInput>({ fieldName: 'first_name', formErrors: errors, backendError: register.error })}
+            error={getFieldError<RegisterFormValues>({ fieldName: 'first_name', formErrors: errors, backendError: register.error })}
             {...registerForm.register('first_name')}
           />
           <AuthField
@@ -46,7 +56,7 @@ export function SignupForm() {
             label="Last name"
             autoComplete="family-name"
             disabled={register.isPending}
-            error={getFieldError<RegisterUserInput>({ fieldName: 'last_name', formErrors: errors, backendError: register.error })}
+            error={getFieldError<RegisterFormValues>({ fieldName: 'last_name', formErrors: errors, backendError: register.error })}
             {...registerForm.register('last_name')}
           />
         </div>
@@ -58,7 +68,7 @@ export function SignupForm() {
           inputMode="email"
           placeholder="you@school.edu"
           disabled={register.isPending}
-          error={getFieldError<RegisterUserInput>({ fieldName: 'email', formErrors: errors, backendError: register.error })}
+          error={getFieldError<RegisterFormValues>({ fieldName: 'email', formErrors: errors, backendError: register.error })}
           {...registerForm.register('email')}
         />
         <AuthField
@@ -68,11 +78,20 @@ export function SignupForm() {
           autoComplete="new-password"
           placeholder="At least 8 characters"
           disabled={register.isPending}
-          error={getFieldError<RegisterUserInput>({ fieldName: 'password', formErrors: errors, backendError: register.error })}
+          error={getFieldError<RegisterFormValues>({ fieldName: 'password', formErrors: errors, backendError: register.error })}
           {...registerForm.register('password')}
         />
+        <AuthField
+          id={ids.confirmPassword}
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          disabled={register.isPending}
+          error={getFieldError<RegisterFormValues>({ fieldName: 'confirm_password', formErrors: errors, backendError: register.error })}
+          {...registerForm.register('confirm_password')}
+        />
 
-        {register.isError ? <FormAlert>{getErrorMessage(register.error)}</FormAlert> : null}
+        {register.isError && !hasFieldError ? <FormAlert>{getErrorMessage(register.error)}</FormAlert> : null}
 
         <SubmitButton isPending={register.isPending} label="Create account" pendingLabel="Creating your account…" />
       </form>

@@ -30,6 +30,9 @@ export const getErrorMessage = (error: unknown): string => {
   return readString(error, 'error') ?? FALLBACK_MESSAGE
 }
 
+/** The server's name for a refusal ({ code }), so a form can react to that case */
+export const getErrorCode = (error: unknown): string | undefined => (error instanceof AxiosError ? readString(error.response?.data, 'code') : undefined)
+
 /** The first message per field from the server's validation answer ({ details: { fieldErrors } }) */
 export const getFieldErrorsFromBackendError = (error: unknown): Record<string, string> => {
   if (!(error instanceof AxiosError)) {

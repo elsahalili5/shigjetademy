@@ -7,11 +7,14 @@ export type FieldErrors = Record<string, string[]>
 export class HttpError extends Error {
   readonly status: number
   readonly fieldErrors?: FieldErrors
+  /** A stable name for the refusal, so a client can react to it without reading the message */
+  readonly code?: string
 
-  constructor(status: number, message: string, options: { fieldErrors?: FieldErrors } = {}) {
+  constructor(status: number, message: string, options: { fieldErrors?: FieldErrors; code?: string } = {}) {
     super(message)
     this.status = status
     this.fieldErrors = options.fieldErrors
+    this.code = options.code
   }
 }
 
@@ -34,7 +37,8 @@ type SendErrorParams = {
 export const sendError = ({ res, error, fallback }: SendErrorParams) => {
   if (error instanceof HttpError) {
     const details = error.fieldErrors ? { details: { formErrors: [], fieldErrors: error.fieldErrors } } : {}
-    return res.status(error.status).json({ error: error.message, ...details })
+    const code = error.code ? { code: error.code } : {}
+    return res.status(error.status).json({ error: error.message, ...code, ...details })
   }
   console.error(error)
   return res.status(500).json({ error: fallback })

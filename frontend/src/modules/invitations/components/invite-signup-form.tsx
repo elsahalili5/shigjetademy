@@ -1,12 +1,13 @@
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
-import type { RegisterUserInput } from '@shigjetademy/shared/auth'
 import { FormAlert } from '#/components/FormAlert'
 import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { SubmitButton } from '#/modules/auth/components/auth-form-parts'
 import { useRegister } from '#/modules/auth/hooks/use-register'
 import { toInvitePath } from '#/modules/auth/utils/invite-redirect'
+import { toRegisterInput } from '#/modules/auth/hooks/use-register-form'
+import type { RegisterFormValues } from '#/modules/auth/hooks/use-register-form'
 import { useInviteSignupForm } from '../hooks/use-invite-signup-form'
 
 interface InviteSignupFormProps {
@@ -20,12 +21,13 @@ interface InviteSignupFormProps {
 export function InviteSignupForm({ token, email, onRegistered }: InviteSignupFormProps) {
   const signupForm = useInviteSignupForm(email)
   const register = useRegister()
-  const ids = { firstName: useId(), lastName: useId(), email: useId(), password: useId() }
+  const ids = { firstName: useId(), lastName: useId(), email: useId(), password: useId(), confirmPassword: useId() }
   const { errors } = signupForm.formState
 
-  const handleSubmit = signupForm.handleSubmit(async (input: RegisterUserInput) => {
+  const handleSubmit = signupForm.handleSubmit(async (values: RegisterFormValues) => {
     try {
-      await register.mutateAsync({ ...input, email })
+      // The invite link proves the address, so the account is signed in at once
+      await register.mutateAsync({ ...toRegisterInput(values), email, invite_token: token })
     } catch {
       // The mutation keeps the error, which the form shows below
       return
@@ -48,7 +50,7 @@ export function InviteSignupForm({ token, email, onRegistered }: InviteSignupFor
             label="First name"
             autoComplete="given-name"
             disabled={register.isPending}
-            error={getFieldError<RegisterUserInput>({ fieldName: 'first_name', formErrors: errors, backendError: register.error })}
+            error={getFieldError<RegisterFormValues>({ fieldName: 'first_name', formErrors: errors, backendError: register.error })}
             {...signupForm.register('first_name')}
           />
           <AuthField
@@ -56,7 +58,7 @@ export function InviteSignupForm({ token, email, onRegistered }: InviteSignupFor
             label="Last name"
             autoComplete="family-name"
             disabled={register.isPending}
-            error={getFieldError<RegisterUserInput>({ fieldName: 'last_name', formErrors: errors, backendError: register.error })}
+            error={getFieldError<RegisterFormValues>({ fieldName: 'last_name', formErrors: errors, backendError: register.error })}
             {...signupForm.register('last_name')}
           />
         </div>
@@ -66,7 +68,7 @@ export function InviteSignupForm({ token, email, onRegistered }: InviteSignupFor
           type="email"
           autoComplete="email"
           readOnly
-          error={getFieldError<RegisterUserInput>({ fieldName: 'email', formErrors: errors, backendError: register.error })}
+          error={getFieldError<RegisterFormValues>({ fieldName: 'email', formErrors: errors, backendError: register.error })}
           {...signupForm.register('email')}
         />
         <AuthField
@@ -76,8 +78,17 @@ export function InviteSignupForm({ token, email, onRegistered }: InviteSignupFor
           autoComplete="new-password"
           placeholder="At least 8 characters"
           disabled={register.isPending}
-          error={getFieldError<RegisterUserInput>({ fieldName: 'password', formErrors: errors, backendError: register.error })}
+          error={getFieldError<RegisterFormValues>({ fieldName: 'password', formErrors: errors, backendError: register.error })}
           {...signupForm.register('password')}
+        />
+        <AuthField
+          id={ids.confirmPassword}
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          disabled={register.isPending}
+          error={getFieldError<RegisterFormValues>({ fieldName: 'confirm_password', formErrors: errors, backendError: register.error })}
+          {...signupForm.register('confirm_password')}
         />
 
         {register.isError ? <FormAlert>{getErrorMessage(register.error)}</FormAlert> : null}

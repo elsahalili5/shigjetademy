@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { app } from '../../app.ts'
 import { prisma } from '@lib/prisma.ts'
 import { lastInviteToken } from '../../../test/fake-mailer.ts'
-import { createOrganization, createUser, loginAs, TEST_PASSWORD } from '../../../test/factories.ts'
+import { createOrganization, createUser, loginAs } from '../../../test/factories.ts'
 
 let organizationId: string
 let yllkaId: string
@@ -102,8 +102,8 @@ describe('GET /me/children', () => {
       .set('Authorization', ownerAuth)
       .send({ first_name: 'Agim', last_name: 'Gashi', email: 'agim@family.test', phone: '', relationship: 'FATHER' })
     await request(app).post(`/api/organizations/${organizationId}/guardians/${newcomer.body.data.id}/invitation`).set('Authorization', ownerAuth)
-    const registered = await request(app).post('/api/auth/register').send({ first_name: 'Agim', last_name: 'Gashi', email: 'agim@family.test', password: TEST_PASSWORD })
-    const auth = `Bearer ${registered.body.data.accessToken}`
+    await createUser({ email: 'agim@family.test', firstName: 'Agim', lastName: 'Gashi' })
+    const auth = await loginAs('agim@family.test')
     await request(app).post(`/api/invitations/${lastInviteToken()}/accept`).set('Authorization', auth)
     expect((await listChildren(auth)).body.data).toEqual([{ id: artaId, first_name: 'Arta', last_name: 'Gashi' }])
 

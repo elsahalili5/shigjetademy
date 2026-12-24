@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import pg from 'pg'
 import request from 'supertest'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { app } from '../../app.ts'
 import { prisma } from '@lib/prisma.ts'
 import { clearPlatformSettingsCache } from '@modules/platform-settings/platform-settings.service.ts'
 import { TEST_DATABASE_URL } from '../../../vitest.config.ts'
-import { createUser, TEST_PASSWORD } from '../../../test/factories.ts'
+import { createOrganization, createUser, TEST_PASSWORD } from '../../../test/factories.ts'
+import { lastInviteToken, sentEmails } from '../../../test/fake-mailer.ts'
+import { setDomainResolver } from '@lib/email-domain.ts'
 import { AuthService } from './auth.service.ts'
 import { generateRefreshToken, REFRESH_TOKEN_EXPIRY_MS, REUSE_GRACE_MS, SESSION_MAX_MS } from '@lib/jwt.ts'
 
@@ -25,17 +27,19 @@ const readMigrationStatements = (migration: string) =>
 // Written out here, not imported, so the tests check the stored format independently of the service
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 
-const register = (email: string) =>
-  request(app).post('/api/auth/register').send({ first_name: 'Elsa', last_name: 'Halili', email, password: TEST_PASSWORD })
+const register = (email: string, inviteToken?: string) =>
+  request(app).post('/api/auth/register').send({ first_name: 'Elsa', last_name: 'Halili', email, password: TEST_PASSWORD, ...(inviteToken ? { invite_token: inviteToken } : {}) })
+
+const login = (email: string, password = TEST_PASSWORD) => request(app).post('/api/auth/login').send({ email, password })
 
 describe('auth', () => {
-  it('registers a provider and returns a session without the password hash', async () => {
+  it('registers a provider without signing them in, and emails a link to confirm the address', async () => {
     const response = await register('owner@school.test')
 
     expect(response.status).toBe(201)
-    expect(response.body.data.accessToken).toEqual(expect.any(String))
-    expect(response.body.data.user.email).toBe('owner@school.test')
-    expect(response.body.data.user).not.toHaveProperty('password_hash')
+    expect(response.body.data).toEqual({ status: 'VERIFY_EMAIL', email: 'owner@school.test' })
+    expect(await prisma.user.findUniqueOrThrow({ where: { email: 'owner@school.test' }, select: { status: true, email_confirmed: true } })).toEqual({ status: 'PENDING', email_confirmed: false })
+    expect(sentEmails().map((email) => [email.to, email.subject])).toEqual([['owner@school.test', 'Confirm your email for Shigjetademy']])
   })
 
   it('refuses a password longer than the 72 bytes bcrypt reads, even when it has fewer characters', async () => {
@@ -46,12 +50,24 @@ describe('auth', () => {
     expect(response.status).toBe(400)
   })
 
-  it('refuses a second account with the same email', async () => {
-    await register('owner@school.test')
+  it('refuses a second account with the same email once the first is confirmed', async () => {
+    await createUser({ email: 'owner@school.test' })
 
     const response = await register('OWNER@school.test')
 
     expect(response.status).toBe(409)
+  })
+
+  it('lets the real owner sign up over an account nobody confirmed, and the old link stops working', async () => {
+    await register('owner@school.test')
+    const squatterLink = sentEmails().at(-1)?.text ?? ''
+
+    const response = await register('owner@school.test')
+
+    expect(response.status).toBe(201)
+    expect(await prisma.user.count({ where: { email: 'owner@school.test' } })).toBe(1)
+    const token = squatterLink.match(/token=([A-Za-z0-9_%-]+)/)?.[1] ?? ''
+    expect((await request(app).post('/api/auth/verify-email').send({ token: decodeURIComponent(token) })).status).toBe(400)
   })
 
   it('locks the account after 5 wrong passwords, even for the right one', async () => {
@@ -66,7 +82,8 @@ describe('auth', () => {
   })
 
   it('accepts a refresh token once', async () => {
-    const { body } = await register('owner@school.test')
+    await createUser({ email: 'owner@school.test' })
+    const { body } = await login('owner@school.test')
     const refresh = () => request(app).post('/api/auth/refresh-token').send({ refreshToken: body.data.refreshToken })
 
     expect((await refresh()).status).toBe(200)
@@ -75,7 +92,8 @@ describe('auth', () => {
 
   // Over HTTP the test requests reach the service one after another, so the race runs on the service itself
   it('gives a new pair to only one of several refreshes that race with the same token', async () => {
-    const { body } = await register('owner@school.test')
+    await createUser({ email: 'owner@school.test' })
+    const { body } = await login('owner@school.test')
     const refresh = () => AuthService.refreshAccessToken({ refreshToken: body.data.refreshToken })
 
     const results = await Promise.allSettled(Array.from({ length: RACING_REFRESHES }, refresh))
@@ -514,5 +532,111 @@ describe('auth', () => {
       deleteMany.mockRestore()
       consoleError.mockRestore()
     })
+  })
+})
+
+describe('confirming a new account’s email', () => {
+  const VERIFY_LINK = /\/verify-email\?token=([A-Za-z0-9_%-]+)/
+  const lastVerifyToken = () => {
+    const token = sentEmails().at(-1)?.text.match(VERIFY_LINK)?.[1]
+    if (!token) throw new Error('No verification email was sent')
+    return decodeURIComponent(token)
+  }
+  const verify = (token: string) => request(app).post('/api/auth/verify-email').send({ token })
+  const resend = (email: string) => request(app).post('/api/auth/resend-verification').send({ email })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    setDomainResolver(async () => true)
+  })
+
+  it('keeps the account from logging in until the link is opened, then signs it in once', async () => {
+    await register('owner@school.test')
+
+    const early = await login('owner@school.test')
+    expect(early.status).toBe(403)
+    expect(early.body.code).toBe('EMAIL_NOT_VERIFIED')
+    // A wrong password doesn't reveal that the account is waiting
+    expect((await login('owner@school.test', 'wrong-password')).status).toBe(401)
+
+    const token = lastVerifyToken()
+    const verified = await verify(token)
+    expect(verified.status).toBe(200)
+    expect(verified.body.data.accessToken).toEqual(expect.any(String))
+    expect(verified.body.data.user).toMatchObject({ email: 'owner@school.test' })
+    expect(verified.body.data.user).not.toHaveProperty('password_hash')
+    expect((await login('owner@school.test')).status).toBe(200)
+    expect((await verify(token)).status).toBe(400)
+  })
+
+  it('refuses a link after 24 hours', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00.000Z'))
+    await register('owner@school.test')
+    vi.setSystemTime(new Date('2026-12-02T09:00:01.000Z'))
+
+    const response = await verify(lastVerifyToken())
+
+    expect(response.status).toBe(400)
+    expect(response.body.code).toBe('VERIFICATION_LINK_INVALID')
+  })
+
+  it('sends a new link on request, retiring the old one, at most once a minute and only to a waiting account', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00.000Z'))
+    await register('owner@school.test')
+    const first = lastVerifyToken()
+
+    expect((await resend('owner@school.test')).status).toBe(200)
+    expect(sentEmails()).toHaveLength(1)
+
+    vi.setSystemTime(new Date('2026-12-01T09:01:01.000Z'))
+    await resend('owner@school.test')
+    expect(sentEmails()).toHaveLength(2)
+    expect((await verify(first)).status).toBe(400)
+    expect((await verify(lastVerifyToken())).status).toBe(200)
+
+    vi.setSystemTime(new Date('2026-12-01T09:05:00.000Z'))
+    await createUser({ email: 'active@school.test' })
+    expect((await resend('owner@school.test')).status).toBe(200)
+    expect((await resend('active@school.test')).status).toBe(200)
+    expect((await resend('nobody@school.test')).status).toBe(200)
+    expect(sentEmails()).toHaveLength(2)
+  })
+
+  it('refuses a throwaway inbox, a domain that can’t receive mail and a misspelt provider, and lets a domain through when the lookup doesn’t answer', async () => {
+    const disposable = await register('someone@mailinator.com')
+    expect(disposable.status).toBe(400)
+    expect(disposable.body.details.fieldErrors.email).toEqual(['Use a permanent email address, not a temporary inbox.'])
+
+    setDomainResolver(async () => false)
+    const fake = await register('someone@asdf-not-real.xyz')
+    expect(fake.status).toBe(400)
+    expect(fake.body.details.fieldErrors.email).toEqual(['This email address can’t receive mail. Check it for typos.'])
+
+    const typo = await register('qweqqweqwew@gmai.com')
+    expect(typo.body.details.fieldErrors.email).toEqual(['Check the spelling. Did you mean qweqqweqwew@gmail.com?'])
+    expect((await register('someone@gmial.com')).body.details.fieldErrors.email).toEqual(['Check the spelling. Did you mean someone@gmail.com?'])
+
+    setDomainResolver(async () => null)
+    expect((await register('someone@slow-dns.test')).status).toBe(201)
+    expect(await prisma.user.count()).toBe(1)
+  })
+
+  it('signs in at once from a live invitation for the same email, since the invitation reached that inbox, but not with another email', async () => {
+    const owner = await createUser({ email: 'owner@oxford.test' })
+    const organization = await createOrganization({ name: 'Oxford Academy', ownerId: owner.id })
+    const ownerAuth = `Bearer ${(await login('owner@oxford.test')).body.data.accessToken}`
+    const invite = await request(app).post(`/api/organizations/${organization.id}/invitations`).set('Authorization', ownerAuth).send({ email: 'new.admin@oxford.test', permissions: ['MANAGE_STUDENTS'] })
+    expect(invite.status, JSON.stringify(invite.body)).toBe(201)
+    const token = lastInviteToken()
+
+    const other = await register('someone.else@oxford.test', token)
+    expect(other.body.data).toEqual({ status: 'VERIFY_EMAIL', email: 'someone.else@oxford.test' })
+
+    const invited = await register('NEW.ADMIN@oxford.test', token)
+    expect(invited.status).toBe(201)
+    expect(invited.body.data).toMatchObject({ status: 'SIGNED_IN', accessToken: expect.any(String), user: { email: 'new.admin@oxford.test' } })
+    expect((await login('new.admin@oxford.test')).status).toBe(200)
   })
 })

@@ -51,6 +51,16 @@ export const userRegisterSchema = z.object({
   last_name: nameSchema('Enter your last name.'),
   email: emailSchema,
   password: passwordSchema,
+  /** The invitation link the person signs up from: it was emailed to them, so their address needs no separate confirmation */
+  invite_token: z.string().min(1).max(200).optional(),
+})
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1).max(200),
+})
+
+export const resendVerificationSchema = z.object({
+  email: emailSchema,
 })
 
 export const userLoginSchema = z.object({
@@ -111,7 +121,14 @@ export type AuthUser = {
 
 export type LoginUserResponse = AuthTokens & { user: AuthUser }
 
-export type RegisterUserResponse = LoginUserResponse
+/** Signed in straight away when signing up from an invitation; otherwise the account waits until the emailed link is opened */
+export type RegisterUserResponse = ({ status: 'SIGNED_IN' } & LoginUserResponse) | { status: 'VERIFY_EMAIL'; email: string }
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
+
+/** The login refusal for an account whose email isn't confirmed yet, so the form can offer to send the link again */
+export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED'
 
 export type RefreshTokenResponse = AuthTokens
 

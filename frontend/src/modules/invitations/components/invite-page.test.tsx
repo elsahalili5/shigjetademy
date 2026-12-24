@@ -73,7 +73,7 @@ describe('invite page', () => {
     server.use(
       http.post('*/api/auth/register', async ({ request }) => {
         registered.push(await request.json())
-        return HttpResponse.json({ data: { user: newUser, accessToken: 'a', refreshToken: 'r' } }, { status: 201 })
+        return HttpResponse.json({ data: { status: 'SIGNED_IN', user: newUser, accessToken: 'a', refreshToken: 'r' } }, { status: 201 })
       }),
     )
     const accepted = serveAccept(newUser)
@@ -83,10 +83,11 @@ describe('invite page', () => {
     await user.type(await screen.findByLabelText('First name'), 'Arta')
     await user.type(screen.getByLabelText('Last name'), 'Gashi')
     await user.type(screen.getByLabelText('Password'), 'password123')
+    await user.type(screen.getByLabelText('Confirm password'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Create account and join' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/my-school'))
-    expect(registered).toEqual([{ first_name: 'Arta', last_name: 'Gashi', email: 'arta@student.test', password: 'password123' }])
+    expect(registered).toEqual([{ first_name: 'Arta', last_name: 'Gashi', email: 'arta@student.test', password: 'password123', invite_token: TOKEN }])
     expect(accepted).toEqual([TOKEN])
     expect(localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('org-1')
     expect(await screen.findByText('STU-0007')).toBeInTheDocument()

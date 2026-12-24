@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { app } from '../../app.ts'
 import { prisma } from '@lib/prisma.ts'
 import { lastInviteToken, sentEmails } from '../../../test/fake-mailer.ts'
-import { createOrganization, createUser, loginAs, TEST_PASSWORD } from '../../../test/factories.ts'
+import { createOrganization, createUser, loginAs } from '../../../test/factories.ts'
 
 let organizationId: string
 let ownerAuth: string
@@ -23,9 +23,10 @@ const inviteGuardian = (auth = ownerAuth, id = guardianId) => request(app).post(
 
 const accept = (token: string, auth: string) => request(app).post(`/api/invitations/${token}/accept`).set('Authorization', auth)
 
+// The invited person already has an account; signing up from the invite link itself is covered in auth.test.ts
 const register = async (email: string) => {
-  const response = await request(app).post('/api/auth/register').send({ first_name: 'Drita', last_name: 'Gashi', email, password: TEST_PASSWORD })
-  return `Bearer ${response.body.data.accessToken}`
+  await createUser({ email: email.toLowerCase(), firstName: 'Drita', lastName: 'Gashi' })
+  return loginAs(email.toLowerCase())
 }
 
 const addStudent = (firstName: string, studentNumber: string) =>

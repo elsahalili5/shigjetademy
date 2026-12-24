@@ -16,7 +16,7 @@ const isOnProtectedPage = () => {
 }
 
 // A 401 from these means wrong credentials or a dead token, not an expired access token
-const NO_REFRESH_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/refresh-token', '/auth/logout']
+const NO_REFRESH_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-verification', '/auth/refresh-token', '/auth/logout']
 
 export const appendAccessTokenInterceptor = (config: InternalAxiosRequestConfig) => {
   const tokens = readStoredTokens()

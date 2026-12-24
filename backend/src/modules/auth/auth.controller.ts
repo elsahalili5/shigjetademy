@@ -5,7 +5,7 @@ import { createFileUpload } from '@lib/file-upload.ts'
 import { HttpError, sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import { AuthService } from './auth.service.ts'
-import type { ChangePasswordInput, LoginUserInput, LogoutInput, RefreshTokenInput, RegisterUserInput, UpdateProfileInput } from './auth.types.ts'
+import type { ChangePasswordInput, LoginUserInput, LogoutInput, RefreshTokenInput, RegisterUserInput, ResendVerificationInput, UpdateProfileInput, VerifyEmailInput } from './auth.types.ts'
 
 const runAvatarUpload = createFileUpload({
   fieldName: 'avatar',
@@ -23,6 +23,24 @@ export const AuthController = {
       return res.status(201).json({ message: 'Account created', data: result })
     } catch (error) {
       return sendError({ res, error, fallback: 'Registration failed' })
+    }
+  },
+
+  verifyEmail: async (req: TypedRequest<VerifyEmailInput>, res: Response) => {
+    try {
+      const result = await AuthService.verifyEmail(req.body)
+      return res.status(200).json({ message: 'Email confirmed', data: result })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to confirm the email' })
+    }
+  },
+
+  resendVerification: async (req: TypedRequest<ResendVerificationInput>, res: Response) => {
+    try {
+      await AuthService.resendVerification(req.body)
+      return res.status(200).json({ message: 'If the account is waiting for confirmation, a new link is on its way' })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to send the link' })
     }
   },
 

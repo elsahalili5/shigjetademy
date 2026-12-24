@@ -3,7 +3,9 @@ export {
   changePasswordSchema,
   logoutSchema,
   refreshTokenSchema,
+  resendVerificationSchema,
   updateProfileSchema,
   userLoginSchema,
   userRegisterSchema,
+  verifyEmailSchema,
 } from '@shigjetademy/shared/auth'

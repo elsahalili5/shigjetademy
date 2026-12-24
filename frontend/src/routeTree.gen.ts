@@ -26,6 +26,7 @@ import { Route as appSolutionsRouteImport } from './routes/(app)/solutions'
 import { Route as appTermsRouteImport } from './routes/(app)/terms'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as authSignupRouteImport } from './routes/(auth)/signup'
+import { Route as authVerifyEmailRouteImport } from './routes/(auth)/verify-email'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardModuleRouteImport } from './routes/dashboard/$module'
 import { Route as DashboardAcademicPeriodsRouteImport } from './routes/dashboard/academic-periods'
@@ -161,6 +162,11 @@ const authLoginRoute = authLoginRouteImport.update({
 const authSignupRoute = authSignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => authRouteRoute,
+} as any)
+const authVerifyEmailRoute = authVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => authRouteRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -459,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof appTermsRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
+  '/verify-email': typeof authVerifyEmailRoute
   '/dashboard/$module': typeof DashboardModuleRoute
   '/dashboard/academic-periods': typeof DashboardAcademicPeriodsRoute
   '/dashboard/announcements': typeof DashboardAnnouncementsRoute
@@ -528,6 +535,7 @@ export interface FileRoutesByTo {
   '/terms': typeof appTermsRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
+  '/verify-email': typeof authVerifyEmailRoute
   '/dashboard/$module': typeof DashboardModuleRoute
   '/dashboard/academic-periods': typeof DashboardAcademicPeriodsRoute
   '/dashboard/announcements': typeof DashboardAnnouncementsRoute
@@ -601,6 +609,7 @@ export interface FileRoutesById {
   '/(app)/terms': typeof appTermsRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/signup': typeof authSignupRoute
+  '/(auth)/verify-email': typeof authVerifyEmailRoute
   '/dashboard/$module': typeof DashboardModuleRoute
   '/dashboard/academic-periods': typeof DashboardAcademicPeriodsRoute
   '/dashboard/announcements': typeof DashboardAnnouncementsRoute
@@ -673,6 +682,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/login'
     | '/signup'
+    | '/verify-email'
     | '/dashboard/$module'
     | '/dashboard/academic-periods'
     | '/dashboard/announcements'
@@ -742,6 +752,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/login'
     | '/signup'
+    | '/verify-email'
     | '/dashboard/$module'
     | '/dashboard/academic-periods'
     | '/dashboard/announcements'
@@ -814,6 +825,7 @@ export interface FileRouteTypes {
     | '/(app)/terms'
     | '/(auth)/login'
     | '/(auth)/signup'
+    | '/(auth)/verify-email'
     | '/dashboard/$module'
     | '/dashboard/academic-periods'
     | '/dashboard/announcements'
@@ -998,6 +1010,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof authSignupRouteImport
+      parentRoute: typeof authRouteRoute
+    }
+    '/(auth)/verify-email': {
+      id: '/(auth)/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof authVerifyEmailRouteImport
       parentRoute: typeof authRouteRoute
     }
     '/dashboard/': {
@@ -1411,11 +1430,13 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 interface authRouteRouteChildren {
   authLoginRoute: typeof authLoginRoute
   authSignupRoute: typeof authSignupRoute
+  authVerifyEmailRoute: typeof authVerifyEmailRoute
 }
 
 const authRouteRouteChildren: authRouteRouteChildren = {
   authLoginRoute: authLoginRoute,
   authSignupRoute: authSignupRoute,
+  authVerifyEmailRoute: authVerifyEmailRoute,
 }
 
 const authRouteRouteWithChildren = authRouteRoute._addFileChildren(

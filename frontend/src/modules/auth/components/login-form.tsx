@@ -1,13 +1,15 @@
 import { useId } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { EMAIL_NOT_VERIFIED_CODE } from '@shigjetademy/shared/auth'
 import type { LoginUserInput } from '@shigjetademy/shared/auth'
 import { FormAlert } from '#/components/FormAlert'
-import { getErrorMessage, getFieldError } from '#/lib/error-message'
+import { getErrorCode, getErrorMessage, getFieldError } from '#/lib/error-message'
 import { useLogin } from '../hooks/use-login'
 import { useLoginForm } from '../hooks/use-login-form'
 import { getHomePath } from '../utils/session-user'
 import { AuthField } from './auth-field'
 import { SubmitButton } from './auth-form-parts'
+import { ResendVerificationButton } from './resend-verification-button'
 
 interface LoginFormProps {
   /** Set when the user came from an invite link, which they return to after logging in */
@@ -20,6 +22,7 @@ export function LoginForm({ inviteToken }: LoginFormProps) {
   const navigate = useNavigate()
   const ids = { email: useId(), password: useId() }
   const { errors } = loginForm.formState
+  const isWaitingForEmail = getErrorCode(login.error) === EMAIL_NOT_VERIFIED_CODE
 
   const handleSubmit = loginForm.handleSubmit((input: LoginUserInput) => {
     login.mutate(input, {
@@ -60,6 +63,7 @@ export function LoginForm({ inviteToken }: LoginFormProps) {
         />
 
         {login.isError ? <FormAlert>{getErrorMessage(login.error)}</FormAlert> : null}
+        {isWaitingForEmail ? <ResendVerificationButton email={loginForm.getValues('email')} /> : null}
 
         <SubmitButton isPending={login.isPending} label="Log in" pendingLabel="Logging in…" />
       </form>

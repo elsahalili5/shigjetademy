@@ -10,13 +10,15 @@ export const TEST_PASSWORD = 'password123'
 type CreateUserParams = {
   email: string
   isPlatformAdmin?: boolean
+  firstName?: string
+  lastName?: string
 }
 
-export const createUser = async ({ email, isPlatformAdmin = false }: CreateUserParams) => {
+export const createUser = async ({ email, isPlatformAdmin = false, firstName = 'Test', lastName = 'User' }: CreateUserParams) => {
   const user = await prisma.user.create({
     data: {
-      first_name: 'Test',
-      last_name: 'User',
+      first_name: firstName,
+      last_name: lastName,
       email,
       password_hash: await bcrypt.hash(TEST_PASSWORD, 4),
       status: 'ACTIVE',

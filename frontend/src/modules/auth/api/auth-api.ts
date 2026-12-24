@@ -8,12 +8,16 @@ import type {
   LogoutInput,
   RegisterUserInput,
   RegisterUserResponse,
+  ResendVerificationInput,
   UpdateProfileInput,
+  VerifyEmailInput,
 } from '@shigjetademy/shared/auth'
 
 export const authApi = {
   login: (payload: LoginUserInput) => apiClient.post<LoginUserResponse, LoginUserInput>('/auth/login', payload),
   register: (payload: RegisterUserInput) => apiClient.post<RegisterUserResponse, RegisterUserInput>('/auth/register', payload),
+  verifyEmail: (payload: VerifyEmailInput) => apiClient.post<LoginUserResponse, VerifyEmailInput>('/auth/verify-email', payload),
+  resendVerification: (payload: ResendVerificationInput) => apiClient.post<unknown, ResendVerificationInput>('/auth/resend-verification', payload),
   me: () => apiClient.get<AuthUser>('/auth/me'),
   updateProfile: (payload: UpdateProfileInput) => apiClient.put<AuthUser, UpdateProfileInput>('/auth/me', payload),
   changePassword: (payload: ChangePasswordInput) => apiClient.post<AuthTokens, ChangePasswordInput>('/auth/change-password', payload),

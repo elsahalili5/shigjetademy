@@ -9,11 +9,13 @@ export type {
   RefreshTokenInput,
   RefreshTokenResponse,
   RegisterUserInput,
+  ResendVerificationInput,
   UpdateProfileInput,
+  VerifyEmailInput,
 } from '@shigjetademy/shared/auth'
 
 export type LoginUserResponse = AuthTokens & {
   user: SessionUser
 }
 
-export type RegisterUserResponse = LoginUserResponse
+export type RegisterUserResponse = ({ status: 'SIGNED_IN' } & LoginUserResponse) | { status: 'VERIFY_EMAIL'; email: string }

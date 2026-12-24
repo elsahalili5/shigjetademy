@@ -2,11 +2,15 @@ import { Router } from 'express'
 import { authMiddleware } from '@shared/middleware/authMiddleware.ts'
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { AuthController } from './auth.controller.ts'
-import { changePasswordSchema, logoutSchema, refreshTokenSchema, updateProfileSchema, userLoginSchema, userRegisterSchema } from './auth.schema.ts'
+import { changePasswordSchema, logoutSchema, refreshTokenSchema, resendVerificationSchema, updateProfileSchema, userLoginSchema, userRegisterSchema, verifyEmailSchema } from './auth.schema.ts'
 
 const router = Router()
 
 router.post('/register', validateRequestMiddleware(userRegisterSchema), AuthController.registerUser)
+
+router.post('/verify-email', validateRequestMiddleware(verifyEmailSchema), AuthController.verifyEmail)
+
+router.post('/resend-verification', validateRequestMiddleware(resendVerificationSchema), AuthController.resendVerification)
 
 router.post('/login', validateRequestMiddleware(userLoginSchema), AuthController.loginUser)
 

@@ -152,3 +152,29 @@ export const sendPaymentReminderEmail = ({ to, recipientFirstName, studentFirstN
 </html>`
   return deliver({ from: { name: `${organizationName} via ${SENDER_NAME}`, address: process.env.MAIL_FROM || DEFAULT_MAIL_FROM }, to, replyTo, subject, text, html })
 }
+
+export type VerificationEmail = {
+  to: string
+  firstName: string
+  link: string
+}
+
+/** The link that confirms a new account's email; the account can't log in until it is opened */
+export const sendVerificationEmail = ({ to, firstName, link }: VerificationEmail) => {
+  const greeting = `Hi ${firstName},`
+  const body = 'Confirm your email to finish creating your Shigjetademy account.'
+  const expiry = 'The link works for 24 hours. If you didn’t sign up, you can ignore this email.'
+  const text = [greeting, '', body, '', `Confirm your email: ${link}`, '', expiry].join('\n')
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2937">
+    <p>${escapeHtml(greeting)}</p>
+    <p>${escapeHtml(body)}</p>
+    <p><a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 20px; background: #1f2937; color: #ffffff; text-decoration: none; border-radius: 6px">Confirm email</a></p>
+    <p>Or open this link: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>
+    <p>${escapeHtml(expiry)}</p>
+  </body>
+</html>`
+  const address = process.env.MAIL_FROM || DEFAULT_MAIL_FROM
+  return deliver({ from: { name: SENDER_NAME, address }, to, replyTo: address, subject: 'Confirm your email for Shigjetademy', text, html })
+}

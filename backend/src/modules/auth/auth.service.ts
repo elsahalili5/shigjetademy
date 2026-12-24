@@ -18,8 +18,12 @@ import type {
   RefreshTokenResponse,
   RegisterUserInput,
   RegisterUserResponse,
+  ResendVerificationInput,
   UpdateProfileInput,
+  VerifyEmailInput,
 } from './auth.types.ts'
+import { EMAIL_NOT_VERIFIED_CODE } from '@shigjetademy/shared/auth'
+import { assertDeliverableEmail, hashToken, isResendTooSoon, sendVerification } from './email-verification.ts'
 
 const MAX_FAILED_ATTEMPTS = 5
 const MINUTE_MS = 60 * 1000
@@ -96,25 +100,77 @@ type UploadAvatarParams = {
 }
 
 export const AuthService = {
-  // Education providers sign up here; everyone else joins an organization through an invitation
-  registerUser: async (data: RegisterUserInput): Promise<RegisterUserResponse> => {
-    const existingUser = await prisma.user.findUnique({ where: { email: data.email } })
-    if (existingUser) {
+  /**
+   * Education providers sign up here, and invited people from their invitation link. Signing up from a live invitation for the same email
+   * signs in at once, since the invitation reached that inbox; anyone else gets a confirmation link and can't log in until they open it.
+   */
+  registerUser: async ({ invite_token: inviteToken, ...data }: RegisterUserInput): Promise<RegisterUserResponse> => {
+    const existingUser = await prisma.user.findUnique({ where: { email: data.email }, select: { id: true, status: true } })
+    // An account never confirmed proves nothing, so signing up again takes it over; otherwise anyone could hold an address they don't own
+    if (existingUser && existingUser.status !== 'PENDING') {
       throw new HttpError(409, 'An account with this email already exists')
     }
 
-    const user = await prisma.user.create({
-      data: {
-        first_name: data.first_name,
-        last_name: data.last_name,
-        email: data.email,
-        password_hash: await bcrypt.hash(data.password, SALT_ROUNDS),
-        status: 'ACTIVE',
-      },
-      select: safeUserSelect,
-    })
+    const invitation = inviteToken
+      ? await prisma.invitation.findFirst({ where: { token_hash: hashToken(inviteToken), status: 'PENDING', expires_at: { gt: new Date() } }, select: { email: true } })
+      : null
+    const isInvited = invitation?.email.toLowerCase() === data.email
+    if (!isInvited) {
+      await assertDeliverableEmail(data.email)
+    }
 
+    const account = {
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      password_hash: await bcrypt.hash(data.password, SALT_ROUNDS),
+    }
+
+    if (isInvited) {
+      const confirmed = { ...account, status: 'ACTIVE', email_confirmed: true } as const
+      const user = existingUser
+        ? await prisma.user.update({ where: { id: existingUser.id }, data: confirmed, select: safeUserSelect })
+        : await prisma.user.create({ data: confirmed, select: safeUserSelect })
+      return { status: 'SIGNED_IN', user: toSessionUser(user), ...(await issueTokens({ userId: user.id, session: startSession() })) }
+    }
+
+    const waiting = { ...account, status: 'PENDING' } as const
+    const userSelect = { id: true, email: true, first_name: true } as const
+    const user = existingUser
+      ? await prisma.user.update({ where: { id: existingUser.id }, data: waiting, select: userSelect })
+      : await prisma.user.create({ data: waiting, select: userSelect })
+    try {
+      await sendVerification({ user })
+    } catch (error) {
+      // The account stays waiting; logging in offers to send the link again
+      console.error('Failed to send the verification email', error)
+    }
+    return { status: 'VERIFY_EMAIL', email: user.email }
+  },
+
+  /** Opens the emailed link: confirms the account and signs it in. A link works once and for 24 hours. */
+  verifyEmail: async ({ token }: VerifyEmailInput): Promise<LoginUserResponse> => {
+    const invalid = new HttpError(400, 'This link has expired or was already used. Enter your email below to get a new one.', { code: 'VERIFICATION_LINK_INVALID' })
+    const now = new Date()
+    const row = await prisma.userTokens.findUnique({ where: { token_hash: hashToken(token) }, select: { id: true, type: true, expires: true, user_id: true } })
+    if (!row || row.type !== 'EMAIL_VERIFICATION' || row.expires <= now) {
+      throw invalid
+    }
+    const user = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.userTokens.updateMany({ where: { id: row.id, used_at: null }, data: { used_at: now } })
+      if (claimed.count === 0) throw invalid
+      const pending = await tx.user.updateMany({ where: { id: row.user_id, status: 'PENDING' }, data: { status: 'ACTIVE', email_confirmed: true } })
+      if (pending.count === 0) throw invalid
+      return tx.user.findUniqueOrThrow({ where: { id: row.user_id }, select: safeUserSelect })
+    })
     return { user: toSessionUser(user), ...(await issueTokens({ userId: user.id, session: startSession() })) }
+  },
+
+  /** Emails a new link to an account still waiting for one; says nothing either way, so it can't tell who has an account */
+  resendVerification: async ({ email }: ResendVerificationInput) => {
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, status: true } })
+    if (!user || user.status !== 'PENDING' || (await isResendTooSoon(user.id))) return
+    await sendVerification({ user })
   },
 
   loginUser: async ({ email, password }: LoginUserInput): Promise<LoginUserResponse> => {
@@ -130,14 +186,27 @@ export const AuthService = {
       user.status = 'ACTIVE'
       user.access_failed_count = 0
     }
+    // A waiting account's lock lifts the same way but leaves it waiting
+    if (user.status === 'PENDING' && !!user.locked_until && user.locked_until <= new Date()) {
+      await prisma.user.update({ where: { id: user.id }, data: { access_failed_count: 0, locked_until: null } })
+      user.access_failed_count = 0
+      user.locked_until = null
+    }
+
+    // A waiting account is never moved to LOCKED, since a lifted lock makes an account ACTIVE; its lock is the time alone
+    if (user.status === 'PENDING' && user.locked_until && user.locked_until > new Date()) {
+      throw new HttpError(403, lockedMessage(user.locked_until))
+    }
 
     switch (user.status) {
       case 'ACTIVE':
         break
       case 'LOCKED':
         throw new HttpError(403, lockedMessage(user.locked_until))
-      case 'DISABLED':
+      // A waiting account checks its password first, so only its owner learns it needs confirming
       case 'PENDING':
+        break
+      case 'DISABLED':
         throw new HttpError(403, 'Account access denied')
       default: {
         const unhandled: never = user.status
@@ -158,7 +227,7 @@ export const AuthService = {
             where: { id: user.id },
             data: {
               access_failed_count: failedCount,
-              status: isLocking ? 'LOCKED' : user.status,
+              status: isLocking && user.status !== 'PENDING' ? 'LOCKED' : user.status,
               locked_until: isLocking ? lockedUntil : null,
             },
           }),
@@ -174,6 +243,10 @@ export const AuthService = {
 
     if (user.access_failed_count !== 0) {
       await prisma.user.update({ where: { id: user.id }, data: { access_failed_count: 0 } })
+    }
+
+    if (user.status === 'PENDING') {
+      throw new HttpError(403, 'Confirm your email first. Open the link we sent you, or send a new one.', { code: EMAIL_NOT_VERIFIED_CODE })
     }
 
     const safeUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: safeUserSelect })
