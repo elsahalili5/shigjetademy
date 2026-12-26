@@ -61,12 +61,13 @@ export type TimeZone = (typeof TIME_ZONES)[number]
 
 const FALLBACK_TIME_ZONE: TimeZone = 'Europe/Belgrade'
 
-/** The settings an organization has until its owner saves their own: the time zone from its country, Monday, day-month-year and student messaging on */
+/** The settings an organization has until its owner saves their own: the time zone from its country, Monday, day-month-year, student messaging and absence alerts on */
 const getDefaultOrganizationSettings = (country: string): OrganizationSettings => ({
   time_zone: COUNTRIES.find((entry) => entry.code === country)?.time_zone ?? FALLBACK_TIME_ZONE,
   week_start: DEFAULT_WEEK_START,
   date_format: DEFAULT_DATE_FORMAT,
   student_messaging_enabled: true,
+  absence_alerts_enabled: true,
 })
 
 const isTimeZone = (value: string): value is TimeZone => TIME_ZONES.some((zone) => zone === value)
@@ -77,6 +78,7 @@ type StoredOrganizationSettings = {
   week_start: WeekStart
   date_format: DateFormat
   student_messaging_enabled: boolean
+  absence_alerts_enabled: boolean
 }
 
 type ResolveOrganizationSettingsParams = {
@@ -96,6 +98,7 @@ export const updateOrganizationSettingsSchema = z.object({
   week_start: z.enum(WEEK_STARTS, 'Choose Monday or Sunday.'),
   date_format: z.enum(DATE_FORMATS, 'Choose how dates are written.'),
   student_messaging_enabled: z.boolean('Choose whether students may message their teachers and admins.'),
+  absence_alerts_enabled: z.boolean('Choose whether parents hear when their child is absent.'),
 })
 
 export type UpdateOrganizationSettingsInput = z.infer<typeof updateOrganizationSettingsSchema>
@@ -125,10 +128,11 @@ export const reactivateOrganizationSchema = z.object({
 
 export type ReactivateOrganizationInput = z.infer<typeof reactivateOrganizationSchema>
 
-/** How the whole organization runs: when its week starts, its time zone, how its dates are written and whether students may message their teachers and admins */
+/** How the whole organization runs: when its week starts, its time zone, how its dates are written, whether students may message their teachers and admins, and whether parents hear about absences */
 export type OrganizationSettings = {
   time_zone: TimeZone
   week_start: WeekStart
   date_format: DateFormat
   student_messaging_enabled: boolean
+  absence_alerts_enabled: boolean
 }

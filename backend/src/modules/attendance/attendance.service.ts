@@ -7,6 +7,7 @@ import { getOrganizationNow } from '@lib/current-period.ts'
 import { HttpError } from '@lib/httpError.ts'
 import { lockOrganization } from '@lib/organization-lock.ts'
 import { prisma } from '@lib/prisma.ts'
+import { withdrawAbsenceAlert } from './absence-alerts.ts'
 import { canEditRegister, getPermanentLecturerId, getRegisterWindow, getSession, getSessions, getSubstitution, getTeachingLecturerId } from './lesson-calendar.ts'
 import type { LessonGroup, RegisterAccess } from './lesson-calendar.ts'
 import { findLecturerId } from './lecturer-lookup.ts'
@@ -317,7 +318,7 @@ export const AttendanceService = {
     return readRegister({ db: prisma, register, date: scope.date })
   },
 
-  // One row per student and session, so changing a mark updates it
+  // One row per student and session, so changing a mark updates it. Parents hear about an absence from the alert job a few minutes later.
   markStudent: ({ studentId, status, ...scope }: MarkStudentParams) =>
     prisma.$transaction(async (tx): Promise<AttendanceStudent> => {
       const { organizationId, viewer, groupId, date } = scope
@@ -332,8 +333,11 @@ export const AttendanceService = {
         where: { group_id_student_id_date_start_time: key },
         create: { ...key, status, marked_by_id: viewer.userId },
         update: { status, marked_by_id: viewer.userId },
-        select: { status: true },
+        select: { id: true, status: true },
       })
+      if (previous?.status === 'ABSENT' && status !== 'ABSENT') {
+        await withdrawAbsenceAlert({ tx, recordId: record.id })
+      }
       await logCorrections({ tx, organizationId, actorId: viewer.userId, register, date, students: previous?.status === status ? [] : [student] })
       return toStudentJson({ student, status: record.status })
     }),

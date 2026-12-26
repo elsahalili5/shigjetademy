@@ -204,3 +204,37 @@ export const sendPasswordResetEmail = ({ to, firstName, link }: PasswordResetEma
   const address = process.env.MAIL_FROM || DEFAULT_MAIL_FROM
   return deliver({ from: { name: SENDER_NAME, address }, to, replyTo: address, subject: 'Reset your Shigjetademy password', text, html })
 }
+
+export type AbsenceAlertEmail = {
+  to: string
+  guardianFirstName: string
+  studentFirstName: string
+  organizationName: string
+  /** Where replies go: the organization's own address when it has one */
+  replyTo: string
+  /** The group and its course, like "Group A · English B2" */
+  lesson: string
+  /** The lesson's day already formatted, like Thursday 24 December 2026 */
+  day: string
+  /** The lesson's start, like 17:00 */
+  time: string
+  link: string
+}
+
+/** Tells a parent their child was marked absent from a lesson; one per absence */
+export const sendAbsenceAlertEmail = ({ to, guardianFirstName, studentFirstName, organizationName, replyTo, lesson, day, time, link }: AbsenceAlertEmail) => {
+  const lead = `${studentFirstName} was marked absent from ${lesson} on ${day} at ${time}.`
+  const closing = `If you weren’t expecting this, reply to this email to reach ${organizationName}.`
+  const text = [`Hello ${guardianFirstName},`, '', lead, '', `See ${studentFirstName}’s attendance: ${link}`, '', closing].join('\n')
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2937">
+    <p>Hello ${escapeHtml(guardianFirstName)},</p>
+    <p>${escapeHtml(lead)}</p>
+    <p><a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 20px; background: #1f2937; color: #ffffff; text-decoration: none; border-radius: 6px">See attendance</a></p>
+    <p>Or open this link: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>
+    <p>${escapeHtml(closing)}</p>
+  </body>
+</html>`
+  return deliver({ from: { name: `${organizationName} via ${SENDER_NAME}`, address: process.env.MAIL_FROM || DEFAULT_MAIL_FROM }, to, replyTo, subject: `${studentFirstName} was absent: ${lesson}`, text, html })
+}

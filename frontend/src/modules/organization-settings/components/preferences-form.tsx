@@ -27,7 +27,7 @@ export function PreferencesForm({ organizationId, settings }: PreferencesFormPro
   const { form } = settingsForm
   const { errors, isDirty } = form.formState
   const isPending = updateSettings.isPending
-  const ids = { timeZone: useId(), weekStart: useId(), dateFormat: useId(), studentMessaging: useId(), studentMessagingHint: useId() }
+  const ids = { timeZone: useId(), weekStart: useId(), dateFormat: useId(), studentMessaging: useId(), studentMessagingHint: useId(), absenceAlerts: useId(), absenceAlertsHint: useId() }
   const fieldError = (fieldName: keyof UpdateOrganizationSettingsInput) =>
     getFieldError<UpdateOrganizationSettingsInput>({ fieldName, formErrors: errors, backendError: updateSettings.error })
 
@@ -79,6 +79,25 @@ export function PreferencesForm({ organizationId, settings }: PreferencesFormPro
             </label>
             <span id={ids.studentMessagingHint} className="text-[0.93rem] text-ink-3">
               Students can write to the lecturers of their groups and to the school’s admins, and they can write back. When it is off, their existing conversations stay readable.
+            </span>
+          </span>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-xl border border-rule-strong px-3.5 py-3 has-disabled:bg-mist/60">
+          <input
+            id={ids.absenceAlerts}
+            type="checkbox"
+            className="mt-1 size-4 accent-green-deep"
+            aria-describedby={ids.absenceAlertsHint}
+            disabled={isPending}
+            {...form.register('absence_alerts_enabled')}
+          />
+          <span className="grid gap-0.5">
+            <label htmlFor={ids.absenceAlerts} className="font-semibold">
+              Tell parents when their child is absent
+            </label>
+            <span id={ids.absenceAlertsHint} className="text-[0.93rem] text-ink-3">
+              When a student is marked absent, their parents get a notification and an email about 10 minutes later. A mark changed back before then tells nobody.
             </span>
           </span>
         </div>

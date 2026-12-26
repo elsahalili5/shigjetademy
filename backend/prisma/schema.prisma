@@ -434,6 +434,8 @@ model OrganizationSettings {
   date_format               DateFormat @default(DAY_MONTH_YEAR)
   /// Whether students may message the lecturers of their groups and the school admins, and they them; on by default, the owner can turn it off
   student_messaging_enabled Boolean    @default(true)
+  /// Whether parents hear, in the app and by email, when their child is marked absent; on by default, the owner can turn it off
+  absence_alerts_enabled    Boolean    @default(true)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -861,17 +863,19 @@ model GroupEnrolment {
 
 /// One student's mark in the register of one lesson session: a group on a day at a start time. A group meeting twice a day has two registers.
 model AttendanceRecord {
-  id           String           @id @default(uuid()) @db.Uuid
-  group_id     String           @db.Uuid
-  student_id   String           @db.Uuid
+  id                 String           @id @default(uuid()) @db.Uuid
+  group_id           String           @db.Uuid
+  student_id         String           @db.Uuid
   /// The lesson's calendar day in the organization's time zone
-  date         DateTime         @db.Date
+  date               DateTime         @db.Date
   /// The session's wall-clock start, stored rather than read from the schedule, so a later schedule change keeps the register where it was.
   /// Rows from before sessions existed took their day's first meeting, or 00:00 on a day with none.
-  start_time   DateTime         @db.Time(0)
-  status       AttendanceStatus
+  start_time         DateTime         @db.Time(0)
+  status             AttendanceStatus
   /// Who set the current status; null once that user is deleted, and the mark stays
-  marked_by_id String?          @db.Uuid
+  marked_by_id       String?          @db.Uuid
+  /// When the student's parents were told about this absence; set once, so a register saved again tells nobody twice
+  absence_alerted_at DateTime?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -1588,6 +1592,7 @@ enum NotificationType {
   TEST_RESULT
   INBOX_MESSAGE
   INVOICE_ISSUED
+  ABSENCE
 }
 
 /// Something that happened and a member should know about, shown in their bell. Two partial unique indexes keep it from being sent twice, and

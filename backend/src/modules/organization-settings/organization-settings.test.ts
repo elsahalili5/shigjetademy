@@ -12,7 +12,7 @@ let adminAuth: string
 let ownerId: string
 let adminId: string
 
-const PREFERENCES = { time_zone: 'Europe/Tirane', week_start: 'SUNDAY', date_format: 'MONTH_DAY_YEAR', student_messaging_enabled: false } as const
+const PREFERENCES = { time_zone: 'Europe/Tirane', week_start: 'SUNDAY', date_format: 'MONTH_DAY_YEAR', student_messaging_enabled: false, absence_alerts_enabled: false } as const
 
 beforeEach(async () => {
   const owner = await createUser({ email: 'owner@oxford.test' })
@@ -30,14 +30,14 @@ describe('organization settings: general preferences', () => {
     const response = await request(app).get(settingsPath).set('Authorization', ownerAuth)
 
     expect(response.status).toBe(200)
-    expect(response.body.data).toEqual({ time_zone: 'Europe/Belgrade', week_start: 'MONDAY', date_format: 'DAY_MONTH_YEAR', student_messaging_enabled: true })
+    expect(response.body.data).toEqual({ time_zone: 'Europe/Belgrade', week_start: 'MONDAY', date_format: 'DAY_MONTH_YEAR', student_messaging_enabled: true, absence_alerts_enabled: true })
     // Reading writes nothing; the row comes with the first save
     expect(await prisma.organizationSettings.count()).toBe(0)
   })
 
   it('sends every member the organization’s settings with their session, defaults included', async () => {
     const before = await request(app).get('/api/auth/me').set('Authorization', adminAuth)
-    expect(before.body.data.memberships[0].organization).toMatchObject({ time_zone: 'Europe/Belgrade', week_start: 'MONDAY', date_format: 'DAY_MONTH_YEAR', student_messaging_enabled: true })
+    expect(before.body.data.memberships[0].organization).toMatchObject({ time_zone: 'Europe/Belgrade', week_start: 'MONDAY', date_format: 'DAY_MONTH_YEAR', student_messaging_enabled: true, absence_alerts_enabled: true })
 
     await request(app).put(settingsPath).set('Authorization', ownerAuth).send(PREFERENCES)
 

@@ -181,7 +181,7 @@ export const CalendarFeedService = {
             role: true,
             status: true,
             user_id: true,
-            organization: { select: { id: true, name: true, status: true, sector: true, country: true, settings: { select: { time_zone: true, week_start: true, date_format: true, student_messaging_enabled: true } } } },
+            organization: { select: { id: true, name: true, status: true, sector: true, country: true, settings: { select: { time_zone: true, week_start: true, date_format: true, student_messaging_enabled: true, absence_alerts_enabled: true } } } },
           },
         },
       },

@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { app } from './app.ts'
 import { prisma } from '@lib/prisma.ts'
 import { startScheduler } from '@lib/scheduler.ts'
+import { attendanceJobs } from '@modules/attendance/attendance-jobs.ts'
 import { authJobs } from '@modules/auth/auth-jobs.ts'
 import { notificationJobs } from '@modules/notifications/notification-jobs.ts'
 import { paymentJobs } from '@modules/payments/payment-jobs.ts'
@@ -15,7 +16,7 @@ const server = app.listen(PORT, () => {
   console.log(`Server listening on http://localhost:${PORT}`)
 })
 
-const scheduler = startScheduler({ jobs: [...authJobs, ...notificationJobs, ...paymentJobs] })
+const scheduler = startScheduler({ jobs: [...attendanceJobs, ...authJobs, ...notificationJobs, ...paymentJobs] })
 
 const handleShutdown = () => {
   scheduler.stop()

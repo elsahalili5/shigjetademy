@@ -101,7 +101,7 @@ describe('organization settings: general preferences', () => {
     await user.click(within(section).getByRole('button', { name: 'Save preferences' }))
 
     expect(await within(section).findByText('The preferences are saved.')).toBeInTheDocument()
-    expect(sent).toEqual({ time_zone: 'Europe/Tirane', week_start: 'MONDAY', date_format: 'DAY_MONTH_YEAR', student_messaging_enabled: true })
+    expect(sent).toEqual({ time_zone: 'Europe/Tirane', week_start: 'MONDAY', date_format: 'DAY_MONTH_YEAR', student_messaging_enabled: true, absence_alerts_enabled: true })
   })
 
   it('lets students message teachers and admins by default, and saves turning it off', async () => {
@@ -126,6 +126,29 @@ describe('organization settings: general preferences', () => {
     expect(await within(section).findByText('The preferences are saved.')).toBeInTheDocument()
     expect(sent?.student_messaging_enabled).toBe(false)
     expect(toggle).not.toBeChecked()
+  })
+
+  it('lets the owner turn off absence alerts to parents', async () => {
+    signInAsOwner()
+    let sent: UpdateOrganizationSettingsInput | undefined
+    server.use(
+      http.put('*/api/organizations/org-1/settings', async ({ request }) => {
+        sent = updateOrganizationSettingsSchema.parse(await request.json())
+        return HttpResponse.json({ data: sent })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/organization-settings')
+
+    const section = await preferences()
+    const toggle = within(section).getByRole('checkbox', { name: 'Tell parents when their child is absent' })
+    expect(toggle).toBeChecked()
+    expect(toggle).toHaveAccessibleDescription(/about 10 minutes later/)
+
+    await user.click(toggle)
+    await user.click(within(section).getByRole('button', { name: 'Save preferences' }))
+
+    expect(await within(section).findByText('The preferences are saved.')).toBeInTheDocument()
+    expect(sent).toMatchObject({ absence_alerts_enabled: false, student_messaging_enabled: true })
   })
 
   it('shows student messaging as off when the organization has turned it off', async () => {
