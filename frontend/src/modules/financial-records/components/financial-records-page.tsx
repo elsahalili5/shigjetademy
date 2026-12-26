@@ -55,7 +55,7 @@ export function FinancialRecordsPage({ organizationId, organizationName }: Finan
           Add expense
         </button>
       </DashboardPageHeader>
-      <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         <RangeControls range={range} today={today} onChange={setRange} onExport={handleExport} isExporting={exportRecords.isPending} canExport={isRangeValid} />
         {isRangeValid ? <RecordsBody organizationId={organizationId} query={records} /> : <p className="rounded-card border border-rule px-5 py-4 text-ink-2">Choose a start date that is not after the end date.</p>}
       </div>
