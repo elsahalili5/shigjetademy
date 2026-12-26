@@ -16,13 +16,15 @@ import { useLessonReschedules } from '../hooks/use-lesson-reschedules'
 import { isSchedulesManager } from '../utils/permissions'
 import { LessonRescheduleDialog } from './lesson-reschedule-dialog'
 import type { LessonRescheduleDialogMode } from './lesson-reschedule-dialog'
+import { localized, useMessages } from '#/lib/i18n'
+import { groupReschedulesSectionMessages } from './group-reschedules-section.messages'
 
 const ROW_ACTION_CLASS = 'inline-flex min-h-9 items-center rounded-full px-3 text-[0.93rem] font-semibold text-ink-2 transition-colors duration-150 hover:bg-mist hover:text-ink disabled:opacity-50'
 
-const STATUS_LABELS = {
-  ACTIVE: 'Active',
-  CANCELLED: 'Cancelled',
-} as const satisfies Record<LessonReschedule['status'], string>
+const STATUS_LABELS = localized({
+  en: { ACTIVE: 'Active', CANCELLED: 'Cancelled' } satisfies Record<LessonReschedule['status'], string>,
+  sq: { ACTIVE: 'Aktive', CANCELLED: 'Anuluar' },
+})
 
 interface GroupReschedulesSectionProps {
   organizationId: string
@@ -33,6 +35,7 @@ interface GroupReschedulesSectionProps {
 
 /** The group's lessons moved to another date and time, upcoming and past; timetable managers move and cancel them, except on an archived group */
 export function GroupReschedulesSection({ organizationId, group, timeZone }: GroupReschedulesSectionProps) {
+  const m = useMessages(groupReschedulesSectionMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const membership = useActiveMembership()
   const [mode, setMode] = useState<LessonRescheduleDialogMode>({ openCount: 0 })
@@ -45,11 +48,11 @@ export function GroupReschedulesSection({ organizationId, group, timeZone }: Gro
 
   return (
     <SectionCard
-      title="Rescheduled lessons"
+      title={m.rescheduledLessons}
       action={
         canChange ? (
           <button type="button" className="button button--ghost min-h-10 px-4 text-base" onClick={handleOpen}>
-            Reschedule a lesson
+            {m.rescheduleALesson}
           </button>
         ) : null
       }
@@ -69,11 +72,12 @@ interface RescheduleListsProps {
 }
 
 function RescheduleLists({ organizationId, groupId, today, canChange }: RescheduleListsProps) {
+  const m = useMessages(groupReschedulesSectionMessages)
   const reschedules = useLessonReschedules({ organizationId, groupId })
 
-  if (reschedules.status === 'error') return <LoadError what="rescheduled lessons" onRetry={() => void reschedules.refetch()} />
+  if (reschedules.status === 'error') return <LoadError what={m.rescheduledLessons2} onRetry={() => void reschedules.refetch()} />
   if (!reschedules.data) return <SkeletonRows />
-  if (reschedules.data.length === 0) return <EmptyMessage icon={CalendarClock} title="No rescheduled lessons" text="Lessons moved to another date or time show here." />
+  if (reschedules.data.length === 0) return <EmptyMessage icon={CalendarClock} title={m.noRescheduledLessons} text={m.lessonsMovedToAnother} />
 
   const upcoming = reschedules.data.filter((reschedule) => reschedule.new_date >= today)
   // The server sends them by the day they moved to; the past reads newest first
@@ -82,8 +86,8 @@ function RescheduleLists({ organizationId, groupId, today, canChange }: Reschedu
 
   return (
     <div className="grid gap-5 px-5 py-4">
-      <RescheduleList title="Upcoming" reschedules={upcoming} {...rowProps} />
-      <RescheduleList title="Past" reschedules={past} {...rowProps} />
+      <RescheduleList title={m.upcoming} reschedules={upcoming} {...rowProps} />
+      <RescheduleList title={m.past} reschedules={past} {...rowProps} />
     </div>
   )
 }
@@ -97,6 +101,7 @@ interface RescheduleListProps {
 }
 
 function RescheduleList({ title, reschedules, ...rowProps }: RescheduleListProps) {
+  const m = useMessages(groupReschedulesSectionMessages)
   const titleId = useId()
   return (
     <section className="grid gap-2">
@@ -104,7 +109,7 @@ function RescheduleList({ title, reschedules, ...rowProps }: RescheduleListProps
         {title}
       </h3>
       {reschedules.length === 0 ? (
-        <p className="text-ink-2">None.</p>
+        <p className="text-ink-2">{m.none}</p>
       ) : (
         <ul className="grid" aria-labelledby={titleId}>
           {reschedules.map((reschedule) => (
@@ -124,6 +129,7 @@ interface RescheduleRowProps {
 }
 
 function RescheduleRow({ reschedule, organizationId, groupId, canChange }: RescheduleRowProps) {
+  const m = useMessages(groupReschedulesSectionMessages)
   const formatLessonSlot = useFormatLessonSlot()
   const cancelReschedule = useCancelLessonReschedule({ organizationId, groupId })
   const [isConfirming, setIsConfirming] = useState(false)
@@ -143,16 +149,16 @@ function RescheduleRow({ reschedule, organizationId, groupId, canChange }: Resch
         <span className="text-[0.93rem] text-ink-2">{STATUS_LABELS[reschedule.status]}</span>
       </span>
       <span className="tabular text-ink-2">
-        <span>Moved to {formatLessonSlot({ day: reschedule.new_date, time: reschedule.new_start_time })}</span> · until {reschedule.new_end_time}
+        <span>{m.movedTo(formatLessonSlot({ day: reschedule.new_date, time: reschedule.new_start_time }))}</span> · until {reschedule.new_end_time}
       </span>
       {reschedule.reason ? <span className="text-[0.93rem] text-ink-2">{reschedule.reason}</span> : null}
       {isCancellable && isConfirming ? (
-        <ConfirmGroup label={`Cancel the move of ${originalTimes}`} question="The lesson goes back to its own slot." confirmLabel="Cancel move" onConfirm={handleCancel} onCancel={() => setIsConfirming(false)} />
+        <ConfirmGroup label={m.cancelMoveOf({ times: originalTimes })} question={m.theLessonGoesBack} confirmLabel={m.cancelMove} onConfirm={handleCancel} onCancel={() => setIsConfirming(false)} />
       ) : null}
       {isCancellable && !isConfirming ? (
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          <button type="button" className={ROW_ACTION_CLASS} aria-label={`Cancel the move of ${originalTimes}`} disabled={cancelReschedule.isPending} onClick={() => setIsConfirming(true)}>
-            Cancel move
+          <button type="button" className={ROW_ACTION_CLASS} aria-label={m.cancelMoveOf({ times: originalTimes })} disabled={cancelReschedule.isPending} onClick={() => setIsConfirming(true)}>
+            {m.cancelMove}
           </button>
         </span>
       ) : null}

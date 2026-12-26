@@ -10,6 +10,8 @@ import { StudentDocumentsSection } from '#/modules/student-documents/components/
 import { getScheduleLabel } from '#/modules/groups/utils/schedule-label'
 import { useMySchool } from '../hooks/use-my-school'
 import { StudentWelcomeBanner } from './student-welcome-banner'
+import { useMessages } from '#/lib/i18n'
+import { mySchoolPageMessages } from './my-school-page.messages'
 
 interface MySchoolPageProps {
   organizationId: string
@@ -20,11 +22,12 @@ interface MySchoolPageProps {
 
 /** A student's home: their school, their own record, their groups, their moved lessons and the current school year and term, read-only */
 export function MySchoolPage({ organizationId, organizationName, firstName, timeZone }: MySchoolPageProps) {
+  const m = useMessages(mySchoolPageMessages)
   const mySchool = useMySchool(organizationId)
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={School} title="My school" subtitle={organizationName} />
+      <DashboardPageHeader icon={School} title={m.mySchool} subtitle={organizationName} />
       {/* Spans the panel's full width, inside the page's side padding */}
       <div className="px-[clamp(20px,3.4vw,44px)] pb-5">
         <StudentWelcomeBanner firstName={firstName} organizationName={organizationName} timeZone={timeZone} />
@@ -46,31 +49,32 @@ interface MySchoolContentProps {
 }
 
 function MySchoolContent({ organizationId, status, data, onRetry }: MySchoolContentProps) {
-  if (status === 'error') return <LoadError what="school details" onRetry={onRetry} />
+  const m = useMessages(mySchoolPageMessages)
+  if (status === 'error') return <LoadError what={m.schoolDetails} onRetry={onRetry} />
   if (!data) return <HomeSkeleton />
 
   return (
     <>
-      <SectionCard title="Your record">
+      <SectionCard title={m.yourRecord}>
         {data.student ? (
           <dl className="grid grid-cols-2 gap-4 px-5 py-4 max-[560px]:grid-cols-1">
-            <Detail term="Name">
+            <Detail term={m.nameTerm}>
               {data.student.first_name} {data.student.last_name}
             </Detail>
-            <Detail term="Student number">
+            <Detail term={m.studentNumber}>
               <span className="tabular">{data.student.student_number}</span>
             </Detail>
           </dl>
         ) : (
-          <p className="px-5 py-4 text-ink-2">Your school hasn’t linked your student record yet.</p>
+          <p className="px-5 py-4 text-ink-2">{m.yourSchoolHasnT}</p>
         )}
       </SectionCard>
       {data.student ? (
         <>
-          <SectionCard title="Your groups">
+          <SectionCard title={m.yourGroups}>
             <SchoolGroups groups={data.groups} />
           </SectionCard>
-          <SectionCard title="Rescheduled lessons">
+          <SectionCard title={m.rescheduledLessons}>
             <RescheduledLessons lessons={data.rescheduled_lessons} />
           </SectionCard>
           <StudentDocumentsSection organizationId={organizationId} scope={OWN_DOCUMENTS} forWhom="you" />
@@ -89,14 +93,15 @@ interface SchoolGroupsProps {
 }
 
 function SchoolGroups({ groups }: SchoolGroupsProps) {
-  if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">You aren’t in any group yet.</p>
+  const m = useMessages(mySchoolPageMessages)
+  if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">{m.youArenTIn}</p>
   return (
     <ul className="grid">
       {groups.map((group) => (
         <li key={group.id} className="grid gap-0.5 border-b border-rule px-5 py-3 last:border-b-0">
           <span className="font-semibold">{group.name}</span>
           <span className="text-[0.93rem] text-ink-2">{getGroupDetails(group)}</span>
-          <span className="tabular text-[0.93rem] text-ink-2">{getScheduleLabel(group.schedule) || 'No schedule'}</span>
+          <span className="tabular text-[0.93rem] text-ink-2">{getScheduleLabel(group.schedule) || m.noSchedule}</span>
           <PaymentTerms payment={group.payment} />
         </li>
       ))}

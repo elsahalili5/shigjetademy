@@ -10,8 +10,10 @@ import { FormSuccess } from '#/modules/auth/components/form-success'
 import { useOrganizationProfileForm } from '../hooks/use-organization-profile-form'
 import { useUpdateOrganizationProfile } from '../hooks/use-update-organization-profile'
 import { currencyNames, regionNames } from '../utils/format'
-import { ORGANIZATION_SECTOR_HINTS, ORGANIZATION_SECTOR_LABELS } from '../utils/labels'
+import { ORGANIZATION_SECTOR_HINTS, ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_NAME_LABELS } from '../utils/labels'
 import { toProfileFormValues } from '../utils/profile-form-values'
+import { useMessages } from '#/lib/i18n'
+import { organizationProfileFormMessages } from './organization-profile-form.messages'
 
 interface OrganizationProfileFormProps {
   organizationId: string
@@ -20,6 +22,7 @@ interface OrganizationProfileFormProps {
 
 /** The owner's edit form for the organization's details and contact information */
 export function OrganizationProfileForm({ organizationId, profile }: OrganizationProfileFormProps) {
+  const m = useMessages(organizationProfileFormMessages)
   const profileForm = useOrganizationProfileForm(profile)
   const updateProfile = useUpdateOrganizationProfile(organizationId)
   const { form } = profileForm
@@ -46,11 +49,11 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
 
   return (
     <form className="grid gap-6" noValidate onSubmit={handleSubmit}>
-      <SectionCard title="Details">
+      <SectionCard title={m.details}>
         <div className="grid gap-4 px-5 py-5">
           <AuthField
             id={ids.name}
-            label="Organization name"
+            label={m.organizationName}
             autoComplete="organization"
             maxLength={ORGANIZATION_NAME_MAX}
             disabled={isPending}
@@ -58,36 +61,36 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
             {...form.register('name')}
           />
           <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-            <SelectField id={ids.type} label="Type" disabled={isPending} error={fieldError('type')} {...form.register('type')}>
+            <SelectField id={ids.type} label={m.type} disabled={isPending} error={fieldError('type')} {...form.register('type')}>
               {ORGANIZATION_TYPES.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {ORGANIZATION_TYPE_NAME_LABELS[option]}
                 </option>
               ))}
             </SelectField>
-            <SelectField id={ids.sector} label="Public or private" disabled={isPending} error={fieldError('sector')} {...form.register('sector')}>
+            <SelectField id={ids.sector} label={m.publicOrPrivate} disabled={isPending} error={fieldError('sector')} {...form.register('sector')}>
               {ORGANIZATION_SECTORS.map((option) => (
                 <option key={option} value={option}>
                   {ORGANIZATION_SECTOR_LABELS[option]}
                 </option>
               ))}
             </SelectField>
-            <SelectField id={ids.size} label="Students" hint="Optional" disabled={isPending} {...profileForm.sizeField}>
-              <option value="">Choose a range</option>
+            <SelectField id={ids.size} label={m.students} hint={m.optional} disabled={isPending} {...profileForm.sizeField}>
+              <option value="">{m.chooseARange}</option>
               {STUDENT_COUNTS.map((count) => (
                 <option key={count} value={count}>
                   {count}
                 </option>
               ))}
             </SelectField>
-            <SelectField id={ids.country} label="Country" disabled={isPending} error={fieldError('country')} {...form.register('country')}>
+            <SelectField id={ids.country} label={m.country} disabled={isPending} error={fieldError('country')} {...form.register('country')}>
               {COUNTRIES.map((entry) => (
                 <option key={entry.code} value={entry.code}>
                   {regionNames.of(entry.code)}
                 </option>
               ))}
             </SelectField>
-            <SelectField id={ids.currency} label="Currency" disabled={isPending} error={fieldError('currency')} {...form.register('currency')}>
+            <SelectField id={ids.currency} label={m.currency} disabled={isPending} error={fieldError('currency')} {...form.register('currency')}>
               {CURRENCIES.map((code) => (
                 <option key={code} value={code}>
                   {code} · {currencyNames.of(code)}
@@ -99,12 +102,12 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
         </div>
       </SectionCard>
 
-      <SectionCard title="Contact">
+      <SectionCard title={m.contact}>
         <div className="grid gap-4 px-5 py-5">
           <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
             <AuthField
               id={ids.email}
-              label="Email"
+              label={m.email}
               type="email"
               inputMode="email"
               autoComplete="email"
@@ -112,11 +115,11 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
               error={fieldError('email')}
               {...form.register('email')}
             />
-            <AuthField id={ids.phone} label="Phone" type="tel" autoComplete="tel" disabled={isPending} error={fieldError('phone')} {...form.register('phone')} />
+            <AuthField id={ids.phone} label={m.phone} type="tel" autoComplete="tel" disabled={isPending} error={fieldError('phone')} {...form.register('phone')} />
           </div>
           <AuthField
             id={ids.website}
-            label="Website"
+            label={m.website}
             type="url"
             inputMode="url"
             autoComplete="url"
@@ -132,9 +135,9 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
 
       <div className="flex flex-wrap items-center gap-4">
         <button className="button button--primary min-h-11 px-5 text-base" type="submit" disabled={isPending || !isDirty}>
-          {isPending ? 'Saving…' : 'Save changes'}
+          {isPending ? m.saving : m.saveChanges}
         </button>
-        {updateProfile.isSuccess && !isDirty ? <FormSuccess>The profile is saved.</FormSuccess> : null}
+        {updateProfile.isSuccess && !isDirty ? <FormSuccess>{m.theProfileIsSaved}</FormSuccess> : null}
       </div>
     </form>
   )

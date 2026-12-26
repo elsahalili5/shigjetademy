@@ -15,6 +15,8 @@ import { currencyNames, regionNames } from '../utils/format'
 import { ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 import { ClientStatusChip } from './client-status-chip'
 import { NotificationBell } from '#/modules/notifications/components/notification-bell'
+import { useMessages } from '#/lib/i18n'
+import { clientDetailMessages } from './client-detail.messages'
 
 // A malformed id is refused with 400; to the admin it is as missing as an unknown one
 const NOT_FOUND_STATUSES = [400, 404]
@@ -35,10 +37,11 @@ export function ClientDetail({ organizationId }: ClientDetailProps) {
 
 /** The way back to the client list, shown under the title */
 function BackToClientsLink() {
+  const m = useMessages(clientDetailMessages)
   return (
     <Link to="/dashboard/$module" params={{ module: 'clients' }} className="button button--ghost min-h-11 px-4 text-base print:hidden">
       <ArrowLeft size={17} strokeWidth={2.2} aria-hidden="true" />
-      All clients
+      {m.allClients}
     </Link>
   )
 }
@@ -48,6 +51,7 @@ interface ClientDetailBodyProps {
 }
 
 function ClientDetailBody({ query }: ClientDetailBodyProps) {
+  const m = useMessages(clientDetailMessages)
   if (query.isPending) {
     return <ClientDetailSkeleton />
   }
@@ -57,11 +61,11 @@ function ClientDetailBody({ query }: ClientDetailBodyProps) {
     return (
       <div className="grid justify-items-center gap-3 px-8 py-20 text-center" role="alert">
         <AlertCircle className="text-coral-deep" size={28} strokeWidth={1.8} aria-hidden="true" />
-        <p className="font-semibold">{isNotFound ? 'Client not found.' : 'We couldn’t load this client.'}</p>
+        <p className="font-semibold">{isNotFound ? m.clientNotFound : m.weCouldnTLoad}</p>
         {isNotFound ? null : (
           <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={() => void query.refetch()}>
             <RotateCw size={16} strokeWidth={2} aria-hidden="true" />
-            Try again
+            {m.tryAgain}
           </button>
         )}
         <BackToClientsLink />
@@ -77,6 +81,7 @@ interface ClientProfileProps {
 }
 
 function ClientProfile({ client }: ClientProfileProps) {
+  const m = useMessages(clientDetailMessages)
   const formatDate = useFormatDate()
 
   return (
@@ -103,15 +108,15 @@ function ClientProfile({ client }: ClientProfileProps) {
 
       <div className="grid max-w-[980px] gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         <dl className="grid grid-cols-4 gap-3 rounded-card border border-rule p-5 max-[900px]:grid-cols-2">
-          <Fact label="Joined" value={formatDate(client.created_at)} />
-          <Fact label="Currency" value={`${client.currency} · ${currencyNames.of(client.currency) ?? ''}`} />
-          <Fact label="Size" value={client.size ?? 'Not given'} />
-          <Fact label="Members" value={String(client.members.length)} />
+          <Fact label={m.joined} value={formatDate(client.created_at)} />
+          <Fact label={m.currency} value={`${client.currency} · ${currencyNames.of(client.currency) ?? ''}`} />
+          <Fact label={m.size} value={client.size ?? m.notGiven} />
+          <Fact label={m.members} value={String(client.members.length)} />
         </dl>
 
         <section className="rounded-card border border-rule p-5" aria-labelledby="members-title">
           <h2 id="members-title" className="mb-3 text-[1.2rem] font-[650]">
-            Members
+            {m.members}
           </h2>
           <ul className="grid">
             {client.members.map((member) => (
@@ -128,7 +133,7 @@ function ClientProfile({ client }: ClientProfileProps) {
                   <span className="truncate text-[0.87rem] text-ink-3">{member.email}</span>
                 </span>
                 <span className="chip chip--navy">{ROLE_LABELS[member.role]}</span>
-                <span className="tabular w-[7.5rem] text-right text-[0.9rem] text-ink-3 max-[700px]:hidden">Joined {formatDate(member.joined_at)}</span>
+                <span className="tabular w-[7.5rem] text-right text-[0.9rem] text-ink-3 max-[700px]:hidden">{m.joinedOn(formatDate(member.joined_at))}</span>
               </li>
             ))}
           </ul>
@@ -136,7 +141,7 @@ function ClientProfile({ client }: ClientProfileProps) {
 
         <section className="rounded-card border border-rule p-5" aria-labelledby="invitations-title">
           <h2 id="invitations-title" className="mb-3 text-[1.2rem] font-[650]">
-            Pending invitations
+            {m.pendingInvitations}
           </h2>
           {client.pending_invitations.length > 0 ? (
             <ul className="grid">
@@ -145,12 +150,12 @@ function ClientProfile({ client }: ClientProfileProps) {
                   <Mail className="flex-none text-ink-3" size={18} strokeWidth={1.8} aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{invitation.email}</span>
                   <span className="chip chip--kraft">{ROLE_LABELS[invitation.role]}</span>
-                  <span className="tabular text-[0.9rem] text-ink-3 max-[700px]:hidden">Expires {formatDate(invitation.expires_at)}</span>
+                  <span className="tabular text-[0.9rem] text-ink-3 max-[700px]:hidden">{m.expires(formatDate(invitation.expires_at))}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-[0.95rem] text-ink-3">No open invitations.</p>
+            <p className="text-[0.95rem] text-ink-3">{m.noOpenInvitations}</p>
           )}
         </section>
       </div>
@@ -177,6 +182,7 @@ interface StatusControlProps {
 }
 
 function StatusControl({ client }: StatusControlProps) {
+  const m = useMessages(clientDetailMessages)
   const updateStatus = useUpdateClientStatus()
   const [isConfirming, setIsConfirming] = useState(false)
 
@@ -198,35 +204,35 @@ function StatusControl({ client }: StatusControlProps) {
 
 
   if (client.status === 'DEACTIVATED') {
-    return <p className="max-w-[28ch] text-[0.95rem] text-ink-3">The owner deactivated this organization.</p>
+    return <p className="max-w-[28ch] text-[0.95rem] text-ink-3">{m.theOwnerDeactivatedThis}</p>
   }
 
   if (client.status === 'SUSPENDED') {
     return (
       <div className="grid gap-2">
         <button type="button" className="button button--primary min-h-11 px-4 text-base" onClick={handleReactivate} disabled={updateStatus.isPending}>
-          {updateStatus.isPending ? 'Reactivating…' : 'Reactivate'}
+          {updateStatus.isPending ? m.reactivating : m.reactivate}
         </button>
       </div>
     )
   }
 
   if (client.sector === 'PUBLIC') {
-    return <p className="max-w-[30ch] text-[0.95rem] text-ink-3">Public schools can’t be suspended. Their access stays open whatever their payment status.</p>
+    return <p className="max-w-[30ch] text-[0.95rem] text-ink-3">{m.publicSchoolsCanT}</p>
   }
 
   if (isConfirming) {
     return (
-      <div className="grid max-w-[34ch] gap-3 rounded-card border border-coral-wash bg-white p-4" role="group" aria-label="Confirm suspension">
+      <div className="grid max-w-[34ch] gap-3 rounded-card border border-coral-wash bg-white p-4" role="group" aria-label={m.confirmSuspension}>
         <p className="text-[0.95rem]">
-          Suspend <strong>{client.name}</strong>? Its members lose access until you reactivate it.
+          {m.suspendStart} <strong>{client.name}</strong>{m.suspendEnd}
         </p>
         <div className="flex gap-2">
           <button type="button" className="button min-h-10 bg-coral-deep px-4 text-base text-white" onClick={handleSuspend} disabled={updateStatus.isPending}>
-            {updateStatus.isPending ? 'Suspending…' : 'Suspend'}
+            {updateStatus.isPending ? m.suspending : m.suspend}
           </button>
           <button type="button" className="button button--ghost min-h-10 px-4 text-base" onClick={handleCancel} disabled={updateStatus.isPending}>
-            Cancel
+            {m.cancel}
           </button>
         </div>
       </div>
@@ -235,14 +241,15 @@ function StatusControl({ client }: StatusControlProps) {
 
   return (
     <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={handleOpenConfirm}>
-      Suspend client
+      {m.suspendClient}
     </button>
   )
 }
 
 function ClientDetailSkeleton() {
+  const m = useMessages(clientDetailMessages)
   return (
-    <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pt-5" aria-busy="true" aria-label="Loading client">
+    <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pt-5" aria-busy="true" aria-label={m.loadingClient}>
       <div className="flex items-center gap-4">
         <span className="size-14 animate-pulse rounded-2xl bg-mist" />
         <span className="grid gap-2">

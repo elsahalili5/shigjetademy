@@ -3,12 +3,13 @@ import { TEST_FORMATS, testDetailsSchema } from '@shigjetademy/shared/tests'
 import type { CreateTestInput, Test, TestFormat, UpdateTestInput } from '@shigjetademy/shared/tests'
 import { toUtcIso, toWallClock } from '#/lib/schedule-time'
 import { WHOLE_NUMBER } from './points'
+import { localized } from '#/lib/i18n'
 
 const WHOLE_POINTS_MESSAGE = 'Enter whole points, like 20.'
 
 const WHOLE_MINUTES_MESSAGE = 'Enter whole minutes, like 45.'
 
-export const TEST_FORMAT_LABELS: Record<TestFormat, string> = { PAPER: 'Paper', ONLINE: 'Online' }
+export const TEST_FORMAT_LABELS = localized({ en: { PAPER: 'Paper', ONLINE: 'Online' } satisfies Record<TestFormat, string>, sq: { PAPER: 'Në letër', ONLINE: 'Online' } })
 
 export const TEST_FORMAT_HINTS: Record<TestFormat, string> = {
   PAPER: 'Held in class; you type in the results.',

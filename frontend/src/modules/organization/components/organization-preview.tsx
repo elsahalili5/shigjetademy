@@ -3,6 +3,9 @@ import type { OrganizationType } from '@shigjetademy/shared'
 import type { CountryCode } from '@shigjetademy/shared/organization'
 import { Arcs } from '#/components/Arcs'
 import { regionNames } from '../utils/format'
+import { useMessages } from '#/lib/i18n'
+import { organizationPreviewMessages } from './organization-preview.messages'
+import { ORGANIZATION_TYPE_NAME_LABELS } from '../utils/labels'
 
 const OWNER_MODULES = [
   { name: 'Overview', icon: LayoutDashboard },
@@ -19,17 +22,18 @@ interface OrganizationPreviewProps {
 
 /** The dashboard sidebar the owner will land in, filled in live from the form. */
 export function OrganizationPreview({ name, type, country }: OrganizationPreviewProps) {
-  const displayName = name.trim() || 'Your organization'
-  const details = [type ?? 'Organization', regionNames.of(country)].join(' · ')
+  const m = useMessages(organizationPreviewMessages)
+  const displayName = name.trim() || m.yourOrganization
+  const details = [type ? ORGANIZATION_TYPE_NAME_LABELS[type] : m.organization, regionNames.of(country)].join(' · ')
 
   return (
     <aside
       className="relative isolate flex flex-col justify-between gap-10 overflow-hidden rounded-panel bg-navy bg-[radial-gradient(70%_60%_at_100%_100%,rgba(31,176,139,0.2),transparent_70%)] p-[clamp(32px,4vw,56px)] max-[960px]:hidden"
-      aria-label="Preview of your workspace"
+      aria-label={m.previewOfYourWorkspace}
     >
       <Arcs className="-top-[30%] -left-[10%] -z-10 w-[140%] opacity-60" />
 
-      <p className="font-data text-[0.807rem] tracking-[0.06em] text-on-navy-2 uppercase">Your workspace</p>
+      <p className="font-data text-[0.807rem] tracking-[0.06em] text-on-navy-2 uppercase">{m.yourWorkspace}</p>
 
       <div className="w-[min(100%,320px)] self-center rounded-[20px] bg-navy-2/70 p-3 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.5)] ring-1 ring-white/10 backdrop-blur-sm">
         <div className="flex items-center gap-3 rounded-xl bg-navy px-3 py-2.5">
@@ -46,7 +50,7 @@ export function OrganizationPreview({ name, type, country }: OrganizationPreview
           </span>
         </div>
 
-        <ul className="mt-3 grid gap-0.5" aria-label="Owner modules">
+        <ul className="mt-3 grid gap-0.5" aria-label={m.ownerModules}>
           {OWNER_MODULES.map((module, index) => {
             const Icon = module.icon
             return (
@@ -63,7 +67,7 @@ export function OrganizationPreview({ name, type, country }: OrganizationPreview
       </div>
 
       <p className="max-w-[16ch] font-display text-[clamp(1.8rem,3vw,2.6rem)] leading-none font-bold tracking-[-0.036em] text-white [&_em]:text-kraft [&_em]:not-italic">
-        Everything you run, <em>one place.</em>
+        Everything you run, <em>{m.onePlace}</em>
       </p>
     </aside>
   )

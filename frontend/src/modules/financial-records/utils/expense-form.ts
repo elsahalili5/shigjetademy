@@ -2,15 +2,26 @@ import { EXPENSE_CATEGORIES } from '@shigjetademy/shared/financial-records'
 import type { Expense, ExpenseCategory, ExpenseInput, RecordEntry } from '@shigjetademy/shared/financial-records'
 import { PAYMENT_CURRENCIES, fromMinorUnits, toMinorUnits } from '@shigjetademy/shared/money'
 import type { PaymentCurrency } from '@shigjetademy/shared/money'
+import { localized } from '#/lib/i18n'
 
-export const EXPENSE_CATEGORY_LABELS = {
-  RENT: 'Rent',
-  SALARIES: 'Salaries',
-  SUPPLIES: 'Supplies',
-  UTILITIES: 'Utilities',
-  MARKETING: 'Marketing',
-  OTHER: 'Other',
-} as const satisfies Record<ExpenseCategory, string>
+export const EXPENSE_CATEGORY_LABELS = localized({
+  en: {
+    RENT: 'Rent',
+    SALARIES: 'Salaries',
+    SUPPLIES: 'Supplies',
+    UTILITIES: 'Utilities',
+    MARKETING: 'Marketing',
+    OTHER: 'Other',
+  } satisfies Record<ExpenseCategory, string>,
+  sq: {
+    RENT: "Qiraja",
+    SALARIES: "Pagat",
+    SUPPLIES: "Furnizimet",
+    UTILITIES: "Shërbimet komunale",
+    MARKETING: "Marketingu",
+    OTHER: "Tjetër",
+  },
+})
 
 export type ExpenseFormValues = {
   incurredOn: string

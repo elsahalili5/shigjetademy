@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Bell, CalendarDays, Check, ClipboardCheck, FileText, MessageSquare, Wallet } from 'lucide-react'
 import wordmark from '#/assets/brand/shigjetademy-wordmark.png'
+import { useMessages } from '#/lib/i18n'
+import { rolesMessages } from './Roles.messages'
 
 type Role = {
   role: string
@@ -9,66 +11,68 @@ type Role = {
   screen: { title: string; greeting: string; content: ReactNode }
 }
 
-const ROLES: Role[] = [
+type RolesMessages = (typeof rolesMessages)['en']
+
+const getRoles = (m: RolesMessages): Role[] => [
   {
-    role: 'Directors & admins',
-    body: 'Enrolment, timetables, attendance and fee collection across every class, in one view.',
+    role: m.directors,
+    body: m.directorsBody,
     screen: {
-      title: 'Today',
-      greeting: 'All classes',
+      title: m.today,
+      greeting: m.allClasses,
       content: (
         <>
-          <Row icon={<ClipboardCheck size={15} />} label="Registers taken" value="5 of 6" tone="green" />
-          <Row icon={<Wallet size={15} />} label="Fees this month" value="23 paid · 3 due" tone="kraft" />
-          <Row icon={<Bell size={15} />} label="Absences today" value="4 students" tone="coral" />
-          <Bar label="Seats filled" value={0.86} />
+          <Row icon={<ClipboardCheck size={15} />} label={m.registers} value={m.fiveOfSix} tone="green" />
+          <Row icon={<Wallet size={15} />} label={m.feesMonth} value={m.paidDue} tone="kraft" />
+          <Row icon={<Bell size={15} />} label={m.absences} value={m.fourStudents} tone="coral" />
+          <Bar label={m.seats} value={0.86} />
         </>
       ),
     },
   },
   {
-    role: 'Teachers',
-    body: 'Their timetable, quick registers, the gradebook and messages to their students’ families.',
+    role: m.teachers,
+    body: m.teachersBody,
     screen: {
-      title: 'My classes',
-      greeting: 'Wednesday',
+      title: m.myClasses,
+      greeting: m.wednesday,
       content: (
         <>
-          <Lesson time="09:00" name="Grade 9 Mathematics" room="Room 204" action="Take register" />
-          <Lesson time="11:15" name="Grade 8 Mathematics" room="Room 204" />
-          <Lesson time="14:00" name="Maths club" room="Lab 2" />
+          <Lesson time="09:00" name={m.grade9} room={m.room204} action={m.takeRegister} />
+          <Lesson time="11:15" name={m.grade8} room={m.room204} />
+          <Lesson time="14:00" name={m.mathsClub} room={m.lab2} />
         </>
       ),
     },
   },
   {
-    role: 'Students',
-    body: 'Their schedule, grades and progress reports, plus messages from teachers.',
+    role: m.students,
+    body: m.studentsBody,
     screen: {
-      title: 'Hi, Arta',
-      greeting: 'Next up',
+      title: m.hiArta,
+      greeting: m.nextUp,
       content: (
         <>
-          <Lesson time="09:00" name="Grade 9 Mathematics" room="Room 204" />
-          <Row icon={<Check size={15} />} label="Unit 3 test" value="9.1" tone="green" />
-          <Row icon={<FileText size={15} />} label="Term report" value="Ready Friday" tone="navy" />
-          <Row icon={<MessageSquare size={15} />} label="New message" value="Ms Leka" tone="kraft" />
+          <Lesson time="09:00" name={m.grade9} room={m.room204} />
+          <Row icon={<Check size={15} />} label={m.unit3} value="9.1" tone="green" />
+          <Row icon={<FileText size={15} />} label={m.termReport} value={m.readyFriday} tone="navy" />
+          <Row icon={<MessageSquare size={15} />} label={m.newMessage} value={m.msLeka} tone="kraft" />
         </>
       ),
     },
   },
   {
-    role: 'Parents & guardians',
-    body: 'Attendance, reports and fee status for each child, and a direct line to the school.',
+    role: m.parents,
+    body: m.parentsBody,
     screen: {
       title: 'Dea Morina',
-      greeting: 'Grade 9',
+      greeting: m.grade9Short,
       content: (
         <>
-          <Row icon={<CalendarDays size={15} />} label="Attendance" value="96% this term" tone="green" />
-          <Row icon={<Wallet size={15} />} label="October fees" value="Paid" tone="green" />
-          <Row icon={<FileText size={15} />} label="Progress report" value="Available" tone="navy" />
-          <Row icon={<Bell size={15} />} label="Absent · Mon" value="Notified 09:10" tone="coral" />
+          <Row icon={<CalendarDays size={15} />} label={m.attendance} value={m.term96} tone="green" />
+          <Row icon={<Wallet size={15} />} label={m.octoberFees} value={m.paid} tone="green" />
+          <Row icon={<FileText size={15} />} label={m.progressReport} value={m.available} tone="navy" />
+          <Row icon={<Bell size={15} />} label={m.absentMon} value={m.notified} tone="coral" />
         </>
       ),
     },
@@ -136,6 +140,8 @@ const ROLE_TONES = [
 ]
 
 export function Roles() {
+  const m = useMessages(rolesMessages)
+  const ROLES = getRoles(m)
   const [active, setActive] = useState(0)
 
   return (
@@ -143,11 +149,8 @@ export function Roles() {
       <div className="shell grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-center gap-[clamp(32px,6vw,96px)] max-[960px]:grid-cols-1">
         <div>
           <div data-reveal>
-            <h2 id="roles-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">One platform. Everyone sees their part.</h2>
-            <p className="mt-[18px] max-w-[46ch] text-ink-2">
-              Everyone works from the same record, and each role sees only what they need. Choose a role to see
-              their view.
-            </p>
+            <h2 id="roles-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{m.title}</h2>
+            <p className="mt-[18px] max-w-[46ch] text-ink-2">{m.intro}</p>
           </div>
           <ul className="mt-9">
             {ROLES.map((r, n) => (
@@ -202,7 +205,7 @@ export function Roles() {
               ))}
             </div>
           </div>
-          <p className="relative text-[0.897rem] text-ink-3">{ROLES[active].role} view · illustrative</p>
+          <p className="relative text-[0.897rem] text-ink-3">{m.viewOf(ROLES[active]?.role ?? '')}</p>
         </div>
       </div>
     </section>

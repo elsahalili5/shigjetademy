@@ -2,8 +2,9 @@ import { z } from 'zod'
 import { TEST_QUESTION_KINDS, TEST_QUESTIONS_MAX, testOptionInputSchema, testQuestionInputSchema } from '@shigjetademy/shared/tests'
 import type { SaveTestQuestionsInput, TestQuestion, TestQuestionKind } from '@shigjetademy/shared/tests'
 import { WHOLE_NUMBER } from './points'
+import { localized } from '#/lib/i18n'
 
-export const QUESTION_KIND_LABELS: Record<TestQuestionKind, string> = { SINGLE_CHOICE: 'Single choice', MULTIPLE_CHOICE: 'Multiple choice', WRITTEN: 'Written' }
+export const QUESTION_KIND_LABELS = localized({ en: { SINGLE_CHOICE: 'Single choice', MULTIPLE_CHOICE: 'Multiple choice', WRITTEN: 'Written' } satisfies Record<TestQuestionKind, string>, sq: { SINGLE_CHOICE: 'Një zgjedhje', MULTIPLE_CHOICE: 'Shumë zgjedhje', WRITTEN: 'Me shkrim' } })
 
 export const QUESTION_KIND_HINTS: Record<TestQuestionKind, string> = {
   SINGLE_CHOICE: 'Mark the one correct option. Marked automatically.',

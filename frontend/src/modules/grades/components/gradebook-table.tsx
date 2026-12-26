@@ -7,6 +7,8 @@ import { GradeAverage } from './grade-average'
 import { getColumnDateLabel } from '../utils/column-date-label'
 import { GradeCellContent } from './grade-cell-content'
 import { GradeColumnKindChip } from './grade-column-kind-chip'
+import { useMessages } from '#/lib/i18n'
+import { gradebookTableMessages } from './gradebook-table.messages'
 
 const HEADER_CELL_CLASS = 'px-4 py-3 text-left align-bottom text-[0.87rem] font-[650] text-ink-3'
 
@@ -20,17 +22,18 @@ interface GradebookTableProps {
 
 /** Students down, assignments with points and tests across by date, and each student's average at the end; each title opens its assignment to mark or its test's results */
 export function GradebookTable({ gradebook, averageLabel }: GradebookTableProps) {
+  const m = useMessages(gradebookTableMessages)
   const formatDate = useFormatDate()
   const membership = useActiveMembership()
   // An admin with Grades but not Tests can't open a test's results
   const canOpenTests = isTestsMember(membership)
   return (
     <div className="w-full overflow-x-auto rounded-card border border-rule">
-      <table className="w-full border-collapse" aria-label={`Gradebook for ${gradebook.group.name}`}>
+      <table className="w-full border-collapse" aria-label={m.gradebookFor({ group: gradebook.group.name })}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={`${HEADER_CELL_CLASS} sticky left-0 bg-white`}>
-              Student
+              {m.student}
             </th>
             {gradebook.columns.map((column) => (
               <th key={column.id} scope="col" className={`${HEADER_CELL_CLASS} min-w-40`}>
@@ -38,7 +41,7 @@ export function GradebookTable({ gradebook, averageLabel }: GradebookTableProps)
                   <GradeColumnKindChip kind={column.kind} />
                   <GradeColumnLink column={column} canOpenTests={canOpenTests} />
                   <span className="font-normal">
-                    {getColumnDateLabel(column.kind)} <time dateTime={column.date}>{formatDate(column.date)}</time> · out of {column.max_points}
+                    {getColumnDateLabel(column.kind)} <time dateTime={column.date}>{formatDate(column.date)}</time> {m.outOf(column.max_points)}
                   </span>
                 </span>
               </th>

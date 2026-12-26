@@ -5,7 +5,7 @@ import { createFileUpload } from '@lib/file-upload.ts'
 import { HttpError, sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import { AuthService } from './auth.service.ts'
-import type { ChangePasswordInput, ForgotPasswordInput, LoginUserInput, LogoutInput, RefreshTokenInput, RegisterUserInput, ResendVerificationInput, ResetPasswordInput, UpdateProfileInput, VerifyEmailInput } from './auth.types.ts'
+import type { ChangePasswordInput, ForgotPasswordInput, LoginUserInput, LogoutInput, RefreshTokenInput, RegisterUserInput, ResendVerificationInput, ResetPasswordInput, UpdateLocaleInput, UpdateProfileInput, VerifyEmailInput } from './auth.types.ts'
 
 const runAvatarUpload = createFileUpload({
   fieldName: 'avatar',
@@ -112,6 +112,19 @@ export const AuthController = {
       return res.status(200).json({ message: 'Profile updated', data: user })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to update profile' })
+    }
+  },
+
+  updateLocale: async (req: AuthRequest & { body: UpdateLocaleInput }, res: Response) => {
+    try {
+      const userId = req.user?.id
+      if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' })
+      }
+      const user = await AuthService.updateLocale({ userId, locale: req.body.locale })
+      return res.status(200).json({ message: 'Language saved', data: user })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to save the language' })
     }
   },
 

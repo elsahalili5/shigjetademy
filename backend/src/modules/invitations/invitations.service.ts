@@ -75,11 +75,14 @@ const emailInvitation = async ({ invitationId, token, actorId }: EmailInvitation
     where: { id: invitationId },
     select: { email: true, role: true, expires_at: true, organization: { select: { name: true, country: true, settings: { select: { time_zone: true, week_start: true, date_format: true, student_messaging_enabled: true, absence_alerts_enabled: true } } } } },
   })
-  const inviter = await prisma.user.findUniqueOrThrow({ where: { id: actorId }, select: { first_name: true, last_name: true, email: true } })
+  const inviter = await prisma.user.findUniqueOrThrow({ where: { id: actorId }, select: { first_name: true, last_name: true, email: true, locale: true } })
+  // Someone who already has an account reads it in their own language; anyone new, in the inviter's
+  const invitee = await prisma.user.findUnique({ where: { email: invitation.email }, select: { locale: true } })
   const { time_zone } = resolveOrganizationSettings({ stored: invitation.organization.settings, country: invitation.organization.country })
   try {
     await sendInvitationEmail({
       to: invitation.email,
+      locale: invitee?.locale ?? inviter.locale,
       inviterName: `${inviter.first_name} ${inviter.last_name}`,
       inviterEmail: inviter.email,
       organizationName: invitation.organization.name,

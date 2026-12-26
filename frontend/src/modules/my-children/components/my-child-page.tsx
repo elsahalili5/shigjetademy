@@ -22,6 +22,8 @@ import { ChildNavigation } from './child-navigation'
 import { ChildProgress } from './child-progress'
 import { ChildTimetable } from './child-timetable'
 import { MyChildNotes } from './my-child-notes'
+import { useMessages } from '#/lib/i18n'
+import { myChildPageMessages } from './my-child-page.messages'
 
 interface MyChildPageProps {
   organizationId: string
@@ -52,16 +54,17 @@ interface ChildOverviewProps {
 }
 
 function ChildOverview({ organizationId, studentId, belowHeader }: ChildOverviewProps) {
+  const m = useMessages(myChildPageMessages)
   const child = useMyChild({ organizationId, studentId })
   const notes = useMyChildNotes({ organizationId, studentId })
 
   const renderSections = (detail: MyChildDetail): ReactNode => (
     <>
-      <SectionCard title="Weekly schedule">
+      <SectionCard title={m.weeklySchedule}>
         <WeeklySchedule groups={detail.groups} />
       </SectionCard>
       <MyChildNotes notes={notes} />
-      <SectionCard title="Rescheduled lessons">
+      <SectionCard title={m.rescheduledLessons}>
         <RescheduledLessons lessons={detail.rescheduled_lessons} />
       </SectionCard>
       <StudentDocumentsSection organizationId={organizationId} scope={{ kind: 'CHILD', studentId }} forWhom={getStudentName(detail.student)} />
@@ -82,12 +85,13 @@ interface ChildLearningProps {
 
 /** One tab of the child's learning, under their name; everything inside reads and hands in as that child alone */
 function ChildLearning({ organizationId, studentId, tab, weekStart, timeZone, navigation }: ChildLearningProps) {
+  const m = useMessages(myChildPageMessages)
   const child = useMyChild({ organizationId, studentId })
-  const name = child.data ? `${child.data.student.first_name} ${child.data.student.last_name}` : 'Child'
+  const name = child.data ? `${child.data.student.first_name} ${child.data.student.last_name}` : m.child
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={UserRound} title={name} subtitle="Their lessons, assignments, tests, materials and payments." backTo={{ to: '/dashboard/my-children', label: 'Back to My children' }} />
+      <DashboardPageHeader icon={UserRound} title={name} subtitle={m.theirLessonsAssignmentsTests} backTo={{ to: '/dashboard/my-children', label: m.backToMyChildren }} />
       <div className="px-[clamp(20px,3.4vw,44px)] pb-5">{navigation}</div>
       <ChildTabContent organizationId={organizationId} studentId={studentId} tab={tab} weekStart={weekStart} timeZone={timeZone} />
     </div>
@@ -128,14 +132,15 @@ interface WeeklyScheduleProps {
 }
 
 function WeeklySchedule({ groups }: WeeklyScheduleProps) {
-  if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">No lessons scheduled right now.</p>
+  const m = useMessages(myChildPageMessages)
+  if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">{m.noLessonsScheduledRight}</p>
   return (
-    <ul aria-label="Weekly schedule">
+    <ul aria-label={m.weeklySchedule}>
       {groups.map((group) => (
         <li key={group.id} className="grid gap-0.5 border-b border-rule px-5 py-3 last:border-b-0">
           <span className="font-semibold">{group.name}</span>
           <span className="text-[0.93rem] text-ink-2">{[group.course, group.academic_term, group.location].filter(Boolean).join(' · ')}</span>
-          <span className="tabular text-[0.93rem] text-ink-2">{getScheduleLabel(group.schedule) || 'No schedule'}</span>
+          <span className="tabular text-[0.93rem] text-ink-2">{getScheduleLabel(group.schedule) || m.noSchedule}</span>
           <PaymentTerms payment={group.payment} />
         </li>
       ))}

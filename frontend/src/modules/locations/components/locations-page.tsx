@@ -18,8 +18,9 @@ import type { LocationDialogMode } from './location-dialog'
 import { LocationList } from './location-list'
 import type { RemoveLocationInput } from './location-list'
 import { TableAddButton } from '#/components/TableToolbar'
+import { useMessages } from '#/lib/i18n'
+import { locationsPageMessages } from './locations-page.messages'
 
-const pluralRules = new Intl.PluralRules()
 
 type CountParams = {
   count: number
@@ -27,7 +28,7 @@ type CountParams = {
   other: string
 }
 
-const formatCount = ({ count, one, other }: CountParams) => `${count} ${pluralRules.select(count) === 'one' ? one : other}`
+const formatCount = ({ count, one, other }: CountParams) => `${count} ${count === 1 ? one : other}`
 
 interface LocationsPageProps {
   organizationId: string
@@ -38,6 +39,7 @@ interface LocationsPageProps {
 
 /** Where the organization teaches (its locations) and how it is organised (its departments) */
 export function LocationsPage({ organizationId, organizationName, isOwner }: LocationsPageProps) {
+  const m = useMessages(locationsPageMessages)
   const locationDialogRef = useRef<HTMLDialogElement>(null)
   const departmentDialogRef = useRef<HTMLDialogElement>(null)
   const locations = useLocations(organizationId)
@@ -52,7 +54,7 @@ export function LocationsPage({ organizationId, organizationName, isOwner }: Loc
   const departmentCount = departments.data?.length ?? 0
   // Adding waits for the list, so a new location can't become main while the real main one hasn't loaded
   const canAddLocation = isOwner && locations.status === 'success'
-  const counts = `${formatCount({ count: locationCount, one: 'location', other: 'locations' })} · ${formatCount({ count: departmentCount, one: 'department', other: 'departments' })}`
+  const counts = `${formatCount({ count: locationCount, ...m.locationNouns })} · ${formatCount({ count: departmentCount, ...m.departmentNouns })}`
 
   const handleAddLocation = () => {
     setLocationDialogMode({ kind: 'add', isFirst: locations.data?.length === 0 })
@@ -65,7 +67,7 @@ export function LocationsPage({ organizationId, organizationName, isOwner }: Loc
   }
 
   const handleLocationSaved = (saved: OrganizationLocation) => {
-    setNotice({ tone: 'success', text: locationDialogMode.kind === 'add' ? `Added ${saved.name}.` : `Saved ${saved.name}.` })
+    setNotice({ tone: 'success', text: locationDialogMode.kind === 'add' ? m.addedName({ name: saved.name }) : m.savedName({ name: saved.name }) })
   }
 
   const handleRemoveLocation = ({ location, newMainId }: RemoveLocationInput) => {
@@ -76,7 +78,7 @@ export function LocationsPage({ organizationId, organizationName, isOwner }: Loc
         onSuccess: () =>
           setNotice({
             tone: 'success',
-            text: newMain ? `Removed ${location.name}. ${newMain.name} is now the main location.` : `Removed ${location.name}.`,
+            text: newMain ? m.removedNewMain({ name: location.name, main: newMain.name }) : m.removedLocation({ name: location.name }),
           }),
       },
     )
@@ -93,37 +95,37 @@ export function LocationsPage({ organizationId, organizationName, isOwner }: Loc
   }
 
   const handleDepartmentSaved = (saved: OrganizationDepartment) => {
-    setNotice({ tone: 'success', text: departmentDialogMode.kind === 'add' ? `Added ${saved.name}.` : `Saved ${saved.name}.` })
+    setNotice({ tone: 'success', text: departmentDialogMode.kind === 'add' ? m.addedName({ name: saved.name }) : m.savedName({ name: saved.name }) })
   }
 
   const handleRemoveDepartment = (department: OrganizationDepartment) => {
     removeDepartment.mutate(
       { organizationId, departmentId: department.id },
-      { onSuccess: () => setNotice({ tone: 'success', text: `Removed ${department.name}.` }) },
+      { onSuccess: () => setNotice({ tone: 'success', text: m.removedDepartment({ name: department.name }) }) },
     )
   }
 
   const handleRoomSaved = (saved: OrganizationRoom) => {
-    setNotice({ tone: 'success', text: `Saved ${saved.name}.` })
+    setNotice({ tone: 'success', text: m.savedName({ name: saved.name }) })
   }
 
   const handleRoomRemoved = (room: OrganizationRoom) => {
-    setNotice({ tone: 'success', text: `Removed ${room.name}.` })
+    setNotice({ tone: 'success', text: m.removedRoom({ name: room.name }) })
   }
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader
         icon={MapPin}
-        title="Locations and departments"
-        subtitle={isOwner ? `${organizationName} · ${counts}` : `${organizationName} · only the owner can change these`}
+        title={m.locationsAndDepartments}
+        subtitle={isOwner ? `${organizationName} · ${counts}` : `${organizationName} · ${m.ownerOnly}`}
       />
 
       <div className="grid max-w-[1040px] gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
         {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
-        {canAddLocation ? <TableAddButton label="Add location" onClick={handleAddLocation} /> : null}
-        <SectionCard title="Locations">
+        {canAddLocation ? <TableAddButton label={m.addLocation} onClick={handleAddLocation} /> : null}
+        <SectionCard title={m.locations}>
           <LocationList
             organizationId={organizationId}
             status={locations.status}
@@ -137,8 +139,8 @@ export function LocationsPage({ organizationId, organizationName, isOwner }: Loc
           />
         </SectionCard>
 
-        {isOwner ? <TableAddButton label="Add department" onClick={handleAddDepartment} /> : null}
-        <SectionCard title="Departments">
+        {isOwner ? <TableAddButton label={m.addDepartment} onClick={handleAddDepartment} /> : null}
+        <SectionCard title={m.departments}>
           <DepartmentList
             status={departments.status}
             departments={departments.data}

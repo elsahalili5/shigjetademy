@@ -5,6 +5,8 @@ import { QUESTION_KIND_LABELS } from '../utils/questions-form'
 import { OptionLetter } from './option-letter'
 import { TestBadge } from './test-badge'
 import type { TestBadgeTone } from './test-badge'
+import { useMessages, localized } from '#/lib/i18n'
+import { answerReviewMessages } from './answer-review.messages'
 
 /** A question as either side reviews it: the correct options are known only once they may be shown */
 export type ReviewedQuestion = {
@@ -42,6 +44,7 @@ const getMarkBadge = ({ awarded, points, unmarkedLabel }: { awarded: number | nu
 
 /** One question with the student's answer, the correct options where known, and its mark */
 export function AnswerReview({ number, question, answer, unmarkedLabel, children }: AnswerReviewProps) {
+  const m = useMessages(answerReviewMessages)
   const selected = new Set(answer?.selected_option_ids ?? [])
   const correct = new Set(question.correctOptionIds ?? [])
   // A question left unanswered scores 0, once the marks may be shown
@@ -60,7 +63,7 @@ export function AnswerReview({ number, question, answer, unmarkedLabel, children
       </div>
       <div className="grid gap-3 sm:pl-11">
         {question.kind === 'WRITTEN' ? (
-          <p className="rounded-xl border border-rule bg-haze px-3.5 py-3 whitespace-pre-wrap break-words">{answer?.text?.trim() ? answer.text : <span className="text-ink-3">No answer</span>}</p>
+          <p className="rounded-xl border border-rule bg-haze px-3.5 py-3 whitespace-pre-wrap break-words">{answer?.text?.trim() ? answer.text : <span className="text-ink-3">{m.noAnswer}</span>}</p>
         ) : (
           <ul className="grid gap-1.5">
             {question.options.map((option, index) => (
@@ -70,7 +73,7 @@ export function AnswerReview({ number, question, answer, unmarkedLabel, children
         )}
         {answer?.feedback ? (
           <p className="rounded-xl bg-green-wash px-3.5 py-2.5 text-[0.95rem] whitespace-pre-wrap break-words">
-            <span className="font-semibold">Note: </span>
+            <span className="font-semibold">{m.note} </span>
             {answer.feedback}
           </p>
         ) : null}
@@ -96,11 +99,16 @@ const getOptionTone = ({ isChosen, isCorrect }: Pick<ReviewedOptionProps, 'isCho
   return 'border-rule'
 }
 
+const REVIEW_COPY = localized({
+  en: { yourCorrect: 'Your answer · correct', yourWrong: 'Your answer · not correct', yours: 'Your answer', correct: 'Correct answer', toMark: 'To mark' },
+  sq: { yourCorrect: 'Përgjigjja juaj · e saktë', yourWrong: 'Përgjigjja juaj · e pasaktë', yours: 'Përgjigjja juaj', correct: 'Përgjigjja e saktë', toMark: 'Për t’u vlerësuar' },
+})
+
 const getOptionNote = ({ isChosen, isCorrect }: Pick<ReviewedOptionProps, 'isChosen' | 'isCorrect'>) => {
-  if (isChosen && isCorrect) return 'Your answer · correct'
-  if (isChosen && isCorrect === false) return 'Your answer · not correct'
-  if (isChosen) return 'Your answer'
-  if (isCorrect) return 'Correct answer'
+  if (isChosen && isCorrect) return REVIEW_COPY.yourCorrect
+  if (isChosen && isCorrect === false) return REVIEW_COPY.yourWrong
+  if (isChosen) return REVIEW_COPY.yours
+  if (isCorrect) return REVIEW_COPY.correct
   return null
 }
 

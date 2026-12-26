@@ -11,6 +11,8 @@ import { useFormatDate } from '#/lib/use-format-date'
 import type { useDocumentChanges } from '../hooks/use-document-changes'
 import { DocumentEditDialog } from './document-edit-dialog'
 import { ExpiryBadge } from './expiry-badge'
+import { useMessages } from '#/lib/i18n'
+import { documentItemMessages } from './document-item.messages'
 
 const ICON_BUTTON_CLASS = 'grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-mist hover:text-ink disabled:opacity-40'
 
@@ -21,6 +23,7 @@ interface DocumentItemProps {
 
 /** One document: its type, file, note and expiry, who added it, and download; staff also edit and remove */
 export function DocumentItem({ document, changes }: DocumentItemProps) {
+  const m = useMessages(documentItemMessages)
   const formatDate = useFormatDate()
   const editRef = useRef<HTMLDialogElement>(null)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
@@ -42,7 +45,7 @@ export function DocumentItem({ document, changes }: DocumentItemProps) {
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="font-semibold">{STUDENT_DOCUMENT_KIND_LABELS[document.kind]}</span>
             <ExpiryBadge document={document} />
-            {document.is_family_upload ? <span className="inline-flex rounded-full bg-green-wash px-2.5 py-0.5 text-[0.85rem] font-semibold text-green-deep">From family</span> : null}
+            {document.is_family_upload ? <span className="inline-flex rounded-full bg-green-wash px-2.5 py-0.5 text-[0.85rem] font-semibold text-green-deep">{m.fromFamily}</span> : null}
           </p>
           {document.note ? <p className="break-words">{document.note}</p> : null}
           <p className="text-[0.9rem] break-all text-ink-3">
@@ -51,15 +54,15 @@ export function DocumentItem({ document, changes }: DocumentItemProps) {
           </p>
         </div>
         <div className="flex flex-none items-center gap-1">
-          <button type="button" className={ICON_BUTTON_CLASS} aria-label={`Download ${document.file_name}`} disabled={isDownloading} onClick={handleDownload}>
+          <button type="button" className={ICON_BUTTON_CLASS} aria-label={m.download(document.file_name)} disabled={isDownloading} onClick={handleDownload}>
             <Download size={17} aria-hidden="true" />
           </button>
           {document.can_edit ? (
             <>
-              <button type="button" className={ICON_BUTTON_CLASS} aria-label={`Edit ${document.file_name}`} onClick={() => editRef.current?.showModal()}>
+              <button type="button" className={ICON_BUTTON_CLASS} aria-label={m.edit(document.file_name)} onClick={() => editRef.current?.showModal()}>
                 <Pencil size={16} aria-hidden="true" />
               </button>
-              <button type="button" className={ICON_BUTTON_CLASS} aria-label={`Remove ${document.file_name}`} disabled={changes.remove.isPending} onClick={() => setIsConfirmingRemove(true)}>
+              <button type="button" className={ICON_BUTTON_CLASS} aria-label={m.remove(document.file_name)} disabled={changes.remove.isPending} onClick={() => setIsConfirmingRemove(true)}>
                 <Trash2 size={16} aria-hidden="true" />
               </button>
             </>
@@ -68,7 +71,7 @@ export function DocumentItem({ document, changes }: DocumentItemProps) {
       </div>
       {isConfirmingRemove ? (
         <div className="flex justify-end">
-          <ConfirmGroup label={`Remove ${document.file_name}`} question="Remove this document and its file?" confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
+          <ConfirmGroup label={m.remove(document.file_name)} question={m.removeDocument} confirmLabel={m.remove2} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
         </div>
       ) : null}
       {changes.download.isError && changes.download.variables === document.id ? <FormAlert>{getErrorMessage(changes.download.error)}</FormAlert> : null}

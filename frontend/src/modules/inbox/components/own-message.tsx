@@ -7,6 +7,8 @@ import { useRemoveMessage } from '../hooks/use-remove-message'
 import { EditMessageForm } from './edit-message-form'
 import { MessageBubble } from './message-bubble'
 import type { MessageBubbleProps } from './message-bubble'
+import { useMessages } from '#/lib/i18n'
+import { ownMessageMessages } from './own-message.messages'
 
 interface OwnMessageProps extends Omit<MessageBubbleProps, 'isMine' | 'editor' | 'menu' | 'actions'> {
   organizationId: string
@@ -15,6 +17,7 @@ interface OwnMessageProps extends Omit<MessageBubbleProps, 'isMine' | 'editor' |
 
 /** The member's own active message while they may still send: its bubble with the menu to edit it in place or remove it after one confirmation */
 export function OwnMessage({ organizationId, conversationId, ...bubble }: OwnMessageProps) {
+  const m = useMessages(ownMessageMessages)
   const removeMessage = useRemoveMessage({ organizationId, conversationId })
   const [isEditing, setIsEditing] = useState(false)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
@@ -28,13 +31,13 @@ export function OwnMessage({ organizationId, conversationId, ...bubble }: OwnMes
       editor={isEditing ? <EditMessageForm organizationId={organizationId} conversationId={conversationId} message={bubble.message} onDone={() => setIsEditing(false)} /> : undefined}
       menu={
         isEditing ? null : (
-          <ChatBubbleMenu label="Message actions" editLabel="Edit message" removeLabel="Remove message" canEdit canRemove isMine onEdit={() => setIsEditing(true)} onRemove={() => setIsConfirmingRemove(true)} />
+          <ChatBubbleMenu label={m.messageActions} editLabel={m.editMessage} removeLabel={m.removeMessage} canEdit canRemove isMine onEdit={() => setIsEditing(true)} onRemove={() => setIsConfirmingRemove(true)} />
         )
       }
       actions={
         <>
           {removeMessage.isError ? <FormAlert>{getErrorMessage(removeMessage.error)}</FormAlert> : null}
-          {isConfirmingRemove ? <ConfirmGroup label="Remove this message" question="Remove this message?" confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} /> : null}
+          {isConfirmingRemove ? <ConfirmGroup label={m.removeThisMessage} question={m.removeThisMessage2} confirmLabel={m.remove} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} /> : null}
         </>
       }
     />

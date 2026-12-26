@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { X } from 'lucide-react'
+import { useMessages } from '#/lib/i18n'
+import { formDialogMessages } from './FormDialog.messages'
 
 const SIZE_CLASSES = { default: 'w-[min(100%-32px,600px)]', wide: 'w-[min(100%-32px,860px)]' } as const
 
@@ -16,6 +18,7 @@ interface FormDialogProps {
 
 /** A native modal dialog with a title, a line under it and a close button; opened with dialogRef.current.showModal() */
 export function FormDialog({ dialogRef, size = 'default', title, subtitle, onClose, children }: FormDialogProps) {
+  const m = useMessages(formDialogMessages)
   const titleId = useId()
   return (
     <dialog
@@ -31,7 +34,7 @@ export function FormDialog({ dialogRef, size = 'default', title, subtitle, onClo
             </h2>
             <p className="mt-1 text-[0.95rem] text-ink-2">{subtitle}</p>
           </div>
-          <button type="button" className="grid size-10 flex-none place-items-center rounded-full text-ink-3 hover:bg-mist hover:text-ink" onClick={onClose} aria-label="Close">
+          <button type="button" className="grid size-10 flex-none place-items-center rounded-full text-ink-3 hover:bg-mist hover:text-ink" onClick={onClose} aria-label={m.close}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </header>

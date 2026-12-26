@@ -1,0 +1,36 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const academicYearListMessages = defineMessages({
+  en: {
+    academicYears: "academic years",
+    noAcademicYearsYet: "No academic years yet",
+    addYourSchoolYear: "Add your school year, then its terms and holidays.",
+    yourOrganizationHasnT: "Your organization hasn’t added any yet.",
+    current: "Current",
+    makeCurrent: "Make current",
+    edit: "Edit",
+    delete: "Delete",
+    itsTermsAndHolidays: "Its terms and holidays are deleted too.",
+    keep: "Keep",
+    itsTermsAndHolidays2: "Its terms and holidays are deleted too, and another year becomes current.",
+    newCurrentYear: "New current year",
+    chooseAYear: "Choose a year",
+    deleteName: ({ name }: { name: string | number }) => `Delete ${name}`,
+  },
+  sq: {
+    academicYears: "vitet akademike",
+    noAcademicYearsYet: "Ende pa vite akademike",
+    addYourSchoolYear: "Shtoni vitin shkollor, pastaj semestrat dhe pushimet e tij.",
+    yourOrganizationHasnT: "Organizata juaj ende nuk ka shtuar asnjë.",
+    current: "Aktual",
+    makeCurrent: "Bëje aktual",
+    edit: "Ndrysho",
+    delete: "Fshi",
+    itsTermsAndHolidays: "Fshihen edhe semestrat dhe pushimet e tij.",
+    keep: "Mbaje",
+    itsTermsAndHolidays2: "Fshihen edhe semestrat dhe pushimet e tij, dhe një vit tjetër bëhet aktual.",
+    newCurrentYear: "Viti i ri aktual",
+    chooseAYear: "Zgjidhni një vit",
+    deleteName: ({ name }: { name: string | number }) => `Fshi ${name}`,
+  },
+})

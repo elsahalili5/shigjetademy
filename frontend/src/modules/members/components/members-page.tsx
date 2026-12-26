@@ -18,10 +18,12 @@ import { useAdminInvitationAction } from '../hooks/use-admin-invitation-action'
 import { useOrganizationMembers } from '../hooks/use-organization-members'
 import { usePendingInvitations } from '../hooks/use-pending-invitations'
 import { useRemoveMember } from '../hooks/use-remove-member'
-import { PERMISSION_LABELS } from '../utils/permission-labels'
+import { getPermissionLabels } from '../utils/permission-labels'
 import { AdminAccessDialog } from './admin-access-dialog'
 import type { AdminAccessDialogMode } from './admin-access-dialog'
 import { TableAddButton } from '#/components/TableToolbar'
+import { useMessages } from '#/lib/i18n'
+import { membersPageMessages } from './members-page.messages'
 
 const SHOWN_PERMISSIONS = 3
 const SKELETON_ROWS = 2
@@ -33,6 +35,7 @@ interface MembersPageProps {
 
 /** The owner's Members page: who has access to the organization, open invitations with resend, copy link and revoke, and inviting School Admins. */
 export function MembersPage({ organizationId, organizationName }: MembersPageProps) {
+  const m = useMessages(membersPageMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const members = useOrganizationMembers(organizationId)
   const invitations = usePendingInvitations(organizationId)
@@ -53,13 +56,13 @@ export function MembersPage({ organizationId, organizationName }: MembersPagePro
   const handleOpenEdit = (member: OrganizationMember) => handleOpenDialog({ kind: 'edit', member })
 
   const handleInvited = (invitation: SentInvitation) => {
-    setNotice({ tone: 'success', text: `Sent an invitation to ${invitation.email}.` })
+    setNotice({ tone: 'success', text: m.sentInvitation({ email: invitation.email }) })
   }
 
   const handleResend = (invitation: OrganizationInvitation) => {
     invitationAction.mutate(
       { invitationId: invitation.id, action: 'RESEND' },
-      { onSuccess: () => toast.success(`Sent a new link to ${invitation.email}. The old one no longer works.`), onError: showErrorToast },
+      { onSuccess: () => toast.success(m.sentNewLink({ email: invitation.email })), onError: showErrorToast },
     )
   }
 
@@ -72,10 +75,10 @@ export function MembersPage({ organizationId, organizationName }: MembersPagePro
           if (outcome.action !== 'COPY_LINK') return
           try {
             await navigator.clipboard.writeText(outcome.invitation.link)
-            toast.success('Copied a new link. It was emailed too, and older links no longer work.')
+            toast.success(m.copiedANewLink)
           } catch {
             // Some browsers refuse clipboard writes after a request; the link still reaches the owner
-            toast(`Copy this new link: ${outcome.invitation.link}`, { duration: Infinity })
+            toast(m.copyLink({ link: outcome.invitation.link }), { duration: Infinity })
           }
         },
         onError: showErrorToast,
@@ -86,12 +89,12 @@ export function MembersPage({ organizationId, organizationName }: MembersPagePro
   const handleRevoke = (invitation: OrganizationInvitation) => {
     invitationAction.mutate(
       { invitationId: invitation.id, action: 'REVOKE' },
-      { onSuccess: () => toast.success(`Withdrew the invitation to ${invitation.email}.`), onError: showErrorToast },
+      { onSuccess: () => toast.success(m.withdrew({ email: invitation.email })), onError: showErrorToast },
     )
   }
 
   const handleSaved = (saved: OrganizationMember) => {
-    setNotice({ tone: 'success', text: `Saved changes for ${fullName(saved)}.` })
+    setNotice({ tone: 'success', text: m.savedFor({ name: fullName(saved) }) })
   }
 
   const handleRemove = (member: OrganizationMember) => {
@@ -108,18 +111,18 @@ export function MembersPage({ organizationId, organizationName }: MembersPagePro
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader
         icon={Users}
-        title="Members"
-        subtitle={`${organizationName} · ${adminCount} ${adminCount === 1 ? 'school admin' : 'school admins'} · ${pendingCount} pending`}
+        title={m.members}
+        subtitle={m.subtitle({ organization: organizationName, admins: adminCount, pending: pendingCount })}
       />
 
       <div className="grid max-w-[1040px] gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
         {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
-        <TableAddButton label="Invite admin" icon={UserPlus} onClick={handleOpenInvite} />
+        <TableAddButton label={m.inviteAdmin} icon={UserPlus} onClick={handleOpenInvite} />
         <section className="rounded-card border border-rule" aria-labelledby="pending-title">
           <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-4">
             <h2 id="pending-title" className="text-[1.15rem] font-[650]">
-              Pending invitations
+              {m.pendingInvitations}
             </h2>
             <span className="tabular text-[0.93rem] text-ink-3">{pendingCount}</span>
           </div>
@@ -135,7 +138,7 @@ export function MembersPage({ organizationId, organizationName }: MembersPagePro
         <section className="rounded-card border border-rule" aria-labelledby="members-title">
           <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-4">
             <h2 id="members-title" className="text-[1.15rem] font-[650]">
-              People with access
+              {m.peopleWithAccess}
             </h2>
             <span className="tabular text-[0.93rem] text-ink-3">{members.data?.length ?? ''}</span>
           </div>
@@ -162,8 +165,9 @@ interface ListQuery<TItem> {
 }
 
 function SkeletonRows() {
+  const m = useMessages(membersPageMessages)
   return (
-    <ul aria-busy="true" aria-label="Loading">
+    <ul aria-busy="true" aria-label={m.loading}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
         <li key={index} className="flex items-center gap-4 border-b border-rule px-5 py-4 last:border-b-0" aria-hidden="true">
           <span className="size-10 flex-none animate-pulse rounded-full bg-mist" />
@@ -182,15 +186,16 @@ interface PermissionSummaryProps {
 }
 
 function PermissionSummary({ permissions }: PermissionSummaryProps) {
+  const m = useMessages(membersPageMessages)
   if (permissions.length === PERMISSIONS.length) {
-    return <span className="text-[0.9rem] text-ink-2">Everything a school admin can do</span>
+    return <span className="text-[0.9rem] text-ink-2">{m.everythingASchoolAdmin}</span>
   }
-  const shown = permissions.slice(0, SHOWN_PERMISSIONS).map((permission) => PERMISSION_LABELS[permission])
+  const shown = permissions.slice(0, SHOWN_PERMISSIONS).map((permission) => getPermissionLabels()[permission])
   const hidden = permissions.length - shown.length
   return (
     <span className="text-[0.9rem] text-ink-2">
       {shown.join(', ')}
-      {hidden > 0 ? <span className="text-ink-3"> and {hidden} more</span> : null}
+      {hidden > 0 ? <span className="text-ink-3"> {m.andMore(hidden)}</span> : null}
     </span>
   )
 }
@@ -207,6 +212,7 @@ interface InvitationListProps extends InvitationHandlers {
 }
 
 function InvitationList({ query, ...handlers }: InvitationListProps) {
+  const m = useMessages(membersPageMessages)
   if (query.status === 'pending') return <SkeletonRows />
   if (query.status === 'error') return <LoadError what="invitations" onRetry={() => void query.refetch()} />
 
@@ -215,7 +221,7 @@ function InvitationList({ query, ...handlers }: InvitationListProps) {
     return (
       <div className="grid justify-items-center gap-2 px-5 py-10 text-center">
         <Mail className="text-ink-3" size={24} strokeWidth={1.7} aria-hidden="true" />
-        <p className="text-ink-2">No open invitations.</p>
+        <p className="text-ink-2">{m.noOpenInvitations}</p>
       </div>
     )
   }
@@ -235,6 +241,7 @@ interface InvitationRowProps extends InvitationHandlers {
 
 /** One pending invitation with resend, copy link and revoke; revoking asks once */
 function InvitationRow({ invitation, isChanging, onResend, onCopyLink, onRevoke }: InvitationRowProps) {
+  const m = useMessages(membersPageMessages)
   const formatDate = useFormatDate()
   const [isConfirmingRevoke, setIsConfirmingRevoke] = useState(false)
 
@@ -256,20 +263,20 @@ function InvitationRow({ invitation, isChanging, onResend, onCopyLink, onRevoke 
         <PermissionSummary permissions={invitation.permissions} />
       </span>
       {isConfirmingRevoke ? (
-        <span className="flex items-center gap-2" role="group" aria-label={`Revoke invitation to ${invitation.email}`}>
-          <span className="text-[0.93rem] text-ink-2">The link stops working.</span>
+        <span className="flex items-center gap-2" role="group" aria-label={m.revokeTo({ email: invitation.email })}>
+          <span className="text-[0.93rem] text-ink-2">{m.theLinkStopsWorking}</span>
           <button type="button" className="button min-h-9 bg-coral-deep px-3.5 text-[0.95rem] text-white" onClick={handleConfirmRevoke} disabled={isChanging}>
-            Revoke
+            {m.revoke}
           </button>
           <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" onClick={() => setIsConfirmingRevoke(false)}>
-            Keep
+            {m.keep}
           </button>
         </span>
       ) : (
         <span className="flex flex-wrap items-center gap-1.5">
-          <RowAction icon={Send} label="Resend" ariaLabel={`Resend invitation to ${invitation.email}`} isDisabled={isChanging} onClick={() => onResend(invitation)} />
-          <RowAction icon={Copy} label="Copy link" ariaLabel={`Copy a new link for ${invitation.email}`} isDisabled={isChanging} onClick={() => onCopyLink(invitation)} />
-          <RowAction icon={MailX} label="Revoke" ariaLabel={`Revoke invitation to ${invitation.email}`} tone="danger" onClick={() => setIsConfirmingRevoke(true)} />
+          <RowAction icon={Send} label={m.resend} ariaLabel={m.resendTo({ email: invitation.email })} isDisabled={isChanging} onClick={() => onResend(invitation)} />
+          <RowAction icon={Copy} label={m.copyLink2} ariaLabel={m.copyFor({ email: invitation.email })} isDisabled={isChanging} onClick={() => onCopyLink(invitation)} />
+          <RowAction icon={MailX} label={m.revoke} ariaLabel={m.revokeTo({ email: invitation.email })} tone="danger" onClick={() => setIsConfirmingRevoke(true)} />
         </span>
       )}
     </li>
@@ -304,6 +311,7 @@ interface MemberRowProps {
 }
 
 function MemberRow({ member, isRemoving, onEdit, onRemove }: MemberRowProps) {
+  const m = useMessages(membersPageMessages)
   const formatDate = useFormatDate()
   const isOwner = member.role === 'OWNER'
   const name = fullName(member)
@@ -319,7 +327,7 @@ function MemberRow({ member, isRemoving, onEdit, onRemove }: MemberRowProps) {
         <span className="text-[0.88rem] text-ink-3">
           {member.email} · joined {formatDate(member.joined_at)}
         </span>
-        {isOwner ? <span className="text-[0.9rem] text-ink-2">Full access, including billing and members</span> : <PermissionSummary permissions={member.permissions} />}
+        {isOwner ? <span className="text-[0.9rem] text-ink-2">{m.fullAccessIncludingBilling}</span> : <PermissionSummary permissions={member.permissions} />}
       </span>
       {member.role === 'ADMIN' ? <MemberActions member={member} isRemoving={isRemoving} onEdit={onEdit} onRemove={onRemove} /> : null}
     </li>
@@ -328,17 +336,18 @@ function MemberRow({ member, isRemoving, onEdit, onRemove }: MemberRowProps) {
 
 /** Edit and remove for a School Admin; removing asks once */
 function MemberActions({ member, isRemoving, onEdit, onRemove }: MemberRowProps) {
+  const m = useMessages(membersPageMessages)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
 
   if (isConfirmingRemove) {
     return (
-      <span className="flex items-center gap-2" role="group" aria-label={`Remove ${fullName(member)}`}>
-        <span className="text-[0.93rem] text-ink-2">They lose access right away.</span>
+      <span className="flex items-center gap-2" role="group" aria-label={m.removeName({ name: fullName(member) })}>
+        <span className="text-[0.93rem] text-ink-2">{m.theyLoseAccessRight}</span>
         <button type="button" className="button min-h-9 bg-coral-deep px-3.5 text-[0.95rem] text-white" onClick={() => onRemove(member)} disabled={isRemoving}>
-          Remove
+          {m.remove}
         </button>
         <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" onClick={() => setIsConfirmingRemove(false)}>
-          Keep
+          {m.keep}
         </button>
       </span>
     )
@@ -346,8 +355,8 @@ function MemberActions({ member, isRemoving, onEdit, onRemove }: MemberRowProps)
 
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      <RowAction icon={Pencil} label="Edit" onClick={() => onEdit(member)} />
-      <RowAction icon={UserMinus} label="Remove" tone="danger" onClick={() => setIsConfirmingRemove(true)} />
+      <RowAction icon={Pencil} label={m.edit} onClick={() => onEdit(member)} />
+      <RowAction icon={UserMinus} label={m.remove} tone="danger" onClick={() => setIsConfirmingRemove(true)} />
     </span>
   )
 }

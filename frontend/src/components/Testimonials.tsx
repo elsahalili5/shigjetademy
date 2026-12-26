@@ -3,6 +3,8 @@ import type { CSSProperties, PointerEvent } from 'react'
 import { ArrowRight, MessageSquareQuote, Quote } from 'lucide-react'
 import illustration from '#/assets/illustrations/teaching.jpg'
 import { Link } from '@tanstack/react-router'
+import { useMessages } from '#/lib/i18n'
+import { testimonialsMessages } from './Testimonials.messages'
 
 type Testimonial = {
   quote: string
@@ -42,6 +44,7 @@ const initials = (name: string) =>
  * Drag or flick the front card to change it; it pauses on hover or keyboard focus.
  */
 export function Testimonials() {
+  const m = useMessages(testimonialsMessages)
   const count = TESTIMONIALS.length
   const [index, setIndex] = useState(0)
   const [leaving, setLeaving] = useState<{ n: number; dir: 1 | -1 } | null>(null)
@@ -110,11 +113,11 @@ export function Testimonials() {
       {/* Heading across the top; illustration and the quote deck share the row beneath */}
       <div className="shell grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-[clamp(32px,6vw,96px)] gap-y-[clamp(32px,5vw,56px)] max-[900px]:grid-cols-1">
         <div className="col-span-full" data-reveal>
-          <h2 id="testimonials-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">What they say.</h2>
+          <h2 id="testimonials-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{m.title}</h2>
           <p className="mt-3.5 max-w-[40ch] text-ink-2">
             {count
-              ? 'Schools, academies and educators on running their term in Shigjetademy.'
-              : 'Shigjetademy is new, and the first schools, academies and educators are joining now.'}
+              ? m.withQuotes
+              : m.noQuotes}
           </p>
         </div>
 
@@ -123,7 +126,7 @@ export function Testimonials() {
               // The illustration's white ground melts into the band
               className="h-auto w-[min(100%,420px)] mix-blend-multiply max-[900px]:w-[min(100%,280px)]"
               src={illustration}
-              alt="Illustration: a teacher on a screen explaining a lesson while a student follows along on a laptop"
+              alt={m.alt}
               width={800}
               height={800}
               loading="lazy"
@@ -190,22 +193,21 @@ export function Testimonials() {
               <>
                 {/* Invitation: same card, navy, with blank cards waiting behind it */}
                 <div
-                  className={`${deckCard} cursor-default justify-items-start gap-4 bg-navy! bg-[radial-gradient(70%_70%_at_100%_100%,rgba(31,176,139,0.2),transparent_70%)] text-on-navy-2`}
+                  className={`${deckCard} min-w-0 cursor-default justify-items-start gap-4 bg-navy! bg-[radial-gradient(70%_70%_at_100%_100%,rgba(31,176,139,0.2),transparent_70%)] text-on-navy-2`}
                   data-depth={0}
                 >
                   <span className="grid size-[52px] place-items-center rounded-2xl bg-kraft text-navy" aria-hidden="true">
                     <MessageSquareQuote size={24} strokeWidth={1.9} />
                   </span>
-                  <p className="mt-2 max-w-[16ch] font-display text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.08] font-[680] tracking-[-0.03em] text-white">Your story could be the first one here.</p>
+                  <p className="mt-2 max-w-[16ch] font-display text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.08] font-[680] tracking-[-0.03em] text-white">{m.first}</p>
                   <p className="max-w-[46ch]">
-                    We are working closely with our first organizations. Run your term in Shigjetademy, tell us how it
-                    goes, and your words could be what the next school reads.
+                    {m.working}
                   </p>
                   <Link
-                    className="button mt-2 bg-green text-navy shadow-[0_1px_2px_rgba(0,0,0,0.2),0_14px_28px_-12px_rgba(31,176,139,0.55)] hover:bg-[#2bc49c]"
+                    className="button mt-2 max-w-full bg-green text-navy shadow-[0_1px_2px_rgba(0,0,0,0.2),0_14px_28px_-12px_rgba(31,176,139,0.55)] hover:bg-[#2bc49c] max-[400px]:h-auto max-[400px]:py-3 max-[400px]:text-center max-[400px]:whitespace-normal"
                     to="/contact"
                   >
-                    Become an early partner
+                    {m.partner}
                     <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
                   </Link>
                 </div>
@@ -218,12 +220,12 @@ export function Testimonials() {
 
           {count > 1 && (
             <div className="flex items-center gap-4">
-              <div className="flex gap-0.5" role="group" aria-label="Choose a quote">
+              <div className="flex gap-0.5" role="group" aria-label={m.choose}>
                 {TESTIMONIALS.map((t, n) => (
                   <button
                     key={t.name}
                     type="button"
-                    aria-label={`Quote ${n + 1} of ${count}, ${t.name}`}
+                    aria-label={m.quoteOf({ n: n + 1, count, name: t.name })}
                     aria-current={n === index}
                     onClick={() => choose(n)}
                     className="group/dot grid h-9 min-w-7 place-items-center p-0"

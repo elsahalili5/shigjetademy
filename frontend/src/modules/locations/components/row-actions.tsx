@@ -1,4 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react'
+import { useMessages } from '#/lib/i18n'
+import { rowActionsMessages } from './row-actions.messages'
 
 const ROW_ACTION_TONES = {
   default: 'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.93rem] font-semibold text-ink-2 transition-colors duration-150 hover:bg-mist hover:text-ink',
@@ -30,10 +32,11 @@ interface RowActionsProps {
 }
 
 export function RowActions({ onEdit, onRemove }: RowActionsProps) {
+  const m = useMessages(rowActionsMessages)
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      <RowAction icon={Pencil} label="Edit" tone="default" onClick={onEdit} />
-      <RowAction icon={Trash2} label="Remove" tone="danger" onClick={onRemove} />
+      <RowAction icon={Pencil} label={m.edit} tone="default" onClick={onEdit} />
+      <RowAction icon={Trash2} label={m.remove} tone="danger" onClick={onRemove} />
     </span>
   )
 }

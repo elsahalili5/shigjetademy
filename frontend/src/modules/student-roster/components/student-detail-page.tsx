@@ -14,6 +14,8 @@ import { SkeletonRows } from '#/components/SkeletonRows'
 import { ATTENDANCE_STATUS_CHIPS, ATTENDANCE_STATUS_LABELS } from '#/modules/attendance/utils/status-labels'
 import { useFormatDay } from '#/lib/use-format-date'
 import { useStudentRosterDetail } from '../hooks/use-student-roster-detail'
+import { useMessages, localized } from '#/lib/i18n'
+import { studentDetailPageMessages } from './student-detail-page.messages'
 
 // A malformed id is refused as invalid; to the person it is a student that doesn't exist or isn't theirs
 const NOT_FOUND_STATUSES = [400, 404, 403]
@@ -29,29 +31,54 @@ type StudentDetailCopy = {
   noHistory: string
 }
 
-const STUDENT_DETAIL_COPY = {
-  MANAGER: {
-    subtitle: 'Their groups and attendance.',
-    backTo: { to: '/dashboard/students', label: 'Back to Students' },
-    notFound: 'This student isn’t in your organization, or the link is old.',
-    noGroups: 'Not in any group.',
-    noHistory: 'Marks from any of their groups will show up here.',
+const STUDENT_DETAIL_COPY = localized({
+  en: {
+    MANAGER: {
+      subtitle: 'Their groups and attendance.',
+      backTo: { to: '/dashboard/students', label: 'Back to Students' },
+      notFound: 'This student isn’t in your organization, or the link is old.',
+      noGroups: 'Not in any group.',
+      noHistory: 'Marks from any of their groups will show up here.',
+    },
+    TEACHER: {
+      subtitle: 'Their attendance in the groups you teach.',
+      backTo: { to: '/dashboard/my-students', label: 'Back to Students' },
+      notFound: 'They may not be in one of your groups, or the link is old.',
+      noGroups: 'No groups with you right now.',
+      noHistory: 'Marks from the groups you teach will show up here.',
+    },
+    GUARDIAN: {
+      subtitle: 'Their groups, timetable and attendance.',
+      backTo: { to: '/dashboard/my-children', label: 'Back to My children' },
+      notFound: 'This child isn’t linked to you, or the link is old.',
+      noGroups: 'Not in any group right now.',
+      noHistory: 'Marks from their groups will show up here.',
+    },
+  } satisfies Record<StudentDetailViewer, StudentDetailCopy>,
+  sq: {
+    MANAGER: {
+      subtitle: 'Grupet dhe prezenca e tyre.',
+      backTo: { to: '/dashboard/students', label: 'Kthehu te Nxënësit' },
+      notFound: 'Ky nxënës nuk është në organizatën tuaj, ose lidhja është e vjetër.',
+      noGroups: 'Në asnjë grup.',
+      noHistory: 'Shënimet nga cilido prej grupeve të tyre do të shfaqen këtu.',
+    },
+    TEACHER: {
+      subtitle: 'Prezenca e tyre në grupet ku jepni mësim.',
+      backTo: { to: '/dashboard/my-students', label: 'Kthehu te Nxënësit' },
+      notFound: 'Mund të mos jenë në një nga grupet tuaja, ose lidhja është e vjetër.',
+      noGroups: 'Tani asnjë grup me ju.',
+      noHistory: 'Shënimet nga grupet ku jepni mësim do të shfaqen këtu.',
+    },
+    GUARDIAN: {
+      subtitle: 'Grupet, orari dhe prezenca e tyre.',
+      backTo: { to: '/dashboard/my-children', label: 'Kthehu te Fëmijët e mi' },
+      notFound: 'Ky fëmijë nuk është i lidhur me ju, ose lidhja është e vjetër.',
+      noGroups: 'Tani në asnjë grup.',
+      noHistory: 'Shënimet nga grupet e tyre do të shfaqen këtu.',
+    },
   },
-  TEACHER: {
-    subtitle: 'Their attendance in the groups you teach.',
-    backTo: { to: '/dashboard/my-students', label: 'Back to Students' },
-    notFound: 'They may not be in one of your groups, or the link is old.',
-    noGroups: 'No groups with you right now.',
-    noHistory: 'Marks from the groups you teach will show up here.',
-  },
-  GUARDIAN: {
-    subtitle: 'Their groups, timetable and attendance.',
-    backTo: { to: '/dashboard/my-children', label: 'Back to My children' },
-    notFound: 'This child isn’t linked to you, or the link is old.',
-    noGroups: 'Not in any group right now.',
-    noHistory: 'Marks from their groups will show up here.',
-  },
-} as const satisfies Record<StudentDetailViewer, StudentDetailCopy>
+})
 
 interface StudentDetailPageProps {
   organizationId: string
@@ -77,12 +104,13 @@ interface StudentDetailViewProps<TDetail extends StudentRosterDetail> {
 
 /** The student detail layout over any viewer's answer: header, groups, the viewer's own sections, then attendance */
 export function StudentDetailView<TDetail extends StudentRosterDetail>({ detail, viewer, belowHeader, renderExtraSections }: StudentDetailViewProps<TDetail>) {
+  const m = useMessages(studentDetailPageMessages)
   const copy = STUDENT_DETAIL_COPY[viewer]
   const isNotFound = isApiError(detail.error) && NOT_FOUND_STATUSES.includes(detail.error.response?.status ?? 0)
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={UserRound} title={detail.data ? getStudentName(detail.data.student) : 'Student'} subtitle={copy.subtitle} backTo={copy.backTo} />
+      <DashboardPageHeader icon={UserRound} title={detail.data ? getStudentName(detail.data.student) : m.student} subtitle={copy.subtitle} backTo={copy.backTo} />
       <div className="grid max-w-[880px] min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         {belowHeader}
         <StudentDetailContent detail={detail} isNotFound={isNotFound} copy={copy} renderExtraSections={renderExtraSections} />
@@ -99,22 +127,23 @@ interface StudentDetailContentProps<TDetail extends StudentRosterDetail> {
 }
 
 function StudentDetailContent<TDetail extends StudentRosterDetail>({ detail, isNotFound, copy, renderExtraSections }: StudentDetailContentProps<TDetail>) {
+  const m = useMessages(studentDetailPageMessages)
   if (!detail.data) {
-    if (isNotFound) return <EmptyMessage icon={UserRound} title="Student not found." text={copy.notFound} />
+    if (isNotFound) return <EmptyMessage icon={UserRound} title={m.studentNotFound} text={copy.notFound} />
     if (detail.status === 'error') return <LoadError what="student" onRetry={() => void detail.refetch()} />
     return <SkeletonRows />
   }
 
   return (
     <>
-      <SectionCard title="Groups">
+      <SectionCard title={m.groups}>
         <GroupChips groups={detail.data.groups} emptyText={copy.noGroups} />
       </SectionCard>
       {renderExtraSections?.(detail.data)}
-      <SectionCard title="Attendance rate">
+      <SectionCard title={m.attendanceRate}>
         <AttendanceSummary summary={detail.data.summary} />
       </SectionCard>
-      <SectionCard title="Attendance history">
+      <SectionCard title={m.attendanceHistory}>
         <AttendanceHistory detail={detail.data} emptyText={copy.noHistory} />
       </SectionCard>
     </>
@@ -145,14 +174,15 @@ interface AttendanceSummaryProps {
 
 /** The attendance rate as a bar with the counts under it, for any viewer */
 export function AttendanceSummary({ summary }: AttendanceSummaryProps) {
+  const m = useMessages(studentDetailPageMessages)
   if (summary.rate === null) {
-    return <p className="px-5 py-4 text-ink-2">No attendance recorded yet.</p>
+    return <p className="px-5 py-4 text-ink-2">{m.noAttendanceRecordedYet}</p>
   }
   return (
     <div className="grid gap-4 px-5 py-4">
       <AttendanceBar summary={summary} />
       <dl className="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 sm:grid-cols-4">
-        <Detail term="Rate">
+        <Detail term={m.rate}>
           <span className="tabular">{summary.rate}%</span>
         </Detail>
         <Detail term={ATTENDANCE_STATUS_LABELS.PRESENT}>
@@ -193,12 +223,13 @@ interface AttendanceHistoryProps {
 }
 
 function AttendanceHistory({ detail, emptyText }: AttendanceHistoryProps) {
+  const m = useMessages(studentDetailPageMessages)
   const formatDay = useFormatDay()
   if (detail.attendance.length === 0) {
-    return <EmptyMessage icon={CalendarX} title="No attendance recorded yet" text={emptyText} />
+    return <EmptyMessage icon={CalendarX} title={m.noAttendanceRecordedYet2} text={emptyText} />
   }
   return (
-    <ul aria-label="Attendance history">
+    <ul aria-label={m.attendanceHistory}>
       {detail.attendance.map((entry) => (
         <li key={`${entry.group.id}-${entry.date}-${entry.start_time}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-5 py-3.5 last:border-b-0">
           <span className="grid gap-0.5 leading-tight">

@@ -7,6 +7,8 @@ import { getErrorMessage } from '#/lib/error-message'
 import { useLockDiscussion } from '../hooks/use-lock-discussion'
 import { usePinDiscussion } from '../hooks/use-pin-discussion'
 import { useRemoveDiscussion } from '../hooks/use-remove-discussion'
+import { useMessages } from '#/lib/i18n'
+import { discussionTopicActionsMessages } from './discussion-topic-actions.messages'
 
 const ACTION_CLASS = 'button button--ghost min-h-10 px-3.5 text-[0.95rem]'
 
@@ -18,6 +20,7 @@ interface DiscussionTopicActionsProps {
 
 /** What the member may do with the open topic: edit their own, remove their own or (as a moderator) anyone's, and pin and lock it */
 export function DiscussionTopicActions({ organizationId, topic, onEdit }: DiscussionTopicActionsProps) {
+  const m = useMessages(discussionTopicActionsMessages)
   const pinDiscussion = usePinDiscussion(organizationId)
   const lockDiscussion = useLockDiscussion(organizationId)
   const removeDiscussion = useRemoveDiscussion(organizationId)
@@ -34,19 +37,19 @@ export function DiscussionTopicActions({ organizationId, topic, onEdit }: Discus
         {topic.can_edit ? (
           <button type="button" className={ACTION_CLASS} onClick={onEdit}>
             <Pencil size={16} strokeWidth={2} aria-hidden="true" />
-            Edit topic
+            {m.editTopic}
           </button>
         ) : null}
         {isModerating ? (
           <button type="button" className={ACTION_CLASS} disabled={pinDiscussion.isPending} onClick={() => pinDiscussion.mutate({ topicId: topic.id, isPinned: !topic.is_pinned })}>
             {topic.is_pinned ? <PinOff size={16} strokeWidth={2} aria-hidden="true" /> : <Pin size={16} strokeWidth={2} aria-hidden="true" />}
-            {topic.is_pinned ? 'Unpin topic' : 'Pin topic'}
+            {topic.is_pinned ? m.unpinTopic : m.pinTopic}
           </button>
         ) : null}
         {isModerating ? (
           <button type="button" className={ACTION_CLASS} disabled={lockDiscussion.isPending} onClick={() => lockDiscussion.mutate({ topicId: topic.id, isLocked: !topic.is_locked })}>
             {topic.is_locked ? <LockOpen size={16} strokeWidth={2} aria-hidden="true" /> : <Lock size={16} strokeWidth={2} aria-hidden="true" />}
-            {topic.is_locked ? 'Unlock topic' : 'Lock topic'}
+            {topic.is_locked ? m.unlockTopic : m.lockTopic}
           </button>
         ) : null}
         {topic.can_remove ? <RemoveTopicButton isConfirming={isConfirmingRemove} onAsk={() => setIsConfirmingRemove(true)} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} /> : null}
@@ -64,11 +67,12 @@ interface RemoveTopicButtonProps {
 
 /** Remove, which asks once before it goes ahead */
 function RemoveTopicButton({ isConfirming, onAsk, onConfirm, onCancel }: RemoveTopicButtonProps) {
-  if (isConfirming) return <ConfirmGroup label="Remove this topic" question="Remove this topic and its replies?" confirmLabel="Remove" onConfirm={onConfirm} onCancel={onCancel} />
+  const m = useMessages(discussionTopicActionsMessages)
+  if (isConfirming) return <ConfirmGroup label={m.removeThisTopic} question={m.removeThisTopicAnd} confirmLabel={m.remove} onConfirm={onConfirm} onCancel={onCancel} />
   return (
     <button type="button" className={ACTION_CLASS} onClick={onAsk}>
       <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
-      Remove topic
+      {m.removeTopic}
     </button>
   )
 }

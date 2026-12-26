@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { authMiddleware } from '@shared/middleware/authMiddleware.ts'
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { AuthController } from './auth.controller.ts'
-import { changePasswordSchema, forgotPasswordSchema, logoutSchema, refreshTokenSchema, resendVerificationSchema, resetPasswordSchema, updateProfileSchema, userLoginSchema, userRegisterSchema, verifyEmailSchema } from './auth.schema.ts'
+import { changePasswordSchema, forgotPasswordSchema, logoutSchema, refreshTokenSchema, resendVerificationSchema, resetPasswordSchema, updateLocaleSchema, updateProfileSchema, userLoginSchema, userRegisterSchema, verifyEmailSchema } from './auth.schema.ts'
 
 const router = Router()
 
@@ -25,6 +25,8 @@ router.post('/logout', validateRequestMiddleware(logoutSchema), AuthController.l
 router.get('/me', authMiddleware, AuthController.me)
 
 router.put('/me', authMiddleware, validateRequestMiddleware(updateProfileSchema), AuthController.updateProfile)
+
+router.put('/me/locale', authMiddleware, validateRequestMiddleware(updateLocaleSchema), AuthController.updateLocale)
 
 router.post('/change-password', authMiddleware, validateRequestMiddleware(changePasswordSchema), AuthController.changePassword)
 

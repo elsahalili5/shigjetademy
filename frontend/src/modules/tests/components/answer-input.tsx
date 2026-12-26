@@ -7,6 +7,8 @@ import { getPointsCountLabel } from '../utils/points'
 import { QUESTION_KIND_LABELS } from '../utils/questions-form'
 import { OptionLetter } from './option-letter'
 import { TestBadge } from './test-badge'
+import { useMessages } from '#/lib/i18n'
+import { answerInputMessages } from './answer-input.messages'
 
 interface AnswerInputProps {
   number: number
@@ -20,6 +22,7 @@ interface AnswerInputProps {
 
 /** One question to answer: options to choose from, or a box to write in */
 export function AnswerInput({ number, question, draft, isDisabled, onToggleOption, onTextChange, onTextBlur }: AnswerInputProps) {
+  const m = useMessages(answerInputMessages)
   const ids = { prompt: useId(), text: useId() }
   const isSingle = question.kind === 'SINGLE_CHOICE'
 
@@ -27,19 +30,19 @@ export function AnswerInput({ number, question, draft, isDisabled, onToggleOptio
     <div className="grid gap-4">
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2 text-[0.9rem] text-ink-3">
-          <span className="font-semibold text-ink-2">Question {number}</span>
+          <span className="font-semibold text-ink-2">{m.question(number)}</span>
           <TestBadge tone="muted">{QUESTION_KIND_LABELS[question.kind]}</TestBadge>
           <span>{getPointsCountLabel(question.points)}</span>
         </div>
         <p id={ids.prompt} className="text-[1.2rem] leading-snug font-semibold whitespace-pre-wrap break-words">
           {question.prompt}
         </p>
-        {question.kind === 'MULTIPLE_CHOICE' ? <p className="text-[0.93rem] text-ink-2">Choose every correct option.</p> : null}
+        {question.kind === 'MULTIPLE_CHOICE' ? <p className="text-[0.93rem] text-ink-2">{m.chooseEveryCorrectOption}</p> : null}
       </div>
       {question.kind === 'WRITTEN' ? (
         <div className="grid gap-1.5">
           <label htmlFor={ids.text} className="text-[0.987rem] font-[650]">
-            Your answer
+            {m.yourAnswer}
           </label>
           <textarea
             id={ids.text}

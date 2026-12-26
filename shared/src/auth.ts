@@ -32,6 +32,15 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number]
 
+/** The languages the app and its emails come in */
+export const LOCALES = ['en', 'sq'] as const
+
+export type Locale = (typeof LOCALES)[number]
+
+export const DEFAULT_LOCALE: Locale = 'en'
+
+const localeSchema = z.enum(LOCALES)
+
 const NAME_MAX = 80
 // bcrypt only reads the first 72 bytes; letters like ë take two
 const PASSWORD_MAX_BYTES = 72
@@ -53,6 +62,8 @@ export const userRegisterSchema = z.object({
   password: passwordSchema,
   /** The invitation link the person signs up from: it was emailed to them, so their address needs no separate confirmation */
   invite_token: z.string().min(1).max(200).optional(),
+  /** The language the person was reading the site in, so their emails come in it */
+  locale: localeSchema.optional(),
 })
 
 export const verifyEmailSchema = z.object({
@@ -83,6 +94,10 @@ export const updateProfileSchema = z.object({
   email: emailSchema,
 })
 
+export const updateLocaleSchema = z.object({
+  locale: localeSchema,
+})
+
 export const changePasswordSchema = z.object({
   current_password: z.string().min(1, 'Enter your current password.').max(72),
   new_password: passwordSchema,
@@ -99,6 +114,7 @@ export const logoutSchema = z.object({
 export type RegisterUserInput = z.infer<typeof userRegisterSchema>
 export type LoginUserInput = z.infer<typeof userLoginSchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+export type UpdateLocaleInput = z.infer<typeof updateLocaleSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
@@ -119,6 +135,7 @@ export type AuthUser = {
   status: 'PENDING' | 'ACTIVE' | 'LOCKED' | 'DISABLED'
   email_confirmed: boolean
   avatar_url: string | null
+  locale: Locale
   created_at: string
   user_roles: { role: { name: string } }[]
   memberships: {

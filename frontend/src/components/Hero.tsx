@@ -4,10 +4,13 @@ import { Arcs } from './Arcs'
 import { BuiltFor } from './BuiltFor'
 import classPhoto from '#/assets/photos/academy.jpg'
 import { Link } from '@tanstack/react-router'
+import { useMessages } from '#/lib/i18n'
+import { heroMessages } from './Hero.messages'
 
 const i = (n: number) => ({ '--i': n }) as CSSProperties
 
 export function Hero() {
+  const m = useMessages(heroMessages)
   return (
     // Full-bleed hero: a navy field with the classroom photo bleeding off the right edge
     <section
@@ -20,7 +23,7 @@ export function Hero() {
         <img
           className="size-full object-cover object-[50%_30%]"
           src={classPhoto}
-          alt="A lecturer leans in to help a student with a tablet while classmates work on a laptop and in a notebook"
+          alt={m.photoAlt}
           width={928}
           height={1152}
           fetchPriority="high"
@@ -36,9 +39,9 @@ export function Hero() {
             className="rise text-[clamp(2.5rem,4.6vw,4.3rem)] leading-[1.02] font-bold tracking-[-0.036em] text-white max-[900px]:max-w-[14ch]"
             style={i(0)}
           >
-            From enrolment to achievement,{' '}
+            {m.titleStart}{' '}
             <span className="relative inline-block whitespace-nowrap text-green">
-              all connected.
+              {m.connected}
               <svg
                 className="absolute -bottom-[0.16em] -left-[2%] h-[0.26em] w-[104%] overflow-visible"
                 viewBox="0 0 300 20"
@@ -55,14 +58,14 @@ export function Hero() {
             </span>
           </h1>
           <p className="rise mt-[26px] max-w-[44ch] text-[1.234rem] text-on-navy-2" style={i(1)}>
-            Shigjetademy gives your team one place to manage students, classes, attendance, assessments and more.
+            {m.intro}
           </p>
           <div className="rise mt-8 flex flex-wrap gap-2.5" style={i(2)}>
             <Link
               className="button bg-green text-navy hover:bg-[#2bc49c]"
               to="/contact"
             >
-              Get started
+              {m.getStarted}
               <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>

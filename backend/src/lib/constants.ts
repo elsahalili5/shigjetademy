@@ -13,6 +13,7 @@ export const safeUserSelect = {
   status: true,
   email_confirmed: true,
   avatar_url: true,
+  locale: true,
   created_at: true,
   user_roles: { select: { role: { select: { name: true } } } },
   memberships: {

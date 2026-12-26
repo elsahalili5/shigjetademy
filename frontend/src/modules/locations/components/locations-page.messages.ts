@@ -1,0 +1,36 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const locationsPageMessages = defineMessages({
+  en: {
+    locationsAndDepartments: "Locations and departments",
+    addLocation: "Add location",
+    locations: "Locations",
+    addDepartment: "Add department",
+    departments: "Departments",
+    locationNouns: { one: 'location', other: 'locations' },
+    departmentNouns: { one: 'department', other: 'departments' },
+    addedName: ({ name }: { name: string | number }) => `Added ${name}.`,
+    savedName: ({ name }: { name: string | number }) => `Saved ${name}.`,
+    removedNewMain: ({ name, main }: { name: string | number; main: string | number }) => `Removed ${name}. ${main} is now the main location.`,
+    removedLocation: ({ name }: { name: string | number }) => `Removed ${name}.`,
+    removedDepartment: ({ name }: { name: string | number }) => `Removed ${name}.`,
+    removedRoom: ({ name }: { name: string | number }) => `Removed ${name}.`,
+    ownerOnly: 'only the owner can change these',
+  },
+  sq: {
+    locationsAndDepartments: "Vendndodhjet dhe departamentet",
+    addLocation: "Shto vendndodhje",
+    locations: "Vendndodhjet",
+    addDepartment: "Shto departament",
+    departments: "Departamentet",
+    locationNouns: { one: 'vendndodhje', other: 'vendndodhje' },
+    departmentNouns: { one: 'departament', other: 'departamente' },
+    addedName: ({ name }: { name: string | number }) => `U shtua ${name}.`,
+    savedName: ({ name }: { name: string | number }) => `U ruajt ${name}.`,
+    removedNewMain: ({ name, main }: { name: string | number; main: string | number }) => `U hoq ${name}. ${main} tani është vendndodhja kryesore.`,
+    removedLocation: ({ name }: { name: string | number }) => `U hoq ${name}.`,
+    removedDepartment: ({ name }: { name: string | number }) => `U hoq ${name}.`,
+    removedRoom: ({ name }: { name: string | number }) => `U hoq ${name}.`,
+    ownerOnly: 'vetëm pronari mund t’i ndryshojë këto',
+  },
+})

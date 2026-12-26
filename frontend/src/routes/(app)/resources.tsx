@@ -2,23 +2,26 @@ import { PageHeader } from '#/components/PageHeader'
 import { Faq } from '#/components/Faq'
 import { useTitle } from '#/lib/use-title'
 import { createFileRoute } from '@tanstack/react-router'
+import { useMessages } from '#/lib/i18n'
+import { resourcesPageMessages } from './-resources.messages'
 
 export const Route = createFileRoute('/(app)/resources')({
   component: ResourcesPage,
 })
 
 function ResourcesPage() {
-  useTitle('Resources · Shigjetademy')
+  const m = useMessages(resourcesPageMessages)
+  useTitle(m.pageTitle)
   return (
     <>
       <PageHeader
         id="resources-page-title"
         title={
           <>
-            Answers before you <em>get started.</em>
+            {m.titleStart} <em>{m.titleEnd}</em>
           </>
         }
-        intro="Common questions about Shigjetademy, and a direct line to our team for anything else."
+        intro={m.intro}
       />
       <Faq />
     </>

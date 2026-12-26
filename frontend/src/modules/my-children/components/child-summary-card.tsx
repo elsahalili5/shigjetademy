@@ -17,6 +17,8 @@ import { useMyChild } from '../hooks/use-my-child'
 import { getChildSummary } from '../utils/child-summary'
 import { CHILD_TAB_LABELS, toChildSearch } from '../utils/child-tabs'
 import type { ChildTab } from '../utils/child-tabs'
+import { useMessages, localized } from '#/lib/i18n'
+import { childSummaryCardMessages } from './child-summary-card.messages'
 
 type QuickLink = {
   tab: ChildTab
@@ -84,6 +86,7 @@ interface ChildGlanceProps {
 }
 
 function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGlanceProps) {
+  const m = useMessages(childSummaryCardMessages)
   const child = useMyChild({ organizationId, studentId })
   const assignments = useMyAssignments(organizationId)
   const tests = useMyTests(organizationId)
@@ -94,7 +97,7 @@ function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGl
   if (child.isError || assignments.isError || tests.isError) {
     return (
       <p className="text-ink-2" role="alert">
-        We couldn’t load this child’s week.{' '}
+        {m.couldntLoad}{' '}
         <button
           type="button"
           className="font-semibold underline"
@@ -104,7 +107,7 @@ function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGl
             void tests.refetch()
           }}
         >
-          Try again
+          {m.tryAgain}
         </button>
       </p>
     )
@@ -117,9 +120,9 @@ function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGl
 
   return (
     <div className="grid gap-4">
-      <GlanceSection title="Today">
+      <GlanceSection title={m.today}>
         {summary.today.length === 0 ? (
-          <p className="text-ink-2">Nothing planned today.</p>
+          <p className="text-ink-2">{m.nothingPlannedToday}</p>
         ) : (
           <ul className="grid gap-1.5">
             {summary.today.map((item) => (
@@ -131,21 +134,21 @@ function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGl
           </ul>
         )}
       </GlanceSection>
-      <GlanceSection title="Due soon">
+      <GlanceSection title={m.dueSoon}>
         {summary.dueSoon.length === 0 ? (
-          <p className="text-ink-2">Nothing waiting to be handed in.</p>
+          <p className="text-ink-2">{m.nothingWaitingToBe}</p>
         ) : (
           <>
             <p className="flex flex-wrap gap-2">
-              {summary.overdueCount > 0 ? <span className="chip chip--coral">{summary.overdueCount} overdue</span> : null}
-              {summary.toDoCount > 0 ? <span className="chip chip--kraft">{summary.toDoCount} to do</span> : null}
+              {summary.overdueCount > 0 ? <span className="chip chip--coral">{m.overdueCount(summary.overdueCount)}</span> : null}
+              {summary.toDoCount > 0 ? <span className="chip chip--kraft">{m.toDoCount(summary.toDoCount)}</span> : null}
             </p>
             <ul className="grid gap-1.5">
               {summary.dueSoon.map((assignment) => (
                 <li key={assignment.id} className="grid leading-tight">
                   <span className="font-semibold break-words">{assignment.title}</span>
                   <span className="text-[0.93rem] text-ink-2">
-                    {assignment.group.name} · due <time dateTime={assignment.due_at}>{formatDateTime(assignment.due_at)}</time>
+                    {assignment.group.name} · {m.dueLower} <time dateTime={assignment.due_at}>{formatDateTime(assignment.due_at)}</time>
                   </span>
                 </li>
               ))}
@@ -154,7 +157,7 @@ function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGl
         )}
       </GlanceSection>
       {summary.nextTest ? (
-        <GlanceSection title="Next test">
+        <GlanceSection title={m.nextTest}>
           <p className="grid leading-tight">
             <span className="font-semibold break-words">{summary.nextTest.title}</span>
             <span className="text-[0.93rem] text-ink-2">
@@ -167,14 +170,19 @@ function ChildGlance({ organizationId, studentId, weekStart, timeZone }: ChildGl
   )
 }
 
+const ITEM_COPY = localized({
+  en: { moved: ' (moved)', due: (title: string) => `Due: ${title}`, test: (title: string) => `Test: ${title}` },
+  sq: { moved: ' (zhvendosur)', due: (title: string) => `Afati: ${title}`, test: (title: string) => `Test: ${title}` },
+})
+
 const describeItem = (item: TimetableItem) => {
   switch (item.kind) {
     case 'lesson':
-      return `${item.groupName} · ${item.course}${item.room ? ` · ${item.room}` : ''}${item.isMoved ? ' (moved)' : ''}`
+      return `${item.groupName} · ${item.course}${item.room ? ` · ${item.room}` : ''}${item.isMoved ? ITEM_COPY.moved : ''}`
     case 'assignment':
-      return `Due: ${item.title}`
+      return ITEM_COPY.due(item.title)
     case 'test':
-      return `Test: ${item.title}`
+      return ITEM_COPY.test(item.title)
     default: {
       const unhandled: never = item
       return unhandled
@@ -197,8 +205,9 @@ function GlanceSection({ title, children }: GlanceSectionProps) {
 }
 
 function GlanceSkeleton() {
+  const m = useMessages(childSummaryCardMessages)
   return (
-    <div className="grid gap-3" aria-busy="true" aria-label="Loading this child’s week">
+    <div className="grid gap-3" aria-busy="true" aria-label={m.loadingThisChildS}>
       <span className="h-4 w-1/3 animate-pulse rounded bg-mist" />
       <span className="h-12 animate-pulse rounded bg-mist" />
       <span className="h-4 w-1/2 animate-pulse rounded bg-mist" />

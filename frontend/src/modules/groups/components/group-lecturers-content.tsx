@@ -11,6 +11,8 @@ import { useCancelGroupSubstitution } from '../hooks/use-cancel-group-substituti
 import { useGroupLecturers } from '../hooks/use-group-lecturers'
 import { getGroupLecturerName } from '../utils/lecturer-label'
 import { GroupSubstitutionForm } from './group-substitution-form'
+import { useMessages } from '#/lib/i18n'
+import { groupLecturersContentMessages } from './group-lecturers-content.messages'
 
 const ROW_ACTION_CLASS = 'inline-flex min-h-9 items-center rounded-full px-3 text-[0.93rem] font-semibold text-ink-2 transition-colors duration-150 hover:bg-mist hover:text-ink disabled:opacity-50'
 
@@ -78,23 +80,24 @@ interface AssignmentHistoryProps {
 }
 
 function AssignmentHistory({ assignments }: AssignmentHistoryProps) {
+  const m = useMessages(groupLecturersContentMessages)
   const titleId = useId()
   const formatDay = useFormatDay()
 
   return (
     <section className="grid gap-2">
       <h3 id={titleId} className="text-[1.05rem] font-[650]">
-        Permanent lecturers
+        {m.permanentLecturers}
       </h3>
       {assignments.length === 0 ? (
-        <p className="text-ink-2">No lecturer so far.</p>
+        <p className="text-ink-2">{m.noLecturerSoFar}</p>
       ) : (
         <ul className="grid" aria-labelledby={titleId}>
           {assignments.map((assignment) => (
             <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule py-2.5 last:border-b-0">
               <span className="font-semibold">{getGroupLecturerName(assignment.lecturer)}</span>
               <span className="tabular text-[0.93rem] text-ink-2">
-                {assignment.end_date ? `${formatDay(assignment.start_date)} – ${formatDay(assignment.end_date)}` : `From ${formatDay(assignment.start_date)}`}
+                {assignment.end_date ? `${formatDay(assignment.start_date)} – ${formatDay(assignment.end_date)}` : m.fromDay({ day: formatDay(assignment.start_date) })}
               </span>
             </li>
           ))}
@@ -117,15 +120,16 @@ interface SubstitutionListProps {
 }
 
 function SubstitutionList({ organizationId, groupId, substitutions, today, isReadOnly, onEdit, onCancelled }: SubstitutionListProps) {
+  const m = useMessages(groupLecturersContentMessages)
   const titleId = useId()
 
   return (
     <section className="grid gap-2">
       <h3 id={titleId} className="text-[1.05rem] font-[650]">
-        Substitutions
+        {m.substitutions}
       </h3>
       {substitutions.length === 0 ? (
-        <p className="text-ink-2">No substitutions yet.</p>
+        <p className="text-ink-2">{m.noSubstitutionsYet}</p>
       ) : (
         <ul className="grid" aria-labelledby={titleId}>
           {substitutions.map((substitution) => (
@@ -142,6 +146,7 @@ interface SubstitutionRowProps extends Omit<SubstitutionListProps, 'substitution
 }
 
 function SubstitutionRow({ organizationId, groupId, substitution, today, isReadOnly, onEdit, onCancelled }: SubstitutionRowProps) {
+  const m = useMessages(groupLecturersContentMessages)
   const formatDay = useFormatDay()
   const cancelSubstitution = useCancelGroupSubstitution({ organizationId, groupId })
   const [isConfirming, setIsConfirming] = useState(false)
@@ -161,20 +166,20 @@ function SubstitutionRow({ organizationId, groupId, substitution, today, isReadO
         <span className="font-semibold">{name}</span>
         <span className="tabular text-[0.93rem] text-ink-2">
           {days}
-          {substitution.cancelled_at ? ' · Cancelled' : null}
+          {substitution.cancelled_at ? m.cancelled : null}
         </span>
       </span>
       {substitution.note ? <span className="text-[0.93rem] text-ink-2">{substitution.note}</span> : null}
       {canChange && isConfirming ? (
-        <ConfirmGroup label={`Cancel the substitution by ${name}`} question={substitution.start_date < today ? 'It ends yesterday; the days covered stay.' : 'It stays on record.'} confirmLabel="Cancel substitution" onConfirm={handleCancel} onCancel={() => setIsConfirming(false)} />
+        <ConfirmGroup label={m.cancelBy({ name })} question={substitution.start_date < today ? m.itEndsYesterdayThe : m.itStaysOnRecord} confirmLabel={m.cancelSubstitution} onConfirm={handleCancel} onCancel={() => setIsConfirming(false)} />
       ) : null}
       {canChange && !isConfirming ? (
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          <button type="button" className={ROW_ACTION_CLASS} aria-label={`Edit the substitution by ${name}`} onClick={() => onEdit(substitution)}>
-            Edit
+          <button type="button" className={ROW_ACTION_CLASS} aria-label={m.editBy({ name })} onClick={() => onEdit(substitution)}>
+            {m.edit}
           </button>
-          <button type="button" className={ROW_ACTION_CLASS} aria-label={`Cancel the substitution by ${name}`} disabled={cancelSubstitution.isPending} onClick={() => setIsConfirming(true)}>
-            Cancel
+          <button type="button" className={ROW_ACTION_CLASS} aria-label={m.cancelBy({ name })} disabled={cancelSubstitution.isPending} onClick={() => setIsConfirming(true)}>
+            {m.cancel}
           </button>
         </span>
       ) : null}

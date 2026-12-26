@@ -12,6 +12,8 @@ import type { useDocumentChanges } from '../hooks/use-document-changes'
 import { EMPTY_DOCUMENT_UPLOAD, toDetailsInput } from '../utils/document-form'
 import type { DocumentUploadFormValues } from '../utils/document-form'
 import { DocumentDetailFields } from './document-detail-fields'
+import { useMessages } from '#/lib/i18n'
+import { documentUploadDialogMessages } from './document-upload-dialog.messages'
 
 interface DocumentUploadDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -22,6 +24,7 @@ interface DocumentUploadDialogProps {
 
 /** Adds a document: the file, its type, a note and an expiry */
 export function DocumentUploadDialog({ dialogRef, upload, forWhom }: DocumentUploadDialogProps) {
+  const m = useMessages(documentUploadDialogMessages)
   const fileId = useId()
   const form = useDocumentUploadForm()
   const { errors } = form.formState
@@ -44,10 +47,10 @@ export function DocumentUploadDialog({ dialogRef, upload, forWhom }: DocumentUpl
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title="Upload document" subtitle={`For ${forWhom}. PDF, image or Word, up to 10 MB.`} onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={m.uploadDocument} subtitle={m.hint(forWhom)} onClose={handleClose}>
       <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
         <div className="grid gap-5 overflow-y-auto px-6 py-5">
-          <FormField id={fileId} label="File" error={fieldError('file')}>
+          <FormField id={fileId} label={m.file} error={fieldError('file')}>
             <input
               id={fileId}
               type="file"
@@ -64,7 +67,7 @@ export function DocumentUploadDialog({ dialogRef, upload, forWhom }: DocumentUpl
           />
           {upload.error ? <FormAlert>{getErrorMessage(upload.error)}</FormAlert> : null}
         </div>
-        <FormDialogFooter submitLabel="Upload" isPending={isPending} onCancel={handleClose} />
+        <FormDialogFooter submitLabel={m.upload} isPending={isPending} onCancel={handleClose} />
       </form>
     </FormDialog>
   )

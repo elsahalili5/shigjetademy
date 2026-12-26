@@ -2,6 +2,7 @@ import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { app } from '../../app.ts'
 import { createUser, TEST_PASSWORD } from '../../../test/factories.ts'
+import { sentEmails } from '../../../test/fake-mailer.ts'
 
 let session: { accessToken: string; refreshToken: string }
 
@@ -33,6 +34,27 @@ describe('PUT /api/auth/me', () => {
       .send({ first_name: 'Elsa', last_name: 'Halili', email: 'taken@school.test' })
 
     expect(response.status).toBe(409)
+  })
+})
+
+describe('PUT /api/auth/me/locale', () => {
+  it('starts in English, saves the chosen language, and writes the person’s emails in it', async () => {
+    const me = await request(app).get('/api/auth/me').set('Authorization', authHeader())
+    expect(me.body.data.locale).toBe('en')
+
+    const response = await request(app).put('/api/auth/me/locale').set('Authorization', authHeader()).send({ locale: 'sq' })
+    expect(response.status).toBe(200)
+    expect(response.body.data.locale).toBe('sq')
+
+    await request(app).post('/api/auth/forgot-password').send({ email: 'elsa@school.test' })
+    expect(sentEmails().at(-1)).toMatchObject({ subject: 'Rivendosni fjalëkalimin tuaj në Shigjetademy' })
+    expect(sentEmails().at(-1)?.html).toContain('<html lang="sq">')
+  })
+
+  it('refuses a language the app doesn’t have', async () => {
+    const response = await request(app).put('/api/auth/me/locale').set('Authorization', authHeader()).send({ locale: 'fr' })
+
+    expect(response.status).toBe(400)
   })
 })
 

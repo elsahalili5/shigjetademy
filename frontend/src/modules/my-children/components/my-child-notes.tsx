@@ -7,6 +7,8 @@ import { SectionCard } from '#/components/SectionCard'
 import { SkeletonRows } from '#/components/SkeletonRows'
 import { fullName } from '#/lib/full-name'
 import { useFormatDateTime } from '#/lib/use-format-date'
+import { useMessages } from '#/lib/i18n'
+import { myChildNotesMessages } from './my-child-notes.messages'
 
 interface MyChildNotesProps {
   notes: UseQueryResult<MyChildNote[]>
@@ -14,9 +16,10 @@ interface MyChildNotesProps {
 
 /** What the child's lecturers wrote to their parents, newest first, read-only */
 export function MyChildNotes({ notes }: MyChildNotesProps) {
+  const m = useMessages(myChildNotesMessages)
   const formatDateTime = useFormatDateTime()
   return (
-    <SectionCard title="Notes from teachers">
+    <SectionCard title={m.notesFromTeachers}>
       <MyChildNotesContent notes={notes} formatDateTime={formatDateTime} />
     </SectionCard>
   )
@@ -27,11 +30,12 @@ interface MyChildNotesContentProps extends MyChildNotesProps {
 }
 
 function MyChildNotesContent({ notes, formatDateTime }: MyChildNotesContentProps) {
+  const m = useMessages(myChildNotesMessages)
   if (notes.status === 'error') return <LoadError what="notes" onRetry={() => void notes.refetch()} />
   if (!notes.data) return <SkeletonRows />
-  if (notes.data.length === 0) return <EmptyMessage icon={MessageSquareText} title="No notes yet" text="When a teacher writes to you about your child, it shows up here." />
+  if (notes.data.length === 0) return <EmptyMessage icon={MessageSquareText} title={m.noNotesYet} text={m.whenATeacherWrites} />
   return (
-    <ul aria-label="Notes from teachers">
+    <ul aria-label={m.notesFromTeachers}>
       {notes.data.map((note) => (
         <li key={note.id} className="grid gap-1.5 border-b border-rule px-5 py-4 last:border-b-0">
           <p className="break-words whitespace-pre-wrap">{note.body}</p>

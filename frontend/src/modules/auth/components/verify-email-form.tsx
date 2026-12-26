@@ -5,6 +5,8 @@ import { getErrorMessage } from '#/lib/error-message'
 import { useVerifyEmail } from '../hooks/use-verify-email'
 import { SubmitButton } from './auth-form-parts'
 import { ResendVerificationForm } from './resend-verification-form'
+import { useMessages } from '#/lib/i18n'
+import { verifyEmailMessages } from './verify-email-form.messages'
 
 interface VerifyEmailFormProps {
   /** The token from the emailed link; missing when the address was cut short */
@@ -16,6 +18,7 @@ interface VerifyEmailFormProps {
  * can't use it up. Then the new account is signed in and goes on to set up its organization.
  */
 export function VerifyEmailForm({ token }: VerifyEmailFormProps) {
+  const m = useMessages(verifyEmailMessages)
   const verify = useVerifyEmail()
   const navigate = useNavigate()
 
@@ -27,8 +30,8 @@ export function VerifyEmailForm({ token }: VerifyEmailFormProps) {
   if (!token) {
     return (
       <>
-        <h1>This link is incomplete</h1>
-        <p className="mt-2.5 text-ink-2">Open the link from the email again, or enter your email to get a new one.</p>
+        <h1>{m.incomplete}</h1>
+        <p className="mt-2.5 text-ink-2">{m.incompleteBody}</p>
         <ResendVerificationForm />
         <LoginLink />
       </>
@@ -37,11 +40,11 @@ export function VerifyEmailForm({ token }: VerifyEmailFormProps) {
 
   return (
     <>
-      <h1>Confirm your email</h1>
-      <p className="mt-2.5 text-ink-2">One last step before you set up your school.</p>
+      <h1>{m.title}</h1>
+      <p className="mt-2.5 text-ink-2">{m.intro}</p>
       <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit}>
         {verify.isError ? <FormAlert>{getErrorMessage(verify.error)}</FormAlert> : null}
-        <SubmitButton isPending={verify.isPending} label="Confirm my email" pendingLabel="Confirming…" />
+        <SubmitButton isPending={verify.isPending} label={m.confirm} pendingLabel={m.confirming} />
       </form>
       {verify.isError ? (
         <>
@@ -54,10 +57,11 @@ export function VerifyEmailForm({ token }: VerifyEmailFormProps) {
 }
 
 function LoginLink() {
+  const m = useMessages(verifyEmailMessages)
   return (
     <p className="mt-6 text-center text-[1.065rem] text-ink-2">
       <Link to="/login" className="font-[650] text-green-deep">
-        Go to log in
+        {m.goLogin}
       </Link>
     </p>
   )

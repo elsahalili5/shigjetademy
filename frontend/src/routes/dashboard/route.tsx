@@ -11,6 +11,7 @@ import { ADMIN_MODULES } from '#/lib/admin-modules'
 import { UserAvatar } from '#/components/UserAvatar'
 import { useMediaQuery } from '#/hooks/useMediaQuery'
 import { MODULES, moduleBySlug } from '#/lib/modules'
+import { translateNav } from '#/lib/nav-labels'
 import { NARROW_SIDEBAR_QUERY, SidebarRailContext, readSidebarCollapsed, storeSidebarCollapsed, useSidebarRail } from '#/lib/sidebar-rail'
 import type { ModuleSlug } from '#/lib/modules'
 import { OWNER_NAV_SECTIONS } from '#/lib/owner-navigation'
@@ -28,6 +29,9 @@ import { OrganizationDeactivated } from '#/modules/organization-settings/compone
 import { OrganizationMark } from '#/modules/organization/components/organization-mark'
 import { OrganizationSwitcher } from '#/modules/organization/components/organization-switcher'
 import { StudentAccessGate } from '#/modules/payments/components/student-access-gate'
+import { useMessages } from '#/lib/i18n'
+import { routeMessages } from './-route.messages'
+import { LanguageSwitch } from '#/components/LanguageSwitch'
 
 const SIDEBAR_LINK_CLASS =
   'flex items-center gap-3 rounded-xl px-3.5 py-[10px] font-[550] text-on-navy-2 no-underline transition-colors duration-[180ms] ease-out hover:text-white aria-[current=page]:bg-navy-2 aria-[current=page]:text-white rail:justify-center rail:px-0 [&_svg]:flex-none aria-[current=page]:[&_svg]:text-green'
@@ -97,6 +101,7 @@ export const Route = createFileRoute('/dashboard')({
 
 /** The signed-in app: navy frame, module sidebar, and the active module on a white panel. On narrow screens the sidebar opens as a drawer from a top bar. */
 function DashboardLayout() {
+  const m = useMessages(routeMessages)
   const auth = useAuth()
   const membership = useActiveMembership()
   // The platform admin runs the platform, so their sidebar lists clients and statistics instead of school modules
@@ -142,8 +147,8 @@ function DashboardLayout() {
                   type="button"
                   onClick={() => handleCollapsedChange(!isRail)}
                   className={SIDEBAR_ICON_BUTTON_CLASS}
-                  aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
-                  title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
+                  aria-label={isRail ? m.expandSidebar : m.collapseSidebar}
+                  title={isRail ? m.expandSidebar : m.collapseSidebar}
                 >
                   {isRail ? <PanelLeftOpen size={19} strokeWidth={1.9} aria-hidden="true" /> : <PanelLeftClose size={19} strokeWidth={1.9} aria-hidden="true" />}
                 </button>
@@ -163,6 +168,7 @@ const SIDEBAR_ICON_BUTTON_CLASS =
 
 /** The top bar on narrow screens, and the sidebar it opens as a drawer from the left. The drawer closes on a link, the close button, Escape or a tap outside it. */
 function MobileSidebar() {
+  const m = useMessages(routeMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [isOpen, setIsOpen] = useState(false)
 
@@ -186,14 +192,14 @@ function MobileSidebar() {
     <>
       <header className="flex items-center justify-between gap-3 px-4 py-3 print:hidden">
         <SidebarWordmark />
-        <button type="button" onClick={handleOpen} className={`${SIDEBAR_ICON_BUTTON_CLASS} size-11`} aria-label="Open menu" aria-expanded={isOpen} aria-haspopup="dialog">
+        <button type="button" onClick={handleOpen} className={`${SIDEBAR_ICON_BUTTON_CLASS} size-11`} aria-label={m.openMenu} aria-expanded={isOpen} aria-haspopup="dialog">
           <Menu size={22} strokeWidth={1.9} aria-hidden="true" />
         </button>
       </header>
 
       <dialog
         ref={dialogRef}
-        aria-label="Menu"
+        aria-label={m.menu}
         onClose={() => setIsOpen(false)}
         onClick={handleDialogClick}
         className="fixed inset-y-0 left-0 m-0 h-svh max-h-none w-[min(300px,86vw)] max-w-none bg-navy p-0 text-white transition-transform duration-250 ease-out backdrop:bg-black/50 motion-reduce:transition-none starting:open:-translate-x-full"
@@ -202,7 +208,7 @@ function MobileSidebar() {
           <div className="flex h-full flex-col gap-5 px-3 py-4">
             <SidebarBody
               headerAction={
-                <button type="button" onClick={handleClose} className={`${SIDEBAR_ICON_BUTTON_CLASS} size-11`} aria-label="Close menu">
+                <button type="button" onClick={handleClose} className={`${SIDEBAR_ICON_BUTTON_CLASS} size-11`} aria-label={m.closeMenu}>
                   <X size={20} strokeWidth={1.9} aria-hidden="true" />
                 </button>
               }
@@ -215,11 +221,12 @@ function MobileSidebar() {
 }
 
 function SidebarWordmark() {
+  const m = useMessages(routeMessages)
   return (
     <Link
       to="/home"
       className="rounded-lg no-underline opacity-95 transition-opacity duration-200 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green rail:hidden"
-      aria-label="Shigjetademy website"
+      aria-label={m.shigjetademyWebsite}
     >
       <img className="block h-7.5 w-auto" src={wordmark} alt="Shigjetademy" width={120} height={30} />
     </Link>
@@ -233,13 +240,14 @@ interface SidebarBodyProps {
 
 /** What the sidebar holds wherever it is shown: the wordmark, the organization, the modules, and the signed-in user */
 function SidebarBody({ headerAction }: SidebarBodyProps) {
+  const m = useMessages(routeMessages)
   const auth = useAuth()
   const navigate = useNavigate()
   const sidebar = useSidebarRail()
   const membership = useActiveMembership()
   const fullName = auth.user ? `${auth.user.first_name} ${auth.user.last_name}` : ''
   const organizationName = membership?.organization.name ?? 'Shigjetademy'
-  const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Platform admin'
+  const roleLabel = membership ? ROLE_LABELS[membership.role] : m.platformAdmin
   const isAdmin = auth.user ? isPlatformAdmin(auth.user) : false
 
   const handleLogout = async () => {
@@ -259,7 +267,7 @@ function SidebarBody({ headerAction }: SidebarBodyProps) {
           type="button"
           onClick={sidebar.expand}
           className="mx-auto grid place-items-center rounded-xl p-1.5 transition-colors duration-200 hover:bg-navy-2"
-          aria-label={`${organizationName}, expand sidebar`}
+          aria-label={`${organizationName}: ${m.expandSidebar}`}
           title={organizationName}
         >
           <OrganizationMark name={organizationName} />
@@ -276,7 +284,7 @@ function SidebarBody({ headerAction }: SidebarBodyProps) {
         </div>
       )}
 
-      <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Modules">
+      <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={m.modules}>
         <SidebarNavigation membership={membership} isAdmin={isAdmin} />
       </nav>
 
@@ -284,7 +292,7 @@ function SidebarBody({ headerAction }: SidebarBodyProps) {
         <Link
           to="/dashboard/profile"
           className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 py-1.5 no-underline transition-colors duration-200 hover:bg-navy-2 aria-[current=page]:bg-navy-2 rail:flex-none"
-          aria-label="Your profile"
+          aria-label={m.yourProfile}
           title={sidebar.isRail ? fullName : undefined}
         >
           <UserAvatar
@@ -297,12 +305,13 @@ function SidebarBody({ headerAction }: SidebarBodyProps) {
             <span className="truncate text-[0.87rem] text-on-navy-2">{auth.user?.email}</span>
           </span>
         </Link>
+        <LanguageSwitch tone="light" variant="compact" />
         <button
           type="button"
           onClick={handleLogout}
           className="grid size-9 place-items-center rounded-full text-on-navy-2 transition-colors duration-200 hover:bg-navy-2 hover:text-white"
-          aria-label="Log out"
-          title={sidebar.isRail ? 'Log out' : undefined}
+          aria-label={m.logOut}
+          title={sidebar.isRail ? m.logOut : undefined}
         >
           <LogOut size={17} strokeWidth={1.9} aria-hidden="true" />
         </button>
@@ -361,29 +370,30 @@ function SidebarNavigation({ membership, isAdmin }: SidebarNavigationProps) {
 
 /** Students have My school, Timetable, Learning materials, Assignments, Tests, Grades, My progress, Payments, Focus and Communication; their profile is at the bottom of the sidebar like everyone's */
 function StudentNavigation() {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   return (
     <>
       <span className={SIDEBAR_HEADING_CLASS} aria-hidden="true">
-        Dashboard
+        {m.dashboard}
       </span>
-      <Link to="/dashboard/my-school" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My school' : undefined}>
-        <SidebarLinkContent icon={School} label="My school" />
+      <Link to="/dashboard/my-school" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.mySchool : undefined}>
+        <SidebarLinkContent icon={School} label={m.mySchool} />
       </Link>
-      <Link to="/dashboard/timetable" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Timetable' : undefined}>
-        <SidebarLinkContent icon={CalendarDays} label="Timetable" />
+      <Link to="/dashboard/timetable" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.timetable : undefined}>
+        <SidebarLinkContent icon={CalendarDays} label={m.timetable} />
       </Link>
-      <Link to="/dashboard/materials" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Learning materials' : undefined}>
-        <SidebarLinkContent icon={BookOpen} label="Learning materials" />
+      <Link to="/dashboard/materials" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.learningMaterials : undefined}>
+        <SidebarLinkContent icon={BookOpen} label={m.learningMaterials} />
       </Link>
       <AssignmentsLink />
       <TestsLink />
       <GradesLink />
-      <Link to="/dashboard/progress" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My progress' : undefined}>
-        <SidebarLinkContent icon={TrendingUp} label="My progress" />
+      <Link to="/dashboard/progress" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.myProgress : undefined}>
+        <SidebarLinkContent icon={TrendingUp} label={m.myProgress} />
       </Link>
-      <Link to="/dashboard/my-payments" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Payments' : undefined}>
-        <SidebarLinkContent icon={Wallet} label="Payments" />
+      <Link to="/dashboard/my-payments" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.payments : undefined}>
+        <SidebarLinkContent icon={Wallet} label={m.payments} />
       </Link>
       <FocusNavLink className={SIDEBAR_LINK_CLASS} />
       <CommunicationNavGroup linkClassName={SIDEBAR_LINK_CLASS} />
@@ -392,45 +402,49 @@ function StudentNavigation() {
 }
 
 function AssignmentsLink() {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   return (
-    <Link to="/dashboard/assignments" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Assignments' : undefined}>
-      <SidebarLinkContent icon={NotebookPen} label="Assignments" />
+    <Link to="/dashboard/assignments" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.assignments : undefined}>
+      <SidebarLinkContent icon={NotebookPen} label={m.assignments} />
     </Link>
   )
 }
 
 function TestsLink() {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   return (
-    <Link to="/dashboard/tests" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Tests' : undefined}>
-      <SidebarLinkContent icon={FileQuestion} label="Tests" />
+    <Link to="/dashboard/tests" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.tests : undefined}>
+      <SidebarLinkContent icon={FileQuestion} label={m.tests} />
     </Link>
   )
 }
 
 function GradesLink() {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   return (
-    <Link to="/dashboard/grades" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Grades' : undefined}>
-      <SidebarLinkContent icon={Award} label="Grades" />
+    <Link to="/dashboard/grades" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.grades : undefined}>
+      <SidebarLinkContent icon={Award} label={m.grades} />
     </Link>
   )
 }
 
 /** Guardians have My children, Notes and Communication; their profile is at the bottom of the sidebar like everyone's */
 function GuardianNavigation() {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   return (
     <>
       <span className={SIDEBAR_HEADING_CLASS} aria-hidden="true">
-        Dashboard
+        {m.dashboard}
       </span>
-      <Link to="/dashboard/my-children" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My children' : undefined}>
-        <SidebarLinkContent icon={UsersRound} label="My children" />
+      <Link to="/dashboard/my-children" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.myChildren : undefined}>
+        <SidebarLinkContent icon={UsersRound} label={m.myChildren} />
       </Link>
-      <Link to="/dashboard/my-notes" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Notes' : undefined}>
-        <SidebarLinkContent icon={MessageSquareText} label="Notes" />
+      <Link to="/dashboard/my-notes" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.notes : undefined}>
+        <SidebarLinkContent icon={MessageSquareText} label={m.notes} />
       </Link>
       <CommunicationNavGroup linkClassName={SIDEBAR_LINK_CLASS} />
     </>
@@ -439,30 +453,31 @@ function GuardianNavigation() {
 
 /** Lecturers have My teaching, Students, Attendance, Lessons, Learning materials, Assignments, Tests, Grades, Reports and Communication; their profile is at the bottom of the sidebar like everyone's */
 function LecturerNavigation() {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   return (
     <>
       <span className={SIDEBAR_HEADING_CLASS} aria-hidden="true">
-        Dashboard
+        {m.dashboard}
       </span>
-      <Link to="/dashboard/my-teaching" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'My teaching' : undefined}>
-        <SidebarLinkContent icon={GraduationCap} label="My teaching" />
+      <Link to="/dashboard/my-teaching" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.myTeaching : undefined}>
+        <SidebarLinkContent icon={GraduationCap} label={m.myTeaching} />
       </Link>
       <StudentsMenu />
-      <Link to="/dashboard/attendance" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Attendance' : undefined}>
-        <SidebarLinkContent icon={ClipboardCheck} label="Attendance" />
+      <Link to="/dashboard/attendance" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.attendance : undefined}>
+        <SidebarLinkContent icon={ClipboardCheck} label={m.attendance} />
       </Link>
-      <Link to="/dashboard/lessons" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Lessons' : undefined}>
-        <SidebarLinkContent icon={Presentation} label="Lessons" />
+      <Link to="/dashboard/lessons" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.lessons : undefined}>
+        <SidebarLinkContent icon={Presentation} label={m.lessons} />
       </Link>
-      <Link to="/dashboard/materials" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Learning materials' : undefined}>
-        <SidebarLinkContent icon={BookOpen} label="Learning materials" />
+      <Link to="/dashboard/materials" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.learningMaterials : undefined}>
+        <SidebarLinkContent icon={BookOpen} label={m.learningMaterials} />
       </Link>
       <AssignmentsLink />
       <TestsLink />
       <GradesLink />
-      <Link to="/dashboard/performance" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? 'Reports' : undefined}>
-        <SidebarLinkContent icon={TrendingUp} label="Reports" />
+      <Link to="/dashboard/performance" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.reports : undefined}>
+        <SidebarLinkContent icon={TrendingUp} label={m.reports} />
       </Link>
       <CommunicationNavGroup linkClassName={SIDEBAR_LINK_CLASS} />
     </>
@@ -471,6 +486,7 @@ function LecturerNavigation() {
 
 /** The lecturer's Students menu: the existing students page, and the notes they write to students' parents. Open whenever the current page is under either. */
 function StudentsMenu() {
+  const m = useMessages(routeMessages)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const isInside = STUDENTS_MENU_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
   const [isOpen, setIsOpen] = useState(isInside)
@@ -501,22 +517,22 @@ function StudentsMenu() {
         className={`${SIDEBAR_LINK_CLASS} w-full cursor-pointer text-left ${isInside ? 'text-white' : ''}`}
         aria-expanded={isExpanded}
         aria-controls={isExpanded ? menuId : undefined}
-        title={sidebar.isRail ? 'Students' : undefined}
+        title={sidebar.isRail ? m.students : undefined}
         onClick={handleToggle}
       >
         <Users size={18} strokeWidth={1.9} aria-hidden="true" />
-        <span className="flex-1 rail:sr-only">Students</span>
+        <span className="flex-1 rail:sr-only">{m.students}</span>
         <ChevronDown className={`transition-transform duration-[180ms] ease-out rail:hidden ${isOpen ? 'rotate-180' : ''}`} size={16} strokeWidth={2} aria-hidden="true" />
       </button>
       {isExpanded ? (
         <div id={menuId} className="flex flex-col gap-0.5">
           <Link to="/dashboard/my-students" className={SIDEBAR_SUBLINK_CLASS}>
             <List size={16} strokeWidth={1.9} aria-hidden="true" />
-            Students List
+            {m.studentsList}
           </Link>
           <Link to="/dashboard/student-notes" className={SIDEBAR_SUBLINK_CLASS}>
             <MessageSquareText size={16} strokeWidth={1.9} aria-hidden="true" />
-            Student Notes
+            {m.studentNotes}
           </Link>
         </div>
       ) : null}
@@ -527,9 +543,9 @@ function StudentsMenu() {
 /** The owner's sidebar, grouped by area */
 function OwnerNavigation() {
   return OWNER_NAV_SECTIONS.map((section) => (
-    <div key={section.title} role="group" aria-label={section.title} className="flex flex-col gap-0.5 pb-3">
+    <div key={section.title} role="group" aria-label={translateNav(section.title)} className="flex flex-col gap-0.5 pb-3">
       <span className={SIDEBAR_HEADING_CLASS} aria-hidden="true">
-        {section.title}
+        {translateNav(section.title)}
       </span>
       {section.items.map((item) => (
         <OwnerNavLink key={getOwnerNavKey(item)} item={item} />
@@ -562,8 +578,8 @@ function OwnerNavLink({ item }: OwnerNavLinkProps) {
   switch (item.kind) {
     case 'page':
       return (
-        <Link to={item.to} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? item.label : undefined}>
-          <SidebarLinkContent icon={item.icon} label={item.label} />
+        <Link to={item.to} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? translateNav(item.label) : undefined}>
+          <SidebarLinkContent icon={item.icon} label={translateNav(item.label)} />
         </Link>
       )
     case 'communication':
@@ -572,8 +588,8 @@ function OwnerNavLink({ item }: OwnerNavLinkProps) {
       const mod = moduleBySlug(item.slug)
       if (!mod) return null
       return (
-        <Link to="/dashboard/$module" params={{ module: item.slug }} activeOptions={{ exact: true }} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? (item.label ?? mod.name) : undefined}>
-          <SidebarLinkContent icon={mod.icon} label={item.label ?? mod.name} />
+        <Link to="/dashboard/$module" params={{ module: item.slug }} activeOptions={{ exact: true }} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? (item.label ? translateNav(item.label) : mod.name) : undefined}>
+          <SidebarLinkContent icon={mod.icon} label={item.label ? translateNav(item.label) : mod.name} />
         </Link>
       )
     }
@@ -605,22 +621,23 @@ interface ModuleNavigationProps {
 
 /** The platform admin's modules, or the flat school module list for everyone else in an organization */
 function ModuleNavigation({ isAdmin, hiddenSlugs }: ModuleNavigationProps) {
+  const m = useMessages(routeMessages)
   const sidebar = useSidebarRail()
   // The school admin's Messages module is the Communication group below
   const modules = isAdmin ? ADMIN_MODULES : MODULES.filter((m) => !hiddenSlugs.has(m.slug) && m.slug !== 'messages')
   return (
     <>
       <span className={SIDEBAR_HEADING_CLASS} aria-hidden="true">
-        {isAdmin ? 'Platform' : 'Dashboard'}
+        {isAdmin ? m.platform : m.dashboard}
       </span>
       {modules.map((m) =>
         isBuiltModule(m.slug) ? (
-          <Link key={m.slug} to={BUILT_MODULE_PAGES[m.slug]} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.name : undefined}>
-            <SidebarLinkContent icon={m.icon} label={m.name} />
+          <Link key={m.slug} to={BUILT_MODULE_PAGES[m.slug]} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? translateNav(m.name) : undefined}>
+            <SidebarLinkContent icon={m.icon} label={translateNav(m.name)} />
           </Link>
         ) : (
-          <Link key={m.slug} to="/dashboard/$module" params={{ module: m.slug }} activeOptions={{ exact: true }} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.name : undefined}>
-            <SidebarLinkContent icon={m.icon} label={m.name} />
+          <Link key={m.slug} to="/dashboard/$module" params={{ module: m.slug }} activeOptions={{ exact: true }} className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? translateNav(m.name) : undefined}>
+            <SidebarLinkContent icon={m.icon} label={translateNav(m.name)} />
           </Link>
         ),
       )}

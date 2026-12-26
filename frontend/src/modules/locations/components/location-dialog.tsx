@@ -7,6 +7,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useLocationForm } from '../hooks/use-location-form'
 import { useSaveLocation } from '../hooks/use-save-location'
+import { useMessages } from '#/lib/i18n'
+import { locationDialogMessages } from './location-dialog.messages'
 
 export type LocationDialogMode = { kind: 'add'; isFirst: boolean } | { kind: 'edit'; location: OrganizationLocation }
 
@@ -18,6 +20,7 @@ interface LocationDialogProps {
 }
 
 export function LocationDialog({ dialogRef, organizationId, mode, onSaved }: LocationDialogProps) {
+  const m = useMessages(locationDialogMessages)
   const isEditing = mode.kind === 'edit'
   // A new key per mode remounts the form, so it starts from that mode's values
   const formKey = isEditing ? `edit-${mode.location.id}` : 'add'
@@ -32,8 +35,8 @@ export function LocationDialog({ dialogRef, organizationId, mode, onSaved }: Loc
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={isEditing ? `Edit ${mode.location.name}` : 'Add a location'}
-      subtitle="A campus or branch where your organization teaches."
+      title={isEditing ? m.editName({ name: mode.location.name }) : m.addALocation}
+      subtitle={m.aCampusOrBranch}
       onClose={handleClose}
     >
       <LocationForm key={formKey} organizationId={organizationId} mode={mode} onSaved={handleSaved} onCancel={handleClose} />
@@ -49,6 +52,7 @@ interface LocationFormProps {
 }
 
 function LocationForm({ organizationId, mode, onSaved, onCancel }: LocationFormProps) {
+  const m = useMessages(locationDialogMessages)
   const location = mode.kind === 'edit' ? mode.location : undefined
   const isFirst = mode.kind === 'add' && mode.isFirst
   const form = useLocationForm({ location, isFirst })
@@ -67,18 +71,18 @@ function LocationForm({ organizationId, mode, onSaved, onCancel }: LocationFormP
   return (
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
-        <AuthField id={ids.name} label="Name" autoComplete="off" placeholder="Main campus" disabled={isPending} error={fieldError('name')} {...form.register('name')} />
+        <AuthField id={ids.name} label={m.name} autoComplete="off" placeholder={m.mainCampus} disabled={isPending} error={fieldError('name')} {...form.register('name')} />
         <AuthField
           id={ids.address}
-          label="Street address"
+          label={m.streetAddress}
           autoComplete="street-address"
           disabled={isPending}
           error={fieldError('address')}
           {...form.register('address')}
         />
         <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
-          <AuthField id={ids.city} label="City" autoComplete="address-level2" disabled={isPending} error={fieldError('city')} {...form.register('city')} />
-          <AuthField id={ids.phone} label="Phone" type="tel" autoComplete="tel" disabled={isPending} error={fieldError('phone')} {...form.register('phone')} />
+          <AuthField id={ids.city} label={m.city} autoComplete="address-level2" disabled={isPending} error={fieldError('city')} {...form.register('city')} />
+          <AuthField id={ids.phone} label={m.phone} type="tel" autoComplete="tel" disabled={isPending} error={fieldError('phone')} {...form.register('phone')} />
         </div>
         <div className="flex items-start gap-3 rounded-xl border border-rule-strong px-3.5 py-3 has-disabled:bg-mist/60">
           {isMainLocked ? (
@@ -88,7 +92,7 @@ function LocationForm({ organizationId, mode, onSaved, onCancel }: LocationFormP
           )}
           <span className="grid gap-0.5">
             <label htmlFor={ids.isMain} className="font-semibold">
-              Main location
+              {m.mainLocation}
             </label>
             <span id={ids.mainHint} className="text-[0.93rem] text-ink-3">
               <MainLocationHint isFirst={isFirst} isMain={!!location?.is_main} />
@@ -101,10 +105,10 @@ function LocationForm({ organizationId, mode, onSaved, onCancel }: LocationFormP
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {location ? 'Save changes' : 'Add location'}
+          {location ? m.saveChanges : m.addLocation}
         </button>
       </footer>
     </form>
@@ -117,7 +121,8 @@ interface MainLocationHintProps {
 }
 
 function MainLocationHint({ isFirst, isMain }: MainLocationHintProps) {
-  if (isFirst) return <>Your first location is always the main one.</>
-  if (isMain) return <>To change this, make another location the main one.</>
-  return <>The current main location stops being main.</>
+  const m = useMessages(locationDialogMessages)
+  if (isFirst) return <>{m.yourFirstLocationIs}</>
+  if (isMain) return <>{m.toChangeThisMake}</>
+  return <>{m.theCurrentMainLocation}</>
 }

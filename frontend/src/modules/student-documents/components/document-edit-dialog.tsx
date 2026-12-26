@@ -8,6 +8,8 @@ import { useDocumentDetailsForm } from '../hooks/use-document-forms'
 import type { useDocumentChanges } from '../hooks/use-document-changes'
 import { toDocumentDetails } from '../utils/document-form'
 import { DocumentDetailFields } from './document-detail-fields'
+import { useMessages } from '#/lib/i18n'
+import { documentEditDialogMessages } from './document-edit-dialog.messages'
 
 interface DocumentEditDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -17,6 +19,7 @@ interface DocumentEditDialogProps {
 
 /** Changes a document's type, note and expiry; the file stays */
 export function DocumentEditDialog({ dialogRef, document, update }: DocumentEditDialogProps) {
+  const m = useMessages(documentEditDialogMessages)
   const form = useDocumentDetailsForm(toDocumentDetails(document))
   const { errors } = form.formState
   const fieldError = (fieldName: keyof StudentDocumentDetailsInput) => getFieldError<StudentDocumentDetailsInput>({ fieldName, formErrors: errors, backendError: update.error })
@@ -32,7 +35,7 @@ export function DocumentEditDialog({ dialogRef, document, update }: DocumentEdit
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title="Edit document" subtitle={document.file_name} onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={m.editDocument} subtitle={document.file_name} onClose={handleClose}>
       <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
         <div className="grid gap-5 overflow-y-auto px-6 py-5">
           <DocumentDetailFields
@@ -42,7 +45,7 @@ export function DocumentEditDialog({ dialogRef, document, update }: DocumentEdit
           />
           {update.error ? <FormAlert>{getErrorMessage(update.error)}</FormAlert> : null}
         </div>
-        <FormDialogFooter submitLabel="Save changes" isPending={update.isPending} onCancel={handleClose} />
+        <FormDialogFooter submitLabel={m.saveChanges} isPending={update.isPending} onCancel={handleClose} />
       </form>
     </FormDialog>
   )

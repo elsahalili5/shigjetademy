@@ -8,16 +8,19 @@ import { MEMBER_ROLE_NOUNS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 import { BreakdownList } from './breakdown-list'
 import { StatTile } from './stat-tile'
 import { WeeklyChart } from './weekly-chart'
+import { useMessages } from '#/lib/i18n'
+import { statisticsModuleMessages } from './statistics-module.messages'
 
 const numberFormat = new Intl.NumberFormat()
 
 /** Statistics: the platform's numbers at a glance, for the platform admin. */
 export function StatisticsModule() {
+  const m = useMessages(statisticsModuleMessages)
   const stats = usePlatformStats()
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={BarChart3} title="Statistics" subtitle="Organizations and people across Shigjetademy" />
+      <DashboardPageHeader icon={BarChart3} title={m.statistics} subtitle={m.organizationsAndPeopleAcross} />
 
       <div className="px-[clamp(20px,3.4vw,44px)] pb-10">
         <StatisticsBody status={stats.status} stats={stats.data} onRetry={() => void stats.refetch()} />
@@ -33,6 +36,7 @@ interface StatisticsBodyProps {
 }
 
 function StatisticsBody({ status, stats, onRetry }: StatisticsBodyProps) {
+  const m = useMessages(statisticsModuleMessages)
   if (status === 'error') {
     return <LoadError what="statistics" onRetry={onRetry} />
   }
@@ -44,25 +48,25 @@ function StatisticsBody({ status, stats, onRetry }: StatisticsBodyProps) {
   return (
     <div className="grid gap-5">
       <dl className="grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[520px]:grid-cols-1">
-        <StatTile label="Organizations" value={stats.organizations.total} detail={`${numberFormat.format(stats.organizations.active)} active · ${numberFormat.format(stats.organizations.suspended)} suspended`} />
-        <StatTile label="New this month" value={stats.new_organizations_this_month} detail="Organizations that signed up" />
-        <StatTile label="Users" value={stats.users_total} detail="Accounts on the platform" />
-        <StatTile label="Students" value={stats.members_by_role.STUDENT} detail="Across every organization" />
+        <StatTile label={m.organizations} value={stats.organizations.total} detail={m.activeSuspended({ active: numberFormat.format(stats.organizations.active), suspended: numberFormat.format(stats.organizations.suspended) })} />
+        <StatTile label={m.newThisMonth} value={stats.new_organizations_this_month} detail={m.signedUp} />
+        <StatTile label={m.users} value={stats.users_total} detail={m.accounts} />
+        <StatTile label={m.students} value={stats.members_by_role.STUDENT} detail={m.acrossEvery} />
       </dl>
 
       <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 max-[1100px]:grid-cols-1">
         <section className="rounded-card border border-rule p-5" aria-labelledby="signups-title">
           <h2 id="signups-title" className="text-[1.15rem] font-[650]">
-            New organizations per week
+            {m.newOrganizationsPerWeek}
           </h2>
-          <p className="mt-1 text-[0.93rem] text-ink-3">Last 12 weeks</p>
-          <WeeklyChart metricLabel="New organizations" weeks={stats.organizations_per_week} />
+          <p className="mt-1 text-[0.93rem] text-ink-3">{m.last12Weeks}</p>
+          <WeeklyChart metricLabel={m.newOrganizations} weeks={stats.organizations_per_week} />
         </section>
 
         <div className="grid content-start gap-5">
           <section className="rounded-card border border-rule p-5" aria-labelledby="members-title">
             <h2 id="members-title" className="text-[1.15rem] font-[650]">
-              Members by role
+              {m.membersByRole}
             </h2>
             <BreakdownList
               rows={MEMBER_ROLES.map((role) => ({ key: role, label: MEMBER_ROLE_NOUNS[role].other, count: stats.members_by_role[role] }))}
@@ -71,14 +75,14 @@ function StatisticsBody({ status, stats, onRetry }: StatisticsBodyProps) {
 
           <section className="rounded-card border border-rule p-5" aria-labelledby="types-title">
             <h2 id="types-title" className="text-[1.15rem] font-[650]">
-              Organizations by type
+              {m.organizationsByType}
             </h2>
             {stats.organizations_by_type.length > 0 ? (
               <BreakdownList
                 rows={stats.organizations_by_type.map((group) => ({ key: group.type, label: ORGANIZATION_TYPE_LABELS[group.type], count: group.count }))}
               />
             ) : (
-              <p className="mt-3 text-[0.95rem] text-ink-3">No organizations yet.</p>
+              <p className="mt-3 text-[0.95rem] text-ink-3">{m.noOrganizationsYet}</p>
             )}
           </section>
         </div>
@@ -88,8 +92,9 @@ function StatisticsBody({ status, stats, onRetry }: StatisticsBodyProps) {
 }
 
 function StatisticsSkeleton() {
+  const m = useMessages(statisticsModuleMessages)
   return (
-    <div className="grid gap-5" aria-busy="true" aria-label="Loading statistics">
+    <div className="grid gap-5" aria-busy="true" aria-label={m.loadingStatistics}>
       <div className="grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[520px]:grid-cols-1">
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="h-[124px] animate-pulse rounded-card bg-mist" />

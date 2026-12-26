@@ -1,5 +1,4 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { INVITED_ROLE_PHRASES } from '@shigjetademy/shared/invitations'
 import type { InvitationPreview } from '@shigjetademy/shared/invitations'
 import { FormAlert } from '#/components/FormAlert'
 import { getErrorMessage } from '#/lib/error-message'
@@ -9,6 +8,8 @@ import { useAuth } from '#/modules/auth/hooks/use-auth'
 import { useAcceptInvitation } from '../hooks/use-accept-invitation'
 import { useInvitation } from '../hooks/use-invitation'
 import { InviteSignupForm } from './invite-signup-form'
+import { useMessages } from '#/lib/i18n'
+import { invitePageMessages } from './invite-page.messages'
 
 /** Who is looking at the link: nobody logged in, the invited person, or someone else */
 type InviteViewer = 'anonymous' | 'invited' | 'other'
@@ -62,14 +63,14 @@ interface InviteSummaryProps {
 }
 
 function InviteSummary({ preview }: InviteSummaryProps) {
+  const m = useMessages(invitePageMessages)
   const formatDate = useFormatDate()
   return (
     <>
-      <p className="font-data text-[0.807rem] tracking-[0.06em] text-ink-3 uppercase">Invitation</p>
-      <h1 className="mt-3">Join {preview.organization.name}</h1>
+      <p className="font-data text-[0.807rem] tracking-[0.06em] text-ink-3 uppercase">{m.invitation}</p>
+      <h1 className="mt-3">{m.join(preview.organization.name)}</h1>
       <p className="mt-2.5 text-ink-2">
-        {preview.invited_by.first_name} {preview.invited_by.last_name} invited you {INVITED_ROLE_PHRASES[preview.role]}. This invitation works until{' '}
-        {formatDate(preview.expires_at)}.
+        {m.invitedYou({ name: `${preview.invited_by.first_name} ${preview.invited_by.last_name}`, role: m.rolePhrases[preview.role], until: formatDate(preview.expires_at) })}
       </p>
     </>
   )
@@ -86,6 +87,7 @@ interface InviteStepProps {
 }
 
 function InviteStep({ viewer, token, preview, signedInEmail, accept, onAccept, onSwitchAccount }: InviteStepProps) {
+  const m = useMessages(invitePageMessages)
   switch (viewer) {
     case 'anonymous':
       return <InviteSignupForm token={token} email={preview.email} onRegistered={onAccept} />
@@ -102,17 +104,17 @@ function InviteStep({ viewer, token, preview, signedInEmail, accept, onAccept, o
             You’re logged in as <strong className="text-ink">{signedInEmail}</strong>.
           </p>
           {accept.error ? <FormAlert>{accept.error}</FormAlert> : null}
-          <SubmitButton isPending={accept.isPending} label="Accept invitation" pendingLabel="Joining…" />
+          <SubmitButton isPending={accept.isPending} label={m.acceptInvitation} pendingLabel={m.joining} />
         </form>
       )
     case 'other':
       return (
         <div className="mt-8 grid gap-4">
           <FormAlert>
-            This invitation is for {preview.email}, but you’re logged in as {signedInEmail}. Switch account to accept it.
+            {m.wrongAccount({ invited: preview.email, signedIn: signedInEmail })}
           </FormAlert>
           <button type="button" className="button min-h-[52px] w-full bg-navy text-white hover:bg-navy-2" onClick={() => void onSwitchAccount()}>
-            Switch account
+            {m.switchAccount}
           </button>
         </div>
       )
@@ -128,21 +130,23 @@ interface InvitationUnusableProps {
 }
 
 function InvitationUnusable({ message }: InvitationUnusableProps) {
+  const m = useMessages(invitePageMessages)
   return (
     <>
-      <h1>This invitation can’t be used</h1>
+      <h1>{m.thisInvitationCanT}</h1>
       <p className="mt-2.5 text-ink-2">{message}</p>
-      <p className="mt-6 text-ink-2">Ask the person who invited you to send a new link.</p>
+      <p className="mt-6 text-ink-2">{m.askThePersonWho}</p>
       <Link to="/login" className="button mt-6 min-h-[52px] w-full bg-navy text-white no-underline hover:bg-navy-2">
-        Go to log in
+        {m.goToLogIn}
       </Link>
     </>
   )
 }
 
 function InviteSkeleton() {
+  const m = useMessages(invitePageMessages)
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading your invitation">
+    <div className="grid gap-4" aria-busy="true" aria-label={m.loadingYourInvitation}>
       <span className="h-3 w-24 animate-pulse rounded bg-mist" />
       <span className="h-10 w-72 max-w-full animate-pulse rounded bg-mist" />
       <span className="h-4 w-full animate-pulse rounded bg-mist" />

@@ -6,6 +6,8 @@ import { FormAlert } from '#/components/FormAlert'
 import { getErrorMessage } from '#/lib/error-message'
 import { INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import { useEditMessage } from '../hooks/use-edit-message'
+import { useMessages } from '#/lib/i18n'
+import { editMessageFormMessages } from './edit-message-form.messages'
 
 interface EditMessageFormProps {
   organizationId: string
@@ -17,6 +19,7 @@ interface EditMessageFormProps {
 
 /** The edit box inside the member's own bubble: Enter or Save message saves, Shift+Enter starts a new line, Escape or Cancel leaves it unchanged */
 export function EditMessageForm({ organizationId, conversationId, message, onDone }: EditMessageFormProps) {
+  const m = useMessages(editMessageFormMessages)
   const [text, setText] = useState(message.body)
   const editMessage = useEditMessage({ organizationId, conversationId })
   const inputId = useId()
@@ -43,7 +46,7 @@ export function EditMessageForm({ organizationId, conversationId, message, onDon
   return (
     <form className="grid gap-2 text-ink" noValidate onSubmit={handleSubmit}>
       <label className="sr-only" htmlFor={inputId}>
-        Edit message
+        {m.editMessage}
       </label>
       <textarea
         id={inputId}
@@ -58,10 +61,10 @@ export function EditMessageForm({ organizationId, conversationId, message, onDon
       {editMessage.isError ? <FormAlert>{getErrorMessage(editMessage.error)}</FormAlert> : null}
       <div className="flex items-center justify-end gap-2">
         <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" onClick={onDone}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-9 px-3.5 text-[0.95rem]" disabled={editMessage.isPending || !body}>
-          {editMessage.isPending ? 'Saving…' : 'Save message'}
+          {editMessage.isPending ? m.saving : m.saveMessage}
         </button>
       </div>
     </form>

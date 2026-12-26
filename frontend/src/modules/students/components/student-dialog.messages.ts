@@ -1,0 +1,38 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const studentDialogMessages = defineMessages({
+  en: {
+    addAStudent: "Add a student",
+    aRecordTheSchool: "A record the school keeps. No email or account is needed.",
+    firstName: "First name",
+    lastName: "Last name",
+    enrolledOn: "Enrolled on",
+    studentNumber: "Student number",
+    assignedAutomatically: "Assigned automatically",
+    uniqueInYourOrganization: "Unique in your organization.",
+    leaveItEmptyTo: "Leave it empty to get the next number, like STU-0001, or type your own.",
+    cancel: "Cancel",
+    saveChanges: "Save changes",
+    addStudent: "Add student",
+    editName: ({ name }: { name: string | number }) => `Edit ${name}`,
+    birthOptional: 'Date of birth (optional)',
+    notesOptional: 'Notes (optional)',
+  },
+  sq: {
+    addAStudent: "Shtoni një nxënës",
+    aRecordTheSchool: "Një kartelë që mban shkolla. Nuk nevojitet email apo llogari.",
+    firstName: "Emri",
+    lastName: "Mbiemri",
+    enrolledOn: "Regjistruar më",
+    studentNumber: "Numri i nxënësit",
+    assignedAutomatically: "Caktohet automatikisht",
+    uniqueInYourOrganization: "Unik në organizatën tuaj.",
+    leaveItEmptyTo: "Lëreni bosh për të marrë numrin e radhës, si STU-0001, ose shkruani tuajin.",
+    cancel: "Anulo",
+    saveChanges: "Ruaj ndryshimet",
+    addStudent: "Shto nxënës",
+    editName: ({ name }: { name: string | number }) => `Ndrysho ${name}`,
+    birthOptional: 'Data e lindjes (opsionale)',
+    notesOptional: 'Shënime (opsionale)',
+  },
+})

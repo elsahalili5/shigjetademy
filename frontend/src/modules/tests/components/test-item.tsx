@@ -11,6 +11,8 @@ import { useRemoveTest } from '../hooks/use-remove-test'
 import { getPointsLabel } from '../utils/points'
 import { OnlineTestWindow } from './online-test-window'
 import { TestEditDialog } from './test-edit-dialog'
+import { useMessages } from '#/lib/i18n'
+import { testItemMessages } from './test-item.messages'
 
 interface TestItemProps {
   organizationId: string
@@ -20,6 +22,7 @@ interface TestItemProps {
 
 /** One test for its setters: title, when it is held, points and description, with edit and remove where the member may */
 export function TestItem({ organizationId, test, timeZone }: TestItemProps) {
+  const m = useMessages(testItemMessages)
   const formatDateTime = useFormatDateTime()
   const removeTest = useRemoveTest({ organizationId, test })
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
@@ -49,15 +52,15 @@ export function TestItem({ organizationId, test, timeZone }: TestItemProps) {
         )}
         {test.description ? <p className="whitespace-pre-wrap break-words">{test.description}</p> : null}
         {isConfirmingRemove ? (
-          <ConfirmGroup label={`Remove ${test.title}`} question="Remove this test and its results?" confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
+          <ConfirmGroup label={m.removeTitle({ title: test.title })} question={m.removeThisTestAnd} confirmLabel={m.remove} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
         ) : null}
         {removeTest.isError ? <FormAlert>{getErrorMessage(removeTest.error)}</FormAlert> : null}
       </div>
       {canAct ? (
         <ChatBubbleMenu
-          label={`Actions for ${test.title}`}
-          editLabel="Edit test"
-          removeLabel="Remove test"
+          label={m.actionsFor({ title: test.title })}
+          editLabel={m.editTest}
+          removeLabel={m.removeTest}
           canEdit={test.can_edit}
           canRemove={test.can_remove}
           isMine

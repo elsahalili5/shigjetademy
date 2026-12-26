@@ -7,6 +7,8 @@ import { fullName } from '#/lib/full-name'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import { getAudienceLabel } from '../utils/audience-label'
 import { AnnouncementStatusChip } from './announcement-status-chip'
+import { useMessages } from '#/lib/i18n'
+import { announcementListMessages } from './announcement-list.messages'
 
 interface AnnouncementListProps {
   status: 'pending' | 'error' | 'success'
@@ -18,13 +20,14 @@ interface AnnouncementListProps {
 
 /** The announcements the member receives or manages, newest first; unread ones carry a dot, and a draft, scheduled or archived one its status */
 export function AnnouncementList({ status, announcements, selectedId, onSelect, onRetry }: AnnouncementListProps) {
+  const m = useMessages(announcementListMessages)
   const formatDateTime = useFormatDateTime()
 
   if (status === 'error') return <LoadError what="announcements" onRetry={onRetry} />
   if (!announcements) return <SkeletonRows />
-  if (announcements.length === 0) return <EmptyMessage icon={Megaphone} title="No announcements yet." text="Official notices from your school show up here." />
+  if (announcements.length === 0) return <EmptyMessage icon={Megaphone} title={m.noAnnouncementsYet} text={m.officialNoticesFromYour} />
   return (
-    <ul aria-label="Announcements">
+    <ul aria-label={m.announcements}>
       {announcements.map((announcement) => {
         const isSelected = announcement.id === selectedId
         const isShownWithStatus = announcement.can_manage && announcement.status !== 'PUBLISHED'
@@ -38,7 +41,7 @@ export function AnnouncementList({ status, announcements, selectedId, onSelect, 
             >
               <span className="flex items-center justify-between gap-3">
                 <span className={`flex min-w-0 items-center gap-2 ${announcement.is_unread ? 'font-bold' : 'font-semibold'}`}>
-                  {announcement.is_unread ? <span className="size-2 flex-none rounded-full bg-green-deep" role="img" aria-label="Unread" /> : null}
+                  {announcement.is_unread ? <span className="size-2 flex-none rounded-full bg-green-deep" role="img" aria-label={m.unread} /> : null}
                   <span className="truncate" title={announcement.title}>
                     {announcement.title}
                   </span>
@@ -49,7 +52,7 @@ export function AnnouncementList({ status, announcements, selectedId, onSelect, 
                 {getAudienceLabel(announcement)} · {fullName(announcement.author)}
               </span>
               <span className="text-[0.82rem] text-ink-3">
-                {announcement.publish_at ? <time dateTime={announcement.publish_at}>{formatDateTime(announcement.publish_at)}</time> : 'Not published'}
+                {announcement.publish_at ? <time dateTime={announcement.publish_at}>{formatDateTime(announcement.publish_at)}</time> : m.notPublished}
               </span>
             </button>
           </li>

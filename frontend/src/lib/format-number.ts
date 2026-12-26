@@ -1,11 +1,13 @@
 import { PERCENT } from '@shigjetademy/shared/grades'
 
-const percentFormat = new Intl.NumberFormat(undefined, { style: 'percent' })
+import { getIntlLocale } from '#/lib/i18n'
 
-const countFormat = new Intl.NumberFormat()
+const percentFormat = () => new Intl.NumberFormat(getIntlLocale(), { style: 'percent' })
+
+const countFormat = () => new Intl.NumberFormat(getIntlLocale())
 
 /** A whole percent in the user's locale, like 75% */
-export const formatPercent = (percent: number) => percentFormat.format(percent / PERCENT)
+export const formatPercent = (percent: number) => percentFormat().format(percent / PERCENT)
 
 /** A count in the user's locale, like 1,284 */
-export const formatCount = (count: number) => countFormat.format(count)
+export const formatCount = (count: number) => countFormat().format(count)

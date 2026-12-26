@@ -10,6 +10,8 @@ import type { useSaveQuestions } from '../hooks/use-save-questions'
 import { QUESTION_KIND_LABELS, getEmptyQuestion, getTypedTotal, toSaveQuestionsInput } from '../utils/questions-form'
 import type { QuestionsFormValues } from '../utils/questions-form'
 import { QuestionFields } from './question-fields'
+import { useMessages } from '#/lib/i18n'
+import { questionEditorMessages } from './question-editor.messages'
 
 interface QuestionEditorProps {
   questions: TestQuestion[]
@@ -19,6 +21,7 @@ interface QuestionEditorProps {
 
 /** Build an online test's questions: add, reorder and remove them, then save the whole list */
 export function QuestionEditor({ questions, saveQuestions }: QuestionEditorProps) {
+  const m = useMessages(questionEditorMessages)
   const form = useQuestionsForm(questions)
   const list = useFieldArray({ control: form.control, name: 'questions' })
   const typedQuestions = useWatch({ control: form.control, name: 'questions' })
@@ -36,7 +39,7 @@ export function QuestionEditor({ questions, saveQuestions }: QuestionEditorProps
 
   return (
     <form noValidate onSubmit={handleSubmit} onChange={handleChange}>
-      {list.fields.length === 0 ? <p className="px-5 py-4 text-ink-2">No questions yet. Add the first one below.</p> : null}
+      {list.fields.length === 0 ? <p className="px-5 py-4 text-ink-2">{m.noQuestionsYetAdd}</p> : null}
       <ol>
         {list.fields.map((field, index) => (
           <QuestionFields key={field.id} form={form} index={index} count={list.fields.length} isDisabled={isPending} onMove={(to) => list.move(index, to)} onRemove={() => list.remove(index)} />
@@ -63,11 +66,11 @@ export function QuestionEditor({ questions, saveQuestions }: QuestionEditorProps
         {saveQuestions.error ? <FormAlert>{getErrorMessage(saveQuestions.error)}</FormAlert> : null}
         {saveQuestions.isSuccess ? (
           <p className="text-[0.93rem] font-[550] text-green-deep" role="status">
-            Questions saved.
+            {m.questionsSaved}
           </p>
         ) : null}
         <button type="submit" className="button button--primary min-h-10 w-fit px-4 text-base" disabled={isPending}>
-          {isPending ? 'Saving…' : 'Save questions'}
+          {isPending ? m.saving : m.saveQuestions}
         </button>
       </div>
     </form>

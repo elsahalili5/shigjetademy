@@ -19,6 +19,8 @@ import {
   Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { getLocale } from '#/lib/i18n'
+import { MODULES_SQ } from './modules.sq'
 
 // The dashboard's modules, in sidebar order. Each one gets its own page at /platform/<slug>.
 
@@ -373,6 +375,34 @@ export type ModuleSlug = (typeof MODULE_LIST)[number]['slug']
 
 export type Module = ModuleDefinition & { slug: ModuleSlug }
 
-export const MODULES: readonly Module[] = MODULE_LIST
+/** The parts of a module that are read, so each language has its own */
+export type ModuleCopy = Pick<ModuleDefinition, 'name' | 'tagline' | 'intro' | 'does' | 'who'>
+
+/** Each module reads its copy in the current language when asked, so every page that lists modules follows the language switch */
+const toLocalized = (mod: Module): Module => {
+  const copy = (): ModuleCopy => (getLocale() === 'sq' ? MODULES_SQ[mod.slug] : mod)
+  return {
+    slug: mod.slug,
+    icon: mod.icon,
+    related: mod.related,
+    get name() {
+      return copy().name
+    },
+    get tagline() {
+      return copy().tagline
+    },
+    get intro() {
+      return copy().intro
+    },
+    get does() {
+      return copy().does
+    },
+    get who() {
+      return copy().who
+    },
+  }
+}
+
+export const MODULES: readonly Module[] = MODULE_LIST.map(toLocalized)
 
 export const moduleBySlug = (slug: string) => MODULES.find((m) => m.slug === slug)

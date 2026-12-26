@@ -11,6 +11,7 @@ import type {
   RegisterUserResponse,
   ResendVerificationInput,
   ResetPasswordInput,
+  UpdateLocaleInput,
   UpdateProfileInput,
   VerifyEmailInput,
 } from '@shigjetademy/shared/auth'
@@ -24,6 +25,7 @@ export const authApi = {
   resetPassword: (payload: ResetPasswordInput) => apiClient.post<LoginUserResponse, ResetPasswordInput>('/auth/reset-password', payload),
   me: () => apiClient.get<AuthUser>('/auth/me'),
   updateProfile: (payload: UpdateProfileInput) => apiClient.put<AuthUser, UpdateProfileInput>('/auth/me', payload),
+  updateLocale: (payload: UpdateLocaleInput) => apiClient.put<AuthUser, UpdateLocaleInput>('/auth/me/locale', payload),
   changePassword: (payload: ChangePasswordInput) => apiClient.post<AuthTokens, ChangePasswordInput>('/auth/change-password', payload),
   logout: (refreshToken: string) => apiClient.post<unknown, LogoutInput>('/auth/logout', { refreshToken }),
   uploadAvatar: (file: File) => {

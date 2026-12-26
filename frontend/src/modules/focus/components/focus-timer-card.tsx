@@ -1,6 +1,8 @@
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { FOCUS_DURATION_OPTIONS, formatCountdown, getRemainingFraction } from '../utils/focus-session'
 import type { FocusTimerStatus } from '../utils/focus-session'
+import { useMessages, localized } from '#/lib/i18n'
+import { focusTimerCardMessages } from './focus-timer-card.messages'
 
 const RING_SIZE = 280
 const RING_STROKE = 12
@@ -11,12 +13,10 @@ const LIGHT_BUTTON_CLASS = 'button button--light min-h-12 min-w-[148px] px-6 tex
 const NAVY_GHOST_BUTTON_CLASS =
   'button min-h-12 border-white/20 px-6 text-base text-on-navy hover:border-white/40 hover:bg-navy-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green'
 
-const STATUS_LABELS = {
-  idle: 'Ready when you are',
-  running: 'Focusing',
-  paused: 'Paused',
-  finished: 'Time’s up',
-} as const satisfies Record<FocusTimerStatus, string>
+const STATUS_LABELS = localized({
+  en: { idle: 'Ready when you are', running: 'Focusing', paused: 'Paused', finished: 'Time’s up' } satisfies Record<FocusTimerStatus, string>,
+  sq: { idle: 'Gati kur të jeni ju', running: 'Duke u përqendruar', paused: 'Në pauzë', finished: 'Koha mbaroi' },
+})
 
 interface FocusTimerCardProps {
   status: FocusTimerStatus
@@ -31,13 +31,14 @@ interface FocusTimerCardProps {
 
 /** The countdown on navy: a ring that empties as the session runs, the session length, and the controls */
 export function FocusTimerCard({ status, minutes, remainingMs, goal, onMinutesChange, onStart, onPause, onReset }: FocusTimerCardProps) {
+  const m = useMessages(focusTimerCardMessages)
   const fraction = getRemainingFraction({ remainingMs, minutes })
   const isRunning = status === 'running'
   const trimmedGoal = goal.trim()
 
   return (
     <section
-      aria-label="Timer"
+      aria-label={m.timer}
       className="relative isolate overflow-hidden rounded-[28px] bg-navy px-6 pt-6 pb-8 text-white shadow-card bg-[radial-gradient(circle_at_50%_0%,color-mix(in_oklab,var(--green)_26%,transparent),transparent_62%)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -70,7 +71,7 @@ export function FocusTimerCard({ status, minutes, remainingMs, goal, onMinutesCh
           />
         </svg>
         <div className="grid justify-items-center gap-2 text-center">
-          <p role="timer" aria-label="Time left" className="font-data text-[clamp(3rem,7vw,4.2rem)] leading-none font-medium tracking-[-0.05em] tabular-nums">
+          <p role="timer" aria-label={m.timeLeft} className="font-data text-[clamp(3rem,7vw,4.2rem)] leading-none font-medium tracking-[-0.05em] tabular-nums">
             {formatCountdown(remainingMs)}
           </p>
           <p className="max-w-[180px] truncate text-[0.92rem] text-on-navy-2" title={trimmedGoal || undefined}>
@@ -81,7 +82,7 @@ export function FocusTimerCard({ status, minutes, remainingMs, goal, onMinutesCh
 
       {status === 'finished' ? (
         <p role="status" className="mx-auto mt-6 w-fit rounded-full bg-green/15 px-4 py-2 font-semibold text-green">
-          Time’s up. Take a short break.
+          {m.timeSUpTake}
         </p>
       ) : null}
 
@@ -100,8 +101,9 @@ interface FocusDurationPickerProps {
 
 /** The session lengths, chosen before the timer starts */
 function FocusDurationPicker({ minutes, isDisabled, onChange }: FocusDurationPickerProps) {
+  const m = useMessages(focusTimerCardMessages)
   return (
-    <div role="group" aria-label="Session length" className="flex flex-wrap gap-1 rounded-full bg-white/6 p-1">
+    <div role="group" aria-label={m.sessionLength} className="flex flex-wrap gap-1 rounded-full bg-white/6 p-1">
       {FOCUS_DURATION_OPTIONS.map((option) => (
         <button
           key={option}
@@ -126,12 +128,13 @@ interface FocusControlsProps {
 }
 
 function FocusControls({ status, onStart, onPause, onReset }: FocusControlsProps) {
+  const m = useMessages(focusTimerCardMessages)
   switch (status) {
     case 'idle':
       return (
         <button type="button" className={LIGHT_BUTTON_CLASS} onClick={onStart}>
           <Play size={17} strokeWidth={2.2} aria-hidden="true" />
-          Start
+          {m.start}
         </button>
       )
     case 'running':
@@ -139,7 +142,7 @@ function FocusControls({ status, onStart, onPause, onReset }: FocusControlsProps
         <>
           <button type="button" className={LIGHT_BUTTON_CLASS} onClick={onPause}>
             <Pause size={17} strokeWidth={2.2} aria-hidden="true" />
-            Pause
+            {m.pause}
           </button>
           <ResetButton onReset={onReset} />
         </>
@@ -149,7 +152,7 @@ function FocusControls({ status, onStart, onPause, onReset }: FocusControlsProps
         <>
           <button type="button" className={LIGHT_BUTTON_CLASS} onClick={onStart}>
             <Play size={17} strokeWidth={2.2} aria-hidden="true" />
-            Resume
+            {m.resume}
           </button>
           <ResetButton onReset={onReset} />
         </>
@@ -158,7 +161,7 @@ function FocusControls({ status, onStart, onPause, onReset }: FocusControlsProps
       return (
         <button type="button" className={LIGHT_BUTTON_CLASS} onClick={onReset}>
           <RotateCcw size={17} strokeWidth={2.2} aria-hidden="true" />
-          Done
+          {m.done}
         </button>
       )
     default: {
@@ -173,10 +176,11 @@ interface ResetButtonProps {
 }
 
 function ResetButton({ onReset }: ResetButtonProps) {
+  const m = useMessages(focusTimerCardMessages)
   return (
     <button type="button" className={NAVY_GHOST_BUTTON_CLASS} onClick={onReset}>
       <RotateCcw size={17} strokeWidth={2.2} aria-hidden="true" />
-      Reset
+      {m.reset}
     </button>
   )
 }

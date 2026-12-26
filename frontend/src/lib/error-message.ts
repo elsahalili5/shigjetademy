@@ -1,6 +1,7 @@
 import { AxiosError } from 'axios'
 import { get } from 'react-hook-form'
 import type { FieldErrors, FieldValues, Path } from 'react-hook-form'
+import { translateFieldMessage, translateServerMessage } from '#/lib/server-messages'
 
 const FALLBACK_MESSAGE = 'Something went wrong.'
 const OFFLINE_MESSAGE = 'We couldn’t reach Shigjetademy. Check your connection and try again.'
@@ -12,7 +13,9 @@ const readString = (source: unknown, key: string): string | undefined => {
 }
 
 /** One readable message for any error: the server's message first, then the error's own */
-export const getErrorMessage = (error: unknown): string => {
+export const getErrorMessage = (error: unknown): string => translateServerMessage(readErrorMessage(error))
+
+const readErrorMessage = (error: unknown): string => {
   if (typeof error === 'string') {
     return error
   }
@@ -48,7 +51,7 @@ export const getFieldErrorsFromBackendError = (error: unknown): Record<string, s
   return Object.fromEntries(
     Object.entries(fieldErrors).flatMap(([field, messages]: [string, unknown]) => {
       const [first]: unknown[] = Array.isArray(messages) ? messages : []
-      return typeof first === 'string' ? [[field, first]] : []
+      return typeof first === 'string' ? [[field, translateServerMessage(first)]] : []
     }),
   )
 }
@@ -63,5 +66,5 @@ type GetFieldErrorParams<TFormValues extends FieldValues> = {
 export const getFieldError = <TFormValues extends FieldValues>({ fieldName, formErrors, backendError }: GetFieldErrorParams<TFormValues>): string | undefined => {
   const formError: unknown = get(formErrors, fieldName)
   const formMessage = readString(formError, 'message')
-  return formMessage ?? getFieldErrorsFromBackendError(backendError)[fieldName]
+  return translateFieldMessage(formMessage) ?? getFieldErrorsFromBackendError(backendError)[fieldName]
 }

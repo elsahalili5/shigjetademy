@@ -3,23 +3,26 @@ import { Features } from '#/components/Features'
 import { DayTimeline } from '#/components/DayTimeline'
 import { useTitle } from '#/lib/use-title'
 import { createFileRoute } from '@tanstack/react-router'
+import { useMessages } from '#/lib/i18n'
+import { featuresPageMessages } from './-features.messages'
 
 export const Route = createFileRoute('/(app)/features')({
   component: FeaturesPage,
 })
 
 function FeaturesPage() {
-  useTitle('Features · Shigjetademy')
+  const m = useMessages(featuresPageMessages)
+  useTitle(m.pageTitle)
   return (
     <>
       <PageHeader
         id="features-page-title"
         title={
           <>
-            The tools behind <em>every class.</em>
+            {m.titleStart} <em>{m.titleEnd}</em>
           </>
         }
-        intro="Students and enrolment, scheduling and attendance, payments and invoicing, grades, reports and messaging. Each one works with the others."
+        intro={m.intro}
       />
       <Features />
       <DayTimeline />

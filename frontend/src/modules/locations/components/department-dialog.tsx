@@ -8,6 +8,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useDepartmentForm } from '../hooks/use-department-form'
 import { useSaveDepartment } from '../hooks/use-save-department'
+import { useMessages } from '#/lib/i18n'
+import { departmentDialogMessages } from './department-dialog.messages'
 
 export type DepartmentDialogMode = { kind: 'add' } | { kind: 'edit'; department: OrganizationDepartment }
 
@@ -20,6 +22,7 @@ interface DepartmentDialogProps {
 }
 
 export function DepartmentDialog({ dialogRef, organizationId, mode, locations, onSaved }: DepartmentDialogProps) {
+  const m = useMessages(departmentDialogMessages)
   const isEditing = mode.kind === 'edit'
   // A new key per mode remounts the form, so it starts from that mode's values
   const formKey = isEditing ? `edit-${mode.department.id}` : 'add'
@@ -34,8 +37,8 @@ export function DepartmentDialog({ dialogRef, organizationId, mode, locations, o
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={isEditing ? `Edit ${mode.department.name}` : 'Add a department'}
-      subtitle="A part of your organization, like Languages or Sciences."
+      title={isEditing ? m.editName({ name: mode.department.name }) : m.addADepartment}
+      subtitle={m.aPartOfYour}
       onClose={handleClose}
     >
       <DepartmentForm
@@ -59,6 +62,7 @@ interface DepartmentFormProps {
 }
 
 function DepartmentForm({ organizationId, department, locations, onSaved, onCancel }: DepartmentFormProps) {
+  const m = useMessages(departmentDialogMessages)
   const departmentForm = useDepartmentForm(department)
   const saveDepartment = useSaveDepartment(organizationId)
   const { form } = departmentForm
@@ -74,17 +78,17 @@ function DepartmentForm({ organizationId, department, locations, onSaved, onCanc
   return (
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
-        <AuthField id={ids.name} label="Name" autoComplete="off" placeholder="Languages" disabled={isPending} error={fieldError('name')} {...form.register('name')} />
+        <AuthField id={ids.name} label={m.name} autoComplete="off" placeholder={m.languages} disabled={isPending} error={fieldError('name')} {...form.register('name')} />
         <AuthField
           id={ids.description}
-          label="Description (optional)"
+          label={m.descriptionOptional}
           autoComplete="off"
           disabled={isPending}
           error={fieldError('description')}
           {...form.register('description')}
         />
-        <SelectField id={ids.location} label="Location" hint="Optional" disabled={isPending} error={fieldError('location_id')} {...departmentForm.locationField}>
-          <option value="">No location</option>
+        <SelectField id={ids.location} label={m.location} hint={m.optional} disabled={isPending} error={fieldError('location_id')} {...departmentForm.locationField}>
+          <option value="">{m.noLocation}</option>
           {locations.map((location) => (
             <option key={location.id} value={location.id}>
               {location.name}
@@ -97,10 +101,10 @@ function DepartmentForm({ organizationId, department, locations, onSaved, onCanc
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {department ? 'Save changes' : 'Add department'}
+          {department ? m.saveChanges : m.addDepartment}
         </button>
       </footer>
     </form>

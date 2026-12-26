@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react'
 import type { Course, CourseStatus } from '@shigjetademy/shared/courses'
 import { ConfirmGroup } from '#/components/ConfirmGroup'
+import { useMessages } from '#/lib/i18n'
+import { courseActionsMessages } from './course-actions.messages'
 
 export type CourseStatusChange = {
   course: Course
@@ -19,10 +21,11 @@ interface CourseActionsProps {
 
 /** Edit, and archive or restore, which ask once first */
 export function CourseActions({ course, onEdit, onSetStatus }: CourseActionsProps) {
+  const m = useMessages(courseActionsMessages)
   const [isConfirming, setIsConfirming] = useState(false)
   const isArchived = course.status === 'ARCHIVED'
   const nextStatus: CourseStatus = isArchived ? 'ACTIVE' : 'ARCHIVED'
-  const verb = isArchived ? 'Restore' : 'Archive'
+  const verb = isArchived ? m.restore : m.archive
 
   const handleConfirm = () => {
     setIsConfirming(false)
@@ -33,7 +36,7 @@ export function CourseActions({ course, onEdit, onSetStatus }: CourseActionsProp
     return (
       <ConfirmGroup
         label={`${verb} ${course.name}`}
-        question={isArchived ? 'Its groups stay archived.' : 'Its active groups are archived too.'}
+        question={isArchived ? m.groupsStay : m.groupsArchived}
         confirmLabel={verb}
         onConfirm={handleConfirm}
         onCancel={() => setIsConfirming(false)}
@@ -42,10 +45,10 @@ export function CourseActions({ course, onEdit, onSetStatus }: CourseActionsProp
   }
 
   return (
-    <span className="inline-flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap" role="group" aria-label={`Actions for ${course.name}`}>
-      <button type="button" className={ACTION_CLASS} aria-label={`Edit ${course.name}`} onClick={() => onEdit(course)}>
+    <span className="inline-flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap" role="group" aria-label={m.actionsFor({ name: course.name })}>
+      <button type="button" className={ACTION_CLASS} aria-label={m.editName({ name: course.name })} onClick={() => onEdit(course)}>
         <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-        <span className="max-[640px]:sr-only">Edit</span>
+        <span className="max-[640px]:sr-only">{m.edit}</span>
       </button>
       <button type="button" className={ACTION_CLASS} aria-label={`${verb} ${course.name}`} onClick={() => setIsConfirming(true)}>
         {isArchived ? <ArchiveRestore size={15} strokeWidth={2} aria-hidden="true" /> : <Archive size={15} strokeWidth={2} aria-hidden="true" />}

@@ -11,6 +11,8 @@ import { MessageBubble } from './message-bubble'
 import { MessageComposer } from './message-composer'
 import { OwnMessage } from './own-message'
 import { getDayLabel, getMessageDayKey } from '#/lib/message-days'
+import { useMessages } from '#/lib/i18n'
+import { conversationThreadMessages } from './conversation-thread.messages'
 
 interface ConversationThreadProps {
   organizationId: string
@@ -35,6 +37,7 @@ interface LoadedThreadProps {
 }
 
 function LoadedThread({ organizationId, conversation }: LoadedThreadProps) {
+  const m = useMessages(conversationThreadMessages)
   const formatDate = useFormatDate()
   const formatTime = useFormatTime()
   // Read once, so the "Today" headings don't change while the thread is open
@@ -55,7 +58,7 @@ function LoadedThread({ organizationId, conversation }: LoadedThreadProps) {
           <p className="text-[0.93rem] text-ink-3">{ROLE_LABELS[other.role]}</p>
         </div>
       </header>
-      <ul className="flex max-h-[min(62svh,640px)] min-h-[300px] flex-1 flex-col overflow-y-auto bg-mist/40 px-5 py-5" aria-label={`Messages with ${otherName}`}>
+      <ul className="flex max-h-[min(62svh,640px)] min-h-[300px] flex-1 flex-col overflow-y-auto bg-mist/40 px-5 py-5" aria-label={m.messagesWith({ name: otherName })}>
         {messages.map((message, index) => {
           const previous = messages[index - 1]
           const next = messages[index + 1]
@@ -104,8 +107,9 @@ function DayHeading({ label }: DayHeadingProps) {
 }
 
 function ThreadSkeleton() {
+  const m = useMessages(conversationThreadMessages)
   return (
-    <div className="grid flex-1 content-start gap-4 px-5 py-5" aria-busy="true" aria-label="Loading">
+    <div className="grid flex-1 content-start gap-4 px-5 py-5" aria-busy="true" aria-label={m.loading}>
       <span className="h-5 w-40 animate-pulse rounded bg-mist" aria-hidden="true" />
       <span className="h-12 w-3/5 animate-pulse rounded-2xl bg-mist" aria-hidden="true" />
       <span className="h-12 w-2/5 animate-pulse justify-self-end rounded-2xl bg-mist" aria-hidden="true" />
@@ -116,11 +120,12 @@ function ThreadSkeleton() {
 
 /** What the thread side shows before a conversation is picked */
 export function NoConversationSelected() {
+  const m = useMessages(conversationThreadMessages)
   return (
     <div className="grid flex-1 place-content-center justify-items-center gap-2 px-5 py-16 text-center text-ink-2">
       <MessagesSquare className="text-ink-3" size={26} strokeWidth={1.6} aria-hidden="true" />
-      <p className="font-semibold text-ink">Pick a conversation</p>
-      <p>Choose one on the left, or start a new message.</p>
+      <p className="font-semibold text-ink">{m.pickAConversation}</p>
+      <p>{m.chooseOneOnThe}</p>
     </div>
   )
 }

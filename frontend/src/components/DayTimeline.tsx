@@ -1,62 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { BookOpenCheck, CalendarDays, ClipboardCheck, FileText, MessageSquare, Wallet } from 'lucide-react'
+import { useMessages } from '#/lib/i18n'
+import { dayTimelineMessages } from './DayTimeline.messages'
 
-const MOMENTS = [
-  {
-    time: '07:30',
-    icon: CalendarDays,
-    tag: 'Timetable',
-    tone: 'navy',
-    title: 'Teachers open today’s classes',
-    body: 'Every teacher sees their classes, rooms and times for the day. No printed rota to chase.',
-    meta: '6 classes · 4 rooms',
-  },
-  {
-    time: '09:05',
-    icon: ClipboardCheck,
-    tag: 'Attendance',
-    tone: 'green',
-    title: 'Register taken in Room 204',
-    body: 'Grade 9 Mathematics: attendance is marked in class, straight into the student records.',
-    meta: '24 of 26 present',
-  },
-  {
-    time: '09:10',
-    icon: MessageSquare,
-    tag: 'Messages',
-    tone: 'coral',
-    title: 'Two families hear about an absence',
-    body: 'Parents of the two absent students get a message from the school, from the same register.',
-    meta: '2 messages sent',
-  },
-  {
-    time: '12:40',
-    icon: Wallet,
-    tag: 'Payments',
-    tone: 'kraft',
-    title: 'A tuition invoice is paid',
-    body: 'The office sees INV-0412 marked paid. The class fee overview updates for everyone who needs it.',
-    meta: '€60 · Paid',
-  },
-  {
-    time: '15:15',
-    icon: BookOpenCheck,
-    tag: 'Grades',
-    tone: 'green',
-    title: 'Unit 3 test scores go in',
-    body: 'Scores are entered once, into the class gradebook, where the term report will read them.',
-    meta: 'Class average 7.8',
-  },
-  {
-    time: '17:30',
-    icon: FileText,
-    tag: 'Reports',
-    tone: 'navy',
-    title: 'Progress notes are ready',
-    body: 'Grades and attendance are already in place for the end-of-term progress report.',
-    meta: 'Term report · draft',
-  },
+const MOMENT_SLOTS = [
+  { time: '07:30', icon: CalendarDays, tone: 'navy' },
+  { time: '09:05', icon: ClipboardCheck, tone: 'green' },
+  { time: '09:10', icon: MessageSquare, tone: 'coral' },
+  { time: '12:40', icon: Wallet, tone: 'kraft' },
+  { time: '15:15', icon: BookOpenCheck, tone: 'green' },
+  { time: '17:30', icon: FileText, tone: 'navy' },
 ]
 
 // The sun's arc spans 07:00 to 18:00
@@ -86,6 +40,8 @@ const toneVars = (t: string) =>
 
 /** One school day, read by scrolling: the clock and the sun follow whichever moment sits mid-screen. */
 export function DayTimeline() {
+  const m = useMessages(dayTimelineMessages)
+  const MOMENTS = MOMENT_SLOTS.map((slot, n) => ({ ...slot, tag: m.moments[n]?.tag ?? '', title: m.moments[n]?.title ?? '', body: m.moments[n]?.body ?? '', meta: m.moments[n]?.meta ?? '' }))
   const [active, setActive] = useState(0)
   const list = useRef<HTMLOListElement>(null)
 
@@ -122,22 +78,19 @@ export function DayTimeline() {
     }
   }, [])
 
-  const m = MOMENTS[active]
-  const p = progressOf(m.time)
+  const moment = MOMENTS[active] ?? MOMENTS[0]
+  const p = progressOf(moment?.time ?? '07:30')
   const sun = sunAt(p)
 
   return (
     // One school day: the sky on the left holds still; the moments on the right pass through the
     // middle of the screen and set the clock and sun. Narrow: the sky rides at the top instead.
-    <section className="section band-white" aria-labelledby="day-title" style={toneVars(m.tone)}>
+    <section className="section band-white" aria-labelledby="day-title" style={toneVars(moment?.tone ?? 'navy')}>
       <div className="shell grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-[clamp(32px,6vw,96px)] max-[900px]:grid-cols-1 max-[900px]:gap-0">
         <div className="self-stretch max-[900px]:contents">
           <div className="sticky top-[calc(var(--nav-h)+var(--frame)+24px)] max-[900px]:contents">
-            <h2 id="day-title" className="text-[clamp(2rem,3.6vw,3.2rem)] font-[680] tracking-[-0.032em]">One school day in Shigjetademy.</h2>
-            <p className="mt-4 max-w-[44ch] text-ink-2">
-              From the first bell to the last message home, every step lands in the same system and feeds the next.
-              Scroll through an illustrative day at a school.
-            </p>
+            <h2 id="day-title" className="text-[clamp(2rem,3.6vw,3.2rem)] font-[680] tracking-[-0.032em]">{m.title}</h2>
+            <p className="mt-4 max-w-[44ch] text-ink-2">{m.intro}</p>
 
             {/* The sky: an arc for the day with the sun riding it, and the clock beneath */}
             <div
@@ -166,7 +119,7 @@ export function DayTimeline() {
                 <span className="absolute -mt-[13px] -ml-[13px] size-[26px] rounded-full bg-(--tone) shadow-[0_0_0_6px_color-mix(in_srgb,var(--tone)_22%,transparent),0_6px_16px_-4px_color-mix(in_srgb,var(--tone)_70%,transparent)] transition-[background-color,box-shadow] duration-500" />
               </span>
               <span className="tabular absolute bottom-[16%] left-1/2 -translate-x-1/2 font-display text-[clamp(2.6rem,5vw,4rem)] leading-none font-bold tracking-[-0.04em] text-ink">
-                <span key={m.time} className="inline-block motion-safe:animate-dt-tick">{m.time}</span>
+                <span key={moment?.time} className="inline-block motion-safe:animate-dt-tick">{moment?.time}</span>
               </span>
             </div>
           </div>

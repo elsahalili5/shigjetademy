@@ -6,6 +6,7 @@ export {
   refreshTokenSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  updateLocaleSchema,
   updateProfileSchema,
   userLoginSchema,
   userRegisterSchema,

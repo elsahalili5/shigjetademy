@@ -1,10 +1,18 @@
 import type { AnnouncementAudienceRole, AnnouncementSummary } from '@shigjetademy/shared/announcements'
+import { localized } from '#/lib/i18n'
 
-export const AUDIENCE_ROLE_LABELS = {
-  STUDENT: 'All students',
-  GUARDIAN: 'All parents',
-  LECTURER: 'All lecturers',
-} as const satisfies Record<AnnouncementAudienceRole, string>
+export const AUDIENCE_ROLE_LABELS = localized({
+  en: {
+    STUDENT: 'All students',
+    GUARDIAN: 'All parents',
+    LECTURER: 'All lecturers',
+  } satisfies Record<AnnouncementAudienceRole, string>,
+  sq: {
+    STUDENT: "Të gjithë nxënësit",
+    GUARDIAN: "Të gjithë prindërit",
+    LECTURER: "Të gjithë ligjëruesit",
+  },
+})
 
 type AudienceFields = Pick<AnnouncementSummary, 'audience_kind' | 'audience_role' | 'course' | 'group'>
 

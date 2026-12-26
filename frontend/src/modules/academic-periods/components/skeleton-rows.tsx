@@ -1,8 +1,11 @@
+import { useMessages } from '#/lib/i18n'
+import { skeletonRowsMessages } from './skeleton-rows.messages'
 const SKELETON_ROWS = 2
 
 export function SkeletonRows() {
+  const m = useMessages(skeletonRowsMessages)
   return (
-    <ul aria-busy="true" aria-label="Loading">
+    <ul aria-busy="true" aria-label={m.loading}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
         <li key={index} className="flex items-center gap-4 border-b border-rule px-5 py-4 last:border-b-0" aria-hidden="true">
           <span className="size-10 flex-none animate-pulse rounded-[10px] bg-mist" />

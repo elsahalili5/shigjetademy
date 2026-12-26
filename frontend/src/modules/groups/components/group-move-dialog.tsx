@@ -11,6 +11,8 @@ import { useGroupMoveForm } from '../hooks/use-group-move-form'
 import { useGroups } from '../hooks/use-groups'
 import { useMoveStudent } from '../hooks/use-move-student'
 import { getEnrolmentCountLabel, isGroupFull } from '../utils/enrolment-count'
+import { useMessages } from '#/lib/i18n'
+import { groupMoveDialogMessages } from './group-move-dialog.messages'
 
 export type GroupMoveDialogMode = {
   /** Null until a student's Move action opens the dialog */
@@ -31,6 +33,7 @@ interface GroupMoveDialogProps {
 
 /** Moves a student to another active group, of any course, in one step */
 export function GroupMoveDialog({ dialogRef, organizationId, group, mode, onMoved }: GroupMoveDialogProps) {
+  const m = useMessages(groupMoveDialogMessages)
   const { enrolment } = mode
   const handleClose = () => dialogRef.current?.close()
 
@@ -40,7 +43,7 @@ export function GroupMoveDialog({ dialogRef, organizationId, group, mode, onMove
   }
 
   return (
-    <FormDialog dialogRef={dialogRef} title={enrolment ? `Move ${getStudentName(enrolment.student)}` : 'Move a student'} subtitle="They leave this group and join the other one today." onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={enrolment ? m.moveName({ name: getStudentName(enrolment.student) }) : m.moveAStudent} subtitle={m.theyLeaveThisGroup} onClose={handleClose}>
       {/* A new key per opening remounts the form, so an old choice and error don't come back */}
       {enrolment ? <GroupMoveForm key={mode.openCount} organizationId={organizationId} group={group} enrolment={enrolment} onMoved={handleMoved} onCancel={handleClose} /> : null}
     </FormDialog>
@@ -56,6 +59,7 @@ interface GroupMoveFormProps {
 }
 
 function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: GroupMoveFormProps) {
+  const m = useMessages(groupMoveDialogMessages)
   const groups = useGroups({ organizationId, status: 'ACTIVE', courseId: '', yearId: '' })
   const moveStudent = useMoveStudent({ organizationId, groupId: group.id, enrolmentId: enrolment.id })
   const form = useGroupMoveForm()
@@ -63,8 +67,8 @@ function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: 
   const targets = (groups.data?.groups ?? []).filter((target) => target.id !== group.id)
 
   const handleSubmit = form.handleSubmit(({ group_id: chosenId }) => {
-    const targetName = targets.find((target) => target.id === chosenId)?.name ?? 'the other group'
-    moveStudent.mutate(chosenId, { onSuccess: () => onMoved(`Moved ${getStudentName(enrolment.student)} to ${targetName}.`) })
+    const targetName = targets.find((target) => target.id === chosenId)?.name ?? m.theOtherGroup
+    moveStudent.mutate(chosenId, { onSuccess: () => onMoved(m.movedTo({ name: getStudentName(enrolment.student), target: targetName })) })
   })
 
   if (groups.status === 'error') return <LoadError what="groups" onRetry={() => void groups.refetch()} />
@@ -74,12 +78,12 @@ function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: 
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
         <SelectField
           id={targetId}
-          label="Group"
+          label={m.group}
           disabled={moveStudent.isPending}
           error={getFieldError({ fieldName: 'group_id', formErrors: form.formState.errors, backendError: moveStudent.error })}
           {...form.register('group_id')}
         >
-          <option value="">Choose a group</option>
+          <option value="">{m.chooseAGroup}</option>
           {targets.map((target) => (
             // A full group would refuse the student, so it shows but can't be chosen
             <option key={target.id} value={target.id} disabled={isGroupFull(target)}>
@@ -89,17 +93,17 @@ function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: 
         </SelectField>
         {groups.hasNextPage ? (
           <button type="button" className="button button--ghost min-h-10 justify-self-start px-4 text-base" disabled={groups.isFetchingNextPage} onClick={() => void groups.fetchNextPage()}>
-            {groups.isFetchingNextPage ? 'Loading…' : 'Load more groups'}
+            {groups.isFetchingNextPage ? m.loading : m.loadMoreGroups}
           </button>
         ) : null}
         {moveStudent.isError ? <FormAlert>{getErrorMessage(moveStudent.error)}</FormAlert> : null}
       </div>
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={moveStudent.isPending}>
-          Move student
+          {m.moveStudent}
         </button>
       </footer>
     </form>

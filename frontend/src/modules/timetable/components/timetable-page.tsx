@@ -8,6 +8,8 @@ import { useMyAssignments } from '#/modules/assignments/hooks/use-my-assignments
 import { useMySchool } from '#/modules/my-school/hooks/use-my-school'
 import { useMyTests } from '#/modules/tests/hooks/use-my-tests'
 import { TimetableWeekView } from './timetable-week-view'
+import { useMessages } from '#/lib/i18n'
+import { timetablePageMessages } from './timetable-page.messages'
 
 interface TimetablePageProps {
   organizationId: string
@@ -19,6 +21,7 @@ interface TimetablePageProps {
 
 /** A student's week: their groups' lessons, lessons moved onto a day, assignments due and tests held, with the room and lecturer; read-only */
 export function TimetablePage({ organizationId, organizationName, weekStart, timeZone }: TimetablePageProps) {
+  const m = useMessages(timetablePageMessages)
   const mySchool = useMySchool(organizationId)
   const assignments = useMyAssignments(organizationId)
   const tests = useMyTests(organizationId)
@@ -31,7 +34,7 @@ export function TimetablePage({ organizationId, organizationName, weekStart, tim
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={CalendarDays} title="Timetable" subtitle={organizationName}>
+      <DashboardPageHeader icon={CalendarDays} title={m.timetable} subtitle={organizationName}>
         <CalendarFeedButton organizationId={organizationId} />
       </DashboardPageHeader>
       <div className="grid min-w-0 gap-4 px-[clamp(20px,3.4vw,44px)] pb-10">
@@ -60,9 +63,10 @@ interface TimetableContentProps {
 }
 
 function TimetableContent({ mySchool, assignments, tests, hasError, weekStart, timeZone, onRetry }: TimetableContentProps) {
+  const m = useMessages(timetablePageMessages)
   if (hasError) return <LoadError what="timetable" onRetry={onRetry} />
   if (!mySchool || !assignments || !tests) return <HomeSkeleton />
-  if (!mySchool.student) return <p className="rounded-card border border-rule p-5 text-ink-2">Your school hasn’t linked your student record yet.</p>
+  if (!mySchool.student) return <p className="rounded-card border border-rule p-5 text-ink-2">{m.yourSchoolHasnT}</p>
 
   return <TimetableWeekView groups={mySchool.groups} rescheduledLessons={mySchool.rescheduled_lessons} assignments={assignments} tests={tests} weekStart={weekStart} timeZone={timeZone} />
 }

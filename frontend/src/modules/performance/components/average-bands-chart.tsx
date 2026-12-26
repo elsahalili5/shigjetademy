@@ -5,6 +5,8 @@ import { getAverageBands, getBarHeightPercent, getEdgeAlign } from '../utils/rep
 import type { AverageBand, AverageBandKey, EdgeAlign } from '../utils/report-charts'
 import { BelowPassMarkFlag } from './below-pass-mark-flag'
 import { ChartTooltip, ChartTooltipValue } from './chart-tooltip'
+import { useMessages, localized } from '#/lib/i18n'
+import { averageBandsChartMessages } from './average-bands-chart.messages'
 
 // One green, lightest to darkest as averages rise; the band under the pass mark takes the reserved red, with its words
 const BAND_CLASS = {
@@ -14,7 +16,9 @@ const BAND_CLASS = {
   EXCELLENT: 'bg-green-deep',
 } as const satisfies Record<AverageBandKey, string>
 
-const studentsLabel = (count: number) => `${formatCount(count)} ${count === 1 ? 'student' : 'students'}`
+const STUDENTS = localized({ en: { noun: (count: number): string => (count === 1 ? 'student' : 'students') }, sq: { noun: () => 'nxënës' } })
+
+const studentsLabel = (count: number) => `${formatCount(count)} ${STUDENTS.noun(count)}`
 
 interface AverageBandsChartProps {
   students: StudentPerformance[]
@@ -22,6 +26,7 @@ interface AverageBandsChartProps {
 
 /** How many of the group's students average in each band, as columns */
 export function AverageBandsChart({ students }: AverageBandsChartProps) {
+  const m = useMessages(averageBandsChartMessages)
   const captionId = useId()
   const bands = getAverageBands(students)
   const max = Math.max(...bands.map((band) => band.count))
@@ -29,7 +34,7 @@ export function AverageBandsChart({ students }: AverageBandsChartProps) {
   return (
     <figure aria-labelledby={captionId} className="grid gap-3 rounded-card border border-rule px-4 py-4 [print-color-adjust:exact] sm:px-5">
       <figcaption id={captionId} className="font-semibold">
-        Students by average
+        {m.studentsByAverage}
       </figcaption>
       <ul className="grid grid-cols-4 gap-2 border-b border-rule">
         {bands.map((band, index) => (
@@ -59,6 +64,7 @@ interface AverageBandColumnProps {
 }
 
 function AverageBandColumn({ band, max, tooltipAlign }: AverageBandColumnProps) {
+  const m = useMessages(averageBandsChartMessages)
   const tooltipId = useId()
   const height = `${getBarHeightPercent({ count: band.count, max })}%`
   return (
@@ -78,7 +84,7 @@ function AverageBandColumn({ band, max, tooltipAlign }: AverageBandColumnProps) 
         />
         <ChartTooltip id={tooltipId} placement="above" align={tooltipAlign}>
           <ChartTooltipValue>{studentsLabel(band.count)}</ChartTooltipValue>
-          <span>Averaging {band.label}</span>
+          <span>{m.averaging(band.label)}</span>
         </ChartTooltip>
       </span>
     </li>

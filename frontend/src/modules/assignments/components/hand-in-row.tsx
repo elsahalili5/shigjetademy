@@ -4,6 +4,8 @@ import { fullName } from '#/lib/full-name'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import { HandInReviewDialog } from './hand-in-review-dialog'
 import { HandInStatusChip } from './hand-in-status-chip'
+import { useMessages } from '#/lib/i18n'
+import { handInRowMessages } from './hand-in-row.messages'
 
 interface HandInRowProps {
   organizationId: string
@@ -15,6 +17,7 @@ interface HandInRowProps {
 
 /** One student of the group: where their hand-in stands, and a way to open it */
 export function HandInRow({ organizationId, assignmentId, maxPoints, canMark, row }: HandInRowProps) {
+  const m = useMessages(handInRowMessages)
   const formatDateTime = useFormatDateTime()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const name = fullName(row.student)
@@ -35,8 +38,8 @@ export function HandInRow({ organizationId, assignmentId, maxPoints, canMark, ro
       <HandInStatusChip status={row.status} />
       {row.hand_in ? (
         <>
-          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Open ${name}’s hand-in`} onClick={() => dialogRef.current?.showModal()}>
-            Open
+          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={m.openHandIn({ name })} onClick={() => dialogRef.current?.showModal()}>
+            {m.open}
           </button>
           <HandInReviewDialog dialogRef={dialogRef} organizationId={organizationId} assignmentId={assignmentId} maxPoints={maxPoints} canMark={canMark} row={row} />
         </>

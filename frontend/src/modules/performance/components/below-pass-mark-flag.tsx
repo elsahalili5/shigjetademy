@@ -1,6 +1,8 @@
 import { TriangleAlert } from 'lucide-react'
 import { PASS_MARK_PERCENT } from '@shigjetademy/shared/grades'
 import { formatPercent } from '#/lib/format-number'
+import { belowPassMarkFlagMessages } from './below-pass-mark-flag.messages'
+import { useMessages } from '#/lib/i18n'
 
 type BelowPassMarkFlagVariant = 'inline' | 'stacked' | 'responsive'
 
@@ -23,10 +25,11 @@ const ICON_CLASS = {
 
 /** The reserved red, always with its words, for an average under the pass mark */
 export function BelowPassMarkFlag({ variant = 'inline' }: BelowPassMarkFlagProps) {
+  const m = useMessages(belowPassMarkFlagMessages)
   return (
     <span className={`inline-flex flex-none items-center gap-1 bg-red-wash px-2 py-0.5 text-[0.85rem] font-[650] text-red [print-color-adjust:exact] ${VARIANT_CLASS[variant]}`}>
       <TriangleAlert className={ICON_CLASS[variant]} size={14} strokeWidth={2} aria-hidden="true" />
-      Below {formatPercent(PASS_MARK_PERCENT)}
+      {m.below(formatPercent(PASS_MARK_PERCENT))}
     </span>
   )
 }

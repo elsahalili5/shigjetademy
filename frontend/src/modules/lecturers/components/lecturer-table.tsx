@@ -4,6 +4,8 @@ import { getLecturerName } from '@shigjetademy/shared/lecturers'
 import type { Lecturer } from '@shigjetademy/shared/lecturers'
 import { EMPLOYMENT_TYPE_LABELS } from '../utils/employment-type-labels'
 import { LecturerLoginStatus } from './lecturer-login-status'
+import { useMessages } from '#/lib/i18n'
+import { lecturerTableMessages } from './lecturer-table.messages'
 
 const HEADER_CELL_CLASS = 'px-5 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
@@ -27,26 +29,27 @@ interface LecturerTableProps {
 }
 
 export function LecturerTable({ lecturers, renderActions }: LecturerTableProps) {
+  const m = useMessages(lecturerTableMessages)
   return (
     // Scrolls sideways on narrow screens, so the row actions never wrap
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse" aria-label="Lecturers">
+      <table className="w-full border-collapse" aria-label={m.lecturers}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Name
+              {m.name}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Subjects
+              {m.subjects}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Where
+              {m.where}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Login
+              {m.login}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{m.actions}</span>
             </th>
           </tr>
         </thead>
@@ -66,6 +69,7 @@ interface LecturerRowProps {
 }
 
 function LecturerRow({ lecturer, actions }: LecturerRowProps) {
+  const m = useMessages(lecturerTableMessages)
   const where = getWhere(lecturer)
   const locationNames = lecturer.locations.map((location) => location.name).join(', ')
   return (
@@ -98,7 +102,7 @@ function LecturerRow({ lecturer, actions }: LecturerRowProps) {
               {locationNames}
             </span>
           ) : null}
-          {where ? null : <span className="text-ink-3">Not set</span>}
+          {where ? null : <span className="text-ink-3">{m.notSet}</span>}
         </span>
       </td>
       <td className={CELL_CLASS}>
@@ -114,7 +118,8 @@ interface SubjectListProps {
 }
 
 function SubjectList({ subjects }: SubjectListProps) {
-  if (subjects.length === 0) return <span className="text-ink-3">None yet</span>
+  const m = useMessages(lecturerTableMessages)
+  if (subjects.length === 0) return <span className="text-ink-3">{m.noneYet}</span>
   const text = subjects.join(', ')
   return (
     <span className={TRUNCATE_CLASS} title={text}>

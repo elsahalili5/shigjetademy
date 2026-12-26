@@ -7,6 +7,8 @@ import { useUpdateAssignment } from '../hooks/use-update-assignment'
 import { toAssignmentFormValues, toUpdateFields } from '../utils/assignment-form'
 import type { AssignmentFormValues } from '../utils/assignment-form'
 import { AssignmentFormFields } from './assignment-form-fields'
+import { useMessages } from '#/lib/i18n'
+import { assignmentEditDialogMessages } from './assignment-edit-dialog.messages'
 
 interface AssignmentEditDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -17,6 +19,7 @@ interface AssignmentEditDialogProps {
 
 /** Change an assignment's details and file; its group stays */
 export function AssignmentEditDialog({ dialogRef, organizationId, assignment, timeZone }: AssignmentEditDialogProps) {
+  const m = useMessages(assignmentEditDialogMessages)
   const form = useAssignmentForm(toAssignmentFormValues({ assignment, timeZone }))
   const updateAssignment = useUpdateAssignment({ organizationId, assignmentId: assignment.id })
 
@@ -35,12 +38,12 @@ export function AssignmentEditDialog({ dialogRef, organizationId, assignment, ti
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title="Edit assignment" subtitle="Changes show to the group’s students right away." onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={m.editAssignment} subtitle={m.changesShowToThe} onClose={handleClose}>
       <AssignmentFormFields
         key={fieldsKey}
         form={form}
         savedFile={assignment.file}
-        submitLabel="Save changes"
+        submitLabel={m.saveChanges}
         timeZone={timeZone}
         isPending={updateAssignment.isPending}
         error={updateAssignment.error}

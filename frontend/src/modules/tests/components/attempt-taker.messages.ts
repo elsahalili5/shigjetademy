@@ -1,0 +1,36 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const attemptTakerMessages = defineMessages({
+  en: {
+    timeIsUp: "Time is up.",
+    yourSavedAnswersAre: "Your saved answers are submitted.",
+    seeYourTest: "See your test",
+    timeLeft: "Time left",
+    questions: "Questions",
+    previous: "Previous",
+    next: "Next",
+    saving: "Saving…",
+    finishTest: "Finish test",
+    finishAnswersCanT: "Finish? Answers can’t change after.",
+    finish: "Finish",
+    finishing: "Finishing…",
+    questionItem: ({ number, isDone }: { number: number; isDone: boolean }) => `Question ${number}${isDone ? ', answered' : ''}`,
+    question: (number: number) => `Question ${number}`,
+  },
+  sq: {
+    timeIsUp: "Koha mbaroi.",
+    yourSavedAnswersAre: "Përgjigjet tuaja të ruajtura u dorëzuan.",
+    seeYourTest: "Shihni testin tuaj",
+    timeLeft: "Koha e mbetur",
+    questions: "Pyetjet",
+    previous: "Para",
+    next: "Tjetra",
+    saving: "Duke ruajtur…",
+    finishTest: "Përfundo testin",
+    finishAnswersCanT: "Ta përfundoj? Përgjigjet nuk mund të ndryshojnë më pas.",
+    finish: "Përfundo",
+    finishing: "Duke përfunduar…",
+    questionItem: ({ number, isDone }: { number: number; isDone: boolean }) => `Pyetja ${number}${isDone ? ', u përgjigj' : ''}`,
+    question: (number: number) => `Pyetja ${number}`,
+  },
+})

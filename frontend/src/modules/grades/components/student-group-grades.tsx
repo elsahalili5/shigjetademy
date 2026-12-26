@@ -5,6 +5,8 @@ import { useFormatDate } from '#/lib/use-format-date'
 import { getColumnDateLabel } from '../utils/column-date-label'
 import { formatGradeAverage } from '../utils/format-grade-average'
 import { GradeColumnKindChip } from './grade-column-kind-chip'
+import { useMessages } from '#/lib/i18n'
+import { studentGroupGradesMessages } from './student-group-grades.messages'
 
 interface StudentGroupGradesProps {
   groupGrades: StudentGroupGradesValue
@@ -16,6 +18,7 @@ interface StudentGroupGradesProps {
 
 /** One group's card: one student's results there by date, with their average */
 export function StudentGroupGrades({ groupGrades, headingLevel: Heading = 'h2', headerExtra }: StudentGroupGradesProps) {
+  const m = useMessages(studentGroupGradesMessages)
   const headingId = useId()
   const { group, grades, average } = groupGrades
   return (
@@ -24,11 +27,11 @@ export function StudentGroupGrades({ groupGrades, headingLevel: Heading = 'h2', 
         <Heading id={headingId} className="font-semibold">
           {group.name} · {group.course_name}
         </Heading>
-        <p className="font-semibold text-ink-2 tabular-nums">{average ? `Average ${formatGradeAverage(average)}` : 'No average yet'}</p>
+        <p className="font-semibold text-ink-2 tabular-nums">{average ? m.averageOf({ average: formatGradeAverage(average) }) : m.noAverageYet}</p>
         {headerExtra ? <div className="mt-1.5 basis-full">{headerExtra}</div> : null}
       </header>
       {grades.length === 0 ? (
-        <p className="px-5 py-4 text-ink-2">No marks yet.</p>
+        <p className="px-5 py-4 text-ink-2">{m.noMarksYet}</p>
       ) : (
         <ul>
           {grades.map((grade) => (
@@ -45,6 +48,7 @@ interface StudentGradeItemProps {
 }
 
 function StudentGradeItem({ grade }: StudentGradeItemProps) {
+  const m = useMessages(studentGroupGradesMessages)
   const formatDate = useFormatDate()
   const { column, cell } = grade
   const hasFeedback = (cell.status === 'MARKED' || cell.status === 'ABSENT') && !!cell.feedback
@@ -58,7 +62,7 @@ function StudentGradeItem({ grade }: StudentGradeItemProps) {
         <StudentGradeResult grade={grade} />
       </div>
       <p className="text-[0.9rem] text-ink-3">
-        {getColumnDateLabel(column.kind)} <time dateTime={column.date}>{formatDate(column.date)}</time> · out of {column.max_points}
+        {getColumnDateLabel(column.kind)} <time dateTime={column.date}>{formatDate(column.date)}</time> {m.outOf(column.max_points)}
       </p>
       {hasFeedback ? <p className="whitespace-pre-wrap wrap-break-word text-ink-2">{cell.feedback}</p> : null}
     </li>
@@ -67,6 +71,7 @@ function StudentGradeItem({ grade }: StudentGradeItemProps) {
 
 /** Points out of the max once marked, otherwise where the work or the test stands */
 function StudentGradeResult({ grade }: StudentGradeItemProps) {
+  const m = useMessages(studentGroupGradesMessages)
   const { column, cell } = grade
   switch (cell.status) {
     case 'MARKED':
@@ -76,15 +81,15 @@ function StudentGradeResult({ grade }: StudentGradeItemProps) {
         </span>
       )
     case 'HANDED_IN':
-      return <span className="text-ink-2">Handed in</span>
+      return <span className="text-ink-2">{m.handedIn}</span>
     case 'MISSING':
-      return <span className="font-semibold text-coral-deep">Missing</span>
+      return <span className="font-semibold text-coral-deep">{m.missing}</span>
     case 'ABSENT':
-      return <span className="text-ink-2">Absent</span>
+      return <span className="text-ink-2">{m.absent}</span>
     case 'NOT_RECORDED':
-      return <span className="text-ink-3">No result yet</span>
+      return <span className="text-ink-3">{m.noResultYet}</span>
     case 'NOT_DUE':
-      return <span className="text-ink-3">{column.kind === 'TEST' ? 'Not held yet' : 'Not due yet'}</span>
+      return <span className="text-ink-3">{column.kind === 'TEST' ? m.notHeldYet : m.notDueYet}</span>
     default: {
       const unknown: never = cell.status
       throw new Error(`Unknown grade status: ${String(unknown)}`)

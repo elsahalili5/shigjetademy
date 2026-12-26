@@ -9,6 +9,8 @@ import { GradeTrendChart } from '#/modules/performance/components/grade-trend-ch
 import { OverallAverage } from '#/modules/performance/components/overall-average'
 import { getGradePoints } from '#/modules/performance/utils/report-charts'
 import { useMyChildGrades } from '../hooks/use-my-child-grades'
+import { useMessages } from '#/lib/i18n'
+import { myChildGradesMessages } from './my-child-grades.messages'
 
 interface MyChildGradesProps {
   organizationId: string
@@ -17,19 +19,21 @@ interface MyChildGradesProps {
 
 /** The child's marks from their assignments and tests, one card per group, read-only */
 export function MyChildGrades({ organizationId, studentId }: MyChildGradesProps) {
+  const m = useMessages(myChildGradesMessages)
   return (
-    <SectionCard title="Grades">
+    <SectionCard title={m.grades}>
       <MyChildGradesContent organizationId={organizationId} studentId={studentId} />
     </SectionCard>
   )
 }
 
 function MyChildGradesContent({ organizationId, studentId }: MyChildGradesProps) {
+  const m = useMessages(myChildGradesMessages)
   const grades = useMyChildGrades({ organizationId, studentId })
 
   if (grades.status === 'error') return <LoadError what="grades" onRetry={() => void grades.refetch()} />
   if (!grades.data) return <SkeletonRows />
-  if (grades.data.length === 0) return <EmptyMessage icon={Award} title="No grades yet" text="When your child’s assignments are marked or test results are recorded, the marks show up here." />
+  if (grades.data.length === 0) return <EmptyMessage icon={Award} title={m.noGradesYet} text={m.whenYourChildS} />
   return (
     <div className="grid gap-4 p-5">
       <OverallAverage groups={grades.data} />

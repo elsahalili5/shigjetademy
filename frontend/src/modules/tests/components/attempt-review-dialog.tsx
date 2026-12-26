@@ -16,6 +16,8 @@ import { toMarkInput } from '../utils/marks-form'
 import type { MarksFormValues } from '../utils/marks-form'
 import { AnswerReview } from './answer-review'
 import { TestBadge } from './test-badge'
+import { useMessages } from '#/lib/i18n'
+import { attemptReviewDialogMessages } from './attempt-review-dialog.messages'
 
 interface AttemptReviewDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -30,8 +32,9 @@ interface AttemptReviewDialogProps {
 
 /** One student's answers in a modal, with the correct options, and marks for their written answers once they have submitted */
 export function AttemptReviewDialog({ dialogRef, organizationId, testId, student, canMark, onClose }: AttemptReviewDialogProps) {
+  const m = useMessages(attemptReviewDialogMessages)
   return (
-    <FormDialog dialogRef={dialogRef} size="wide" title={student ? `${fullName(student)}’s answers` : 'Answers'} subtitle="Their answers next to the correct ones, with marks." onClose={onClose}>
+    <FormDialog dialogRef={dialogRef} size="wide" title={student ? `${fullName(student)}’s answers` : m.answers} subtitle={m.theirAnswersNextTo} onClose={onClose}>
       {/* Keyed by the student, so another student's answers start fresh */}
       {student ? <AttemptReviewBody key={student.id} organizationId={organizationId} testId={testId} studentId={student.id} canMark={canMark} /> : null}
     </FormDialog>
@@ -62,6 +65,7 @@ interface MarksFormProps {
 }
 
 function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
+  const m = useMessages(attemptReviewDialogMessages)
   const form = useMarksForm(review)
   const markIndexOf = new Map(form.getValues('marks').map((mark, index) => [mark.question_id, index]))
   const hasWritten = markIndexOf.size > 0
@@ -76,9 +80,9 @@ function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
         <span className="text-[1.05rem] font-semibold tabular-nums">
           {review.attempt.awarded_points} / {review.test.max_points} points
         </span>
-        {review.attempt.status === 'IN_PROGRESS' ? <TestBadge tone="amber">Taking it now</TestBadge> : null}
-        {review.attempt.unmarked_count > 0 ? <TestBadge tone="coral">{review.attempt.unmarked_count} to mark</TestBadge> : null}
-        {review.attempt.status === 'SUBMITTED' && review.attempt.unmarked_count === 0 ? <TestBadge tone="green">Fully marked</TestBadge> : null}
+        {review.attempt.status === 'IN_PROGRESS' ? <TestBadge tone="amber">{m.takingItNow}</TestBadge> : null}
+        {review.attempt.unmarked_count > 0 ? <TestBadge tone="coral">{m.countToMark(review.attempt.unmarked_count)}</TestBadge> : null}
+        {review.attempt.status === 'SUBMITTED' && review.attempt.unmarked_count === 0 ? <TestBadge tone="green">{m.fullyMarked}</TestBadge> : null}
       </div>
       <ol className="min-h-0 flex-1 overflow-y-auto">
         {review.questions.map((question, index) => {
@@ -89,7 +93,7 @@ function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
               number={index + 1}
               question={{ ...question, correctOptionIds: question.options.filter((option) => option.is_correct).map((option) => option.id) }}
               answer={review.answers.find((answer) => answer.question_id === question.id)}
-              unmarkedLabel="To mark"
+              unmarkedLabel={m.toMark}
             >
               {canMark && markIndex !== undefined ? <MarkFields form={form} index={markIndex} questionNumber={index + 1} maxPoints={question.points} isDisabled={markAttempt.isPending} /> : null}
             </AnswerReview>
@@ -101,11 +105,11 @@ function MarksForm({ review, markAttempt, canMark }: MarksFormProps) {
           {markAttempt.error ? <FormAlert>{getErrorMessage(markAttempt.error)}</FormAlert> : null}
           {markAttempt.isSuccess ? (
             <p className="text-[0.93rem] font-[550] text-green-deep" role="status">
-              Marks saved.
+              {m.marksSaved}
             </p>
           ) : null}
           <button type="submit" className="button button--primary ml-auto min-h-10 w-fit px-4 text-base" disabled={markAttempt.isPending}>
-            {markAttempt.isPending ? 'Saving…' : 'Save marks'}
+            {markAttempt.isPending ? m.saving : m.saveMarks}
           </button>
         </div>
       ) : null}
@@ -123,6 +127,7 @@ interface MarkFieldsProps {
 
 /** Points and a note for one written answer */
 function MarkFields({ form, index, questionNumber, maxPoints, isDisabled }: MarkFieldsProps) {
+  const m = useMessages(attemptReviewDialogMessages)
   const ids = { points: useId(), feedback: useId() }
   const errors = form.formState.errors.marks?.[index]
 
@@ -130,7 +135,7 @@ function MarkFields({ form, index, questionNumber, maxPoints, isDisabled }: Mark
     <div className="grid gap-2 rounded-xl border border-rule px-3.5 py-3 sm:grid-cols-[9rem_1fr]">
       <div className="grid gap-1">
         <label htmlFor={ids.points} className="text-[0.93rem] font-[650]">
-          Points for question {questionNumber}
+          {m.pointsFor(questionNumber)}
         </label>
         <div className="flex items-center gap-2">
           <input id={ids.points} inputMode="numeric" className={`${INPUT_CLASS} w-20`} aria-invalid={!!errors?.awarded_points} disabled={isDisabled} {...form.register(`marks.${index}.awarded_points`)} />
@@ -140,7 +145,7 @@ function MarkFields({ form, index, questionNumber, maxPoints, isDisabled }: Mark
       </div>
       <div className="grid gap-1">
         <label htmlFor={ids.feedback} className="text-[0.93rem] font-[650]">
-          Note for question {questionNumber}
+          {m.noteFor(questionNumber)}
         </label>
         <textarea id={ids.feedback} className={`${INPUT_CLASS} min-h-[50px] resize-y py-2`} maxLength={TEST_FEEDBACK_MAX_LENGTH} disabled={isDisabled} {...form.register(`marks.${index}.feedback`)} />
       </div>

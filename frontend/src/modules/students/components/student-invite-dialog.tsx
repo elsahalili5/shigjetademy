@@ -10,6 +10,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useInviteStudent } from '../hooks/use-invite-student'
 import { useStudentInviteForm } from '../hooks/use-student-invite-form'
+import { useMessages } from '#/lib/i18n'
+import { studentInviteDialogMessages } from './student-invite-dialog.messages'
 
 /** Who the dialog invites; a new openCount remounts the form so each opening starts empty */
 export type StudentInviteTarget = { student: Student; openCount: number }
@@ -22,6 +24,7 @@ interface StudentInviteDialogProps {
 }
 
 export function StudentInviteDialog({ dialogRef, organizationId, target, onInvited }: StudentInviteDialogProps) {
+  const m = useMessages(studentInviteDialogMessages)
   const handleClose = () => dialogRef.current?.close()
 
   const handleInvited = (student: Student) => {
@@ -32,8 +35,8 @@ export function StudentInviteDialog({ dialogRef, organizationId, target, onInvit
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={target ? `Invite ${getStudentName(target.student)} to log in` : 'Invite to log in'}
-      subtitle={`They get an email with a link that works for ${INVITATION_VALID_DAYS} days. Their login is linked to this record.`}
+      title={target ? m.inviteName({ name: getStudentName(target.student) }) : m.inviteToLogIn}
+      subtitle={m.inviteHint({ days: INVITATION_VALID_DAYS })}
       onClose={handleClose}
     >
       {target ? (
@@ -57,6 +60,7 @@ interface StudentInviteFormProps {
 }
 
 function StudentInviteForm({ organizationId, studentId, onInvited, onCancel }: StudentInviteFormProps) {
+  const m = useMessages(studentInviteDialogMessages)
   const form = useStudentInviteForm()
   const inviteStudent = useInviteStudent(organizationId)
   const emailId = useId()
@@ -73,7 +77,7 @@ function StudentInviteForm({ organizationId, studentId, onInvited, onCancel }: S
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
         <AuthField
           id={emailId}
-          label="Email"
+          label={m.email}
           type="email"
           autoComplete="off"
           inputMode="email"
@@ -87,10 +91,10 @@ function StudentInviteForm({ organizationId, studentId, onInvited, onCancel }: S
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={inviteStudent.isPending}>
-          {inviteStudent.isPending ? 'Sending…' : 'Send invitation'}
+          {inviteStudent.isPending ? m.sending : m.sendInvitation}
         </button>
       </footer>
     </form>

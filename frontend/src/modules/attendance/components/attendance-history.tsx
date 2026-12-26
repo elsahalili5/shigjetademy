@@ -5,6 +5,8 @@ import { LoadError } from '#/components/LoadError'
 import { SkeletonRows } from '#/components/SkeletonRows'
 import { useFormatDay } from '#/lib/use-format-date'
 import { useAttendanceHistory } from '../hooks/use-attendance-history'
+import { useMessages } from '#/lib/i18n'
+import { attendanceHistoryMessages } from './attendance-history.messages'
 
 /** The history entry's session, shaped the way the register needs it to open */
 const toHistorySession = (entry: AttendanceHistoryEntry): AttendanceSession => ({
@@ -24,16 +26,17 @@ interface AttendanceHistoryProps {
 
 /** The last 30 days' sessions with at least one saved mark, so a past register reopens without picking its date and group again */
 export function AttendanceHistory({ organizationId, onSelect }: AttendanceHistoryProps) {
+  const m = useMessages(attendanceHistoryMessages)
   const history = useAttendanceHistory({ organizationId })
 
   const handleSelect = (entry: AttendanceHistoryEntry) => onSelect({ date: entry.date, session: toHistorySession(entry) })
 
-  if (history.status === 'error') return <LoadError what="attendance history" onRetry={() => void history.refetch()} />
+  if (history.status === 'error') return <LoadError what={m.attendanceHistory} onRetry={() => void history.refetch()} />
   if (!history.data) return <SkeletonRows />
-  if (history.data.length === 0) return <EmptyMessage icon={History} title="No attendance taken yet" text="Sessions you mark will show up here." />
+  if (history.data.length === 0) return <EmptyMessage icon={History} title={m.noAttendanceTakenYet} text={m.sessionsYouMarkWill} />
 
   return (
-    <ul className="grid" aria-label="Attendance history">
+    <ul className="grid" aria-label={m.attendanceHistory2}>
       {history.data.map((entry) => (
         <AttendanceHistoryRow key={`${entry.group_id}/${entry.date}/${entry.start_time}`} entry={entry} onSelect={handleSelect} />
       ))}
@@ -47,6 +50,7 @@ interface AttendanceHistoryRowProps {
 }
 
 function AttendanceHistoryRow({ entry, onSelect }: AttendanceHistoryRowProps) {
+  const m = useMessages(attendanceHistoryMessages)
   const formatDay = useFormatDay()
 
   const handleClick = () => onSelect(entry)
@@ -61,7 +65,7 @@ function AttendanceHistoryRow({ entry, onSelect }: AttendanceHistoryRowProps) {
           {formatDay(entry.date)} · {entry.start_time}–{entry.end_time}
         </span>
         <span className="tabular text-ink-2">
-          {entry.marked}/{entry.total} marked
+          {m.markedOf({ marked: entry.marked, total: entry.total })}
         </span>
       </button>
     </li>

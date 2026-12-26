@@ -5,7 +5,9 @@ import { MINOR_UNITS_PER_MAJOR } from '@shigjetademy/shared/money'
 import { PAYMENT_GRACE_DAYS, REMINDER_DAYS_AFTER_DUE, REMINDER_DAYS_BEFORE_DUE } from '@shigjetademy/shared/payments'
 import { addDays, toDate, toDay } from '@lib/calendar-day.ts'
 import { getOrganizationToday } from '@lib/current-period.ts'
-import { sendPaymentReminderEmail } from '@lib/mailer.ts'
+import { EMAIL_INTL_LOCALES, sendPaymentReminderEmail } from '@lib/mailer.ts'
+import { DEFAULT_LOCALE } from '@shigjetademy/shared/auth'
+import type { Locale } from '@shigjetademy/shared/auth'
 import { prisma } from '@lib/prisma.ts'
 import { getSuspensionDay } from './student-access-rules.ts'
 
@@ -27,15 +29,15 @@ const invoiceSelect = {
     select: {
       id: true,
       first_name: true,
-      user: { select: { email: true } },
-      guardians: { select: { guardian: { select: { first_name: true, email: true, user: { select: { email: true } } } } } },
+      user: { select: { email: true, locale: true } },
+      guardians: { select: { guardian: { select: { first_name: true, email: true, user: { select: { email: true, locale: true } } } } } },
     },
   },
 } as const satisfies Prisma.InvoiceSelect
 
 type ReminderInvoice = Prisma.InvoiceGetPayload<{ select: typeof invoiceSelect }>
 
-type Recipient = { to: string; firstName: string; isToStudent: boolean; link: string }
+type Recipient = { to: string; locale: Locale; firstName: string; isToStudent: boolean; link: string }
 
 /** The student's linked parents with an email; the student themself only when no parent has one */
 const getRecipients = (invoice: ReminderInvoice): Recipient[] => {
@@ -46,15 +48,17 @@ const getRecipients = (invoice: ReminderInvoice): Recipient[] => {
     const email = (guardian.user?.email ?? guardian.email)?.trim().toLowerCase()
     if (!email || seen.has(email)) continue
     seen.add(email)
-    parents.push({ to: email, firstName: guardian.first_name, isToStudent: false, link: `${appUrl()}/dashboard/my-children/${student.id}?tab=payments` })
+    parents.push({ to: email, locale: guardian.user?.locale ?? DEFAULT_LOCALE, firstName: guardian.first_name, isToStudent: false, link: `${appUrl()}/dashboard/my-children/${student.id}?tab=payments` })
   }
   if (parents.length > 0) return parents
-  return student.user ? [{ to: student.user.email, firstName: student.first_name, isToStudent: true, link: `${appUrl()}/dashboard/my-payments` }] : []
+  return student.user ? [{ to: student.user.email, locale: student.user.locale, firstName: student.first_name, isToStudent: true, link: `${appUrl()}/dashboard/my-payments` }] : []
 }
 
-const formatDay = (day: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(toDate(day))
+const formatDay = ({ day, locale }: { day: string; locale: Locale }) => new Intl.DateTimeFormat(EMAIL_INTL_LOCALES[locale], { dateStyle: 'long', timeZone: 'UTC' }).format(toDate(day))
 
-const formatAmount = ({ amountMinor, currency }: { amountMinor: number; currency: string }) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amountMinor / MINOR_UNITS_PER_MAJOR)
+type FormatAmountParams = { amountMinor: number; currency: string; locale: Locale }
+
+const formatAmount = ({ amountMinor, currency, locale }: FormatAmountParams) => new Intl.NumberFormat(EMAIL_INTL_LOCALES[locale], { style: 'currency', currency }).format(amountMinor / MINOR_UNITS_PER_MAJOR)
 
 type Organization = { id: string; name: string; email: string | null; sector: 'PUBLIC' | 'PRIVATE' }
 
@@ -73,21 +77,22 @@ const sendStage = async ({ organization, invoice, stage }: SendStageParams) => {
   if (count === 0) return false
   const dueDay = toDay(invoice.due_date)
   // A public school never pauses anyone over money, so its overdue email says nothing about access
-  const pauseDate = stage === 'OVERDUE' && organization.sector === 'PRIVATE' ? formatDay(getSuspensionDay(dueDay)) : null
+  const pauseDay = stage === 'OVERDUE' && organization.sector === 'PRIVATE' ? getSuspensionDay(dueDay) : null
   try {
     for (const recipient of recipients) {
       await sendPaymentReminderEmail({
         to: recipient.to,
+        locale: recipient.locale,
         recipientFirstName: recipient.firstName,
         studentFirstName: invoice.student.first_name,
         isToStudent: recipient.isToStudent,
         organizationName: organization.name,
         replyTo: organization.email ?? (process.env.MAIL_FROM || DEFAULT_MAIL_FROM),
         description: invoice.description,
-        amount: formatAmount({ amountMinor: invoice.amount_minor, currency: invoice.currency }),
-        dueDate: formatDay(dueDay),
+        amount: formatAmount({ amountMinor: invoice.amount_minor, currency: invoice.currency, locale: recipient.locale }),
+        dueDate: formatDay({ day: dueDay, locale: recipient.locale }),
         kind: stage,
-        pauseDate,
+        pauseDate: pauseDay ? formatDay({ day: pauseDay, locale: recipient.locale }) : null,
         link: recipient.link,
       })
     }

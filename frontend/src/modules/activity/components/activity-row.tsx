@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, ArrowRightLeft, BadgeCheck, Ban, Building2, CalendarClock, CalendarCog, CalendarX2, ClipboardPen, CalendarPlus, CalendarRange, CalendarX, CirclePause, CirclePlay, CircleX, Crown, DoorClosed, DoorOpen, KeyRound, Layers, Link2, Lock, LockOpen, Mail, MailCheck, MailX, MapPin, MapPinOff, MapPinPen, Network, Power, PowerOff, Send, Settings, SlidersHorizontal, SquarePen, Trash2, TreePalm, Undo2, Unlink, UserMinus, UserPen, UserPlus, UserRoundCheck, UserRoundMinus, UserRoundPen, UserRoundPlus, UserRoundX, UsersRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ActivityAction, ActivityEntry, ActivityUser } from '@shigjetademy/shared/activity'
+import { useLocale } from '#/lib/i18n'
 import { useFormatDateTime } from '#/lib/use-format-date'
+import { ACTIVITY_ACTION_LABELS } from '../utils/labels'
 
 const ACTION_ICONS = {
   ORGANIZATION_SUSPENDED: CirclePause,
@@ -100,6 +102,7 @@ interface ActivityRowProps {
 }
 
 export function ActivityRow({ entry, shouldLinkOrganization }: ActivityRowProps) {
+  const locale = useLocale()
   const formatDateTime = useFormatDateTime()
   const Icon = ACTION_ICONS[entry.action]
   return (
@@ -108,12 +111,30 @@ export function ActivityRow({ entry, shouldLinkOrganization }: ActivityRowProps)
         <Icon size={18} strokeWidth={1.9} />
       </span>
       <p className="min-w-0 flex-1 text-ink">
-        <ActivitySentence entry={entry} shouldLinkOrganization={shouldLinkOrganization} />
+        {locale === 'sq' ? <ActivitySummarySq entry={entry} shouldLinkOrganization={shouldLinkOrganization} /> : <ActivitySentence entry={entry} shouldLinkOrganization={shouldLinkOrganization} />}
       </p>
       <time className="tabular text-[0.95rem] whitespace-nowrap text-ink-2" dateTime={entry.created_at}>
         {formatDateTime(entry.created_at)}
       </time>
     </li>
+  )
+}
+
+/** The Albanian entry: who, what in the action's own words, about which name, and where; English keeps the full sentences below */
+function ActivitySummarySq({ entry, shouldLinkOrganization }: ActivityRowProps) {
+  const actor = entry.actor ? `${entry.actor.first_name} ${entry.actor.last_name}` : 'Një përdorues i fshirë'
+  const subject = entry.subject_name ?? (entry.target_user ? `${entry.target_user.first_name} ${entry.target_user.last_name}` : null)
+  return (
+    <>
+      <strong className="font-semibold">{actor}</strong> · {ACTIVITY_ACTION_LABELS[entry.action]}
+      {subject ? `: ${subject}` : ''}
+      {entry.organization ? (
+        <>
+          {' · '}
+          <OrganizationName organization={entry.organization} shouldLink={shouldLinkOrganization} />
+        </>
+      ) : null}
+    </>
   )
 }
 

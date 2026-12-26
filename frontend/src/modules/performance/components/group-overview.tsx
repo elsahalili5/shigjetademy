@@ -13,6 +13,8 @@ import { GroupAveragesChart } from './group-averages-chart'
 import { GroupOverviewTable } from './group-overview-table'
 import { GroupReport } from './group-report'
 import { OverviewStats } from './overview-stats'
+import { useMessages } from '#/lib/i18n'
+import { groupOverviewMessages } from './group-overview.messages'
 
 const SECTION_CLASS = 'px-[clamp(20px,3.4vw,44px)]'
 
@@ -65,10 +67,11 @@ interface GroupPickerProps {
 
 /** Every group at once, or one group's students */
 function GroupPicker({ overview, groupId, onPick }: GroupPickerProps) {
+  const m = useMessages(groupOverviewMessages)
   return (
     <div className="w-[min(100%,320px)]">
-      <SelectField id="report-group-picker" label="Group" value={groupId ?? ALL_GROUPS} onChange={(event) => onPick(event.target.value === ALL_GROUPS ? null : event.target.value)}>
-        <option value={ALL_GROUPS}>All groups</option>
+      <SelectField id="report-group-picker" label={m.group} value={groupId ?? ALL_GROUPS} onChange={(event) => onPick(event.target.value === ALL_GROUPS ? null : event.target.value)}>
+        <option value={ALL_GROUPS}>{m.allGroups}</option>
         {overview.groups.map(({ group }) => (
           <option key={group.id} value={group.id}>
             {getGroupLabel(group)}
@@ -87,10 +90,11 @@ interface TermPickerProps {
 
 /** Picks the term the report covers; without terms, every date counts */
 function TermPicker({ overview, pickedTermId, onPick }: TermPickerProps) {
-  if (!overview.term) return <p className="text-ink-2">No terms are set up, so this covers every date.</p>
+  const m = useMessages(groupOverviewMessages)
+  if (!overview.term) return <p className="text-ink-2">{m.noTermsAreSet}</p>
   return (
     <div className="w-[min(100%,320px)]">
-      <SelectField id="report-term-picker" label="Term" value={pickedTermId ?? overview.term.id} onChange={(event) => onPick(event.target.value)}>
+      <SelectField id="report-term-picker" label={m.term} value={pickedTermId ?? overview.term.id} onChange={(event) => onPick(event.target.value)}>
         {overview.terms.map((term) => (
           <option key={term.id} value={term.id}>
             {getTermLabel(term)}
@@ -107,7 +111,8 @@ interface GroupOverviewContentProps {
 }
 
 function GroupOverviewContent({ overview, isUpdating }: GroupOverviewContentProps) {
-  if (overview.groups.length === 0) return <EmptyMessage icon={TrendingUp} title="No groups yet." text="Reports show here once you have a group." />
+  const m = useMessages(groupOverviewMessages)
+  if (overview.groups.length === 0) return <EmptyMessage icon={TrendingUp} title={m.noGroupsYet} text={m.reportsShowHereOnce} />
   return (
     // The last term's numbers stay up, faded, while the next term's load
     <div className={`grid gap-4 transition-opacity ${isUpdating ? 'opacity-60' : ''}`}>

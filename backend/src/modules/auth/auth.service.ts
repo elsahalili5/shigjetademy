@@ -24,7 +24,8 @@ import type {
   UpdateProfileInput,
   VerifyEmailInput,
 } from './auth.types.ts'
-import { EMAIL_NOT_VERIFIED_CODE, RESET_LINK_INVALID_CODE } from '@shigjetademy/shared/auth'
+import { DEFAULT_LOCALE, EMAIL_NOT_VERIFIED_CODE, RESET_LINK_INVALID_CODE } from '@shigjetademy/shared/auth'
+import type { Locale } from '@shigjetademy/shared/auth'
 import { assertDeliverableEmail, hashToken, isResendTooSoon, sendPasswordReset, sendVerification } from './email-verification.ts'
 
 const MAX_FAILED_ATTEMPTS = 5
@@ -85,6 +86,11 @@ const revokeFamily = ({ tx, familyId }: { tx: Prisma.TransactionClient; familyId
 // A refresh ends in new tokens or in the error to throw; the error is thrown after the commit so a revoke made on the way is kept
 type RotationOutcome = { tokens: AuthTokens; error?: undefined } | { error: HttpError; tokens?: undefined }
 
+type UpdateLocaleParams = {
+  userId: string
+  locale: Locale
+}
+
 type UpdateProfileParams = {
   userId: string
   data: UpdateProfileInput
@@ -126,6 +132,7 @@ export const AuthService = {
       last_name: data.last_name,
       email: data.email,
       password_hash: await bcrypt.hash(data.password, SALT_ROUNDS),
+      locale: data.locale ?? DEFAULT_LOCALE,
     }
 
     if (isInvited) {
@@ -137,7 +144,7 @@ export const AuthService = {
     }
 
     const waiting = { ...account, status: 'PENDING' } as const
-    const userSelect = { id: true, email: true, first_name: true } as const
+    const userSelect = { id: true, email: true, first_name: true, locale: true } as const
     const user = existingUser
       ? await prisma.user.update({ where: { id: existingUser.id }, data: waiting, select: userSelect })
       : await prisma.user.create({ data: waiting, select: userSelect })
@@ -170,14 +177,14 @@ export const AuthService = {
 
   /** Emails a new link to an account still waiting for one; says nothing either way, so it can't tell who has an account */
   resendVerification: async ({ email }: ResendVerificationInput) => {
-    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, status: true } })
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, locale: true, status: true } })
     if (!user || user.status !== 'PENDING' || (await isResendTooSoon({ userId: user.id }))) return
     await sendVerification({ user })
   },
 
   /** Emails a reset link to the account; says nothing either way, so it can't tell who has an account. A disabled account gets nothing. */
   forgotPassword: async ({ email }: ForgotPasswordInput) => {
-    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, status: true } })
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, first_name: true, locale: true, status: true } })
     if (!user || user.status === 'DISABLED' || (await isResendTooSoon({ userId: user.id, type: 'PASSWORD_RESET' }))) return
     await sendPasswordReset({ user })
   },
@@ -421,6 +428,12 @@ export const AuthService = {
 
     const user = await prisma.user.update({ where: { id: userId }, data: { avatar_url: avatarUrl }, select: safeUserSelect })
     await deleteAvatarFile(existing.avatar_url)
+    return toSessionUser(user)
+  },
+
+  /** Saves the language the person reads the app in, so their emails come in it too */
+  updateLocale: async ({ userId, locale }: UpdateLocaleParams): Promise<SessionUser> => {
+    const user = await prisma.user.update({ where: { id: userId }, data: { locale }, select: safeUserSelect })
     return toSessionUser(user)
   },
 

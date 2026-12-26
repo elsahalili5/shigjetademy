@@ -9,6 +9,8 @@ import { isPlatformAdmin } from '../utils/session-user'
 import { ROLE_LABELS } from '../utils/role-labels'
 import { PROFILE_TABS, PROFILE_TAB_LABELS, toProfileSearch } from '../utils/profile-tabs'
 import type { ProfileTab } from '../utils/profile-tabs'
+import { useMessages } from '#/lib/i18n'
+import { profilePageMessages } from './profile-page.messages'
 
 interface ProfilePageProps {
   user: AuthUser
@@ -19,8 +21,9 @@ const SECTION_CLASS = 'rounded-card border border-rule p-[clamp(20px,2.4vw,28px)
 
 /** The signed-in user's own account, one part at a time: their details, their password and the organizations they belong to, under their photo and name. */
 export function ProfilePage({ user, tab }: ProfilePageProps) {
+  const m = useMessages(profilePageMessages)
   const membership = useActiveMembership()
-  const roleLabel = membership ? ROLE_LABELS[membership.role] : isPlatformAdmin(user) ? 'Platform admin' : null
+  const roleLabel = membership ? ROLE_LABELS[membership.role] : isPlatformAdmin(user) ? m.platformAdmin : null
   const name = `${user.first_name} ${user.last_name}`
   // Someone in no organization, like a new platform admin, has nothing to list
   const tabs = PROFILE_TABS.filter((item) => item !== 'organizations' || user.memberships.length > 0)
@@ -41,7 +44,7 @@ export function ProfilePage({ user, tab }: ProfilePageProps) {
           </div>
         </div>
 
-        <nav aria-label="Profile sections" className="flex flex-wrap gap-1 border-b border-rule">
+        <nav aria-label={m.profileSections} className="flex flex-wrap gap-1 border-b border-rule">
           {tabs.map((item) => (
             <Link
               key={item}
@@ -69,12 +72,13 @@ interface ProfileTabContentProps {
 }
 
 function ProfileTabContent({ user, tab }: ProfileTabContentProps) {
+  const m = useMessages(profilePageMessages)
   switch (tab) {
     case 'details':
       return (
         <section className={SECTION_CLASS} aria-labelledby="profile-details-title">
           <h2 id="profile-details-title" className="mb-5 text-[1.2rem] font-[650]">
-            Personal details
+            {m.personalDetails}
           </h2>
           <ProfileDetailsForm user={user} />
         </section>
@@ -83,9 +87,9 @@ function ProfileTabContent({ user, tab }: ProfileTabContentProps) {
       return (
         <section className={SECTION_CLASS} aria-labelledby="change-password-title">
           <h2 id="change-password-title" className="mb-1 text-[1.2rem] font-[650]">
-            Change password
+            {m.changePassword}
           </h2>
-          <p className="mb-5 text-[0.95rem] text-ink-3">Changing it logs you out on every other device.</p>
+          <p className="mb-5 text-[0.95rem] text-ink-3">{m.changingItLogsYou}</p>
           <ChangePasswordForm />
         </section>
       )
@@ -103,11 +107,12 @@ interface OrganizationsListProps {
 }
 
 function OrganizationsList({ user }: OrganizationsListProps) {
-  if (user.memberships.length === 0) return <p className={`${SECTION_CLASS} text-ink-2`}>You aren’t a member of an organization yet.</p>
+  const m = useMessages(profilePageMessages)
+  if (user.memberships.length === 0) return <p className={`${SECTION_CLASS} text-ink-2`}>{m.youArenTA}</p>
   return (
     <section className="rounded-card border border-rule" aria-labelledby="memberships-title">
       <h2 id="memberships-title" className="px-5 pt-5 pb-3 text-[1.2rem] font-[650]">
-        Your organizations
+        {m.yourOrganizations}
       </h2>
       <ul className="grid">
         {user.memberships.map((membership) => (

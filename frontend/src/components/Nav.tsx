@@ -1,35 +1,39 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, ChevronDown, CircleHelp, FileText, Lock, LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, CircleHelp, FileText, Lock, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
+import { LanguageSwitch } from '#/components/LanguageSwitch'
+import { useMessages } from '#/lib/i18n'
 import { useAuth } from '#/modules/auth/hooks/use-auth'
-;
+import { navMessages } from './Nav.messages'
 
-const RESOURCE_GROUPS = [
+type NavMessages = (typeof navMessages)['en']
+
+const getResourceGroups = (m: NavMessages) => [
   {
     links: [
-      { href: "/guide", label: "Guide", hint: "Set up your school step by step", icon: BookOpen },
-      { href: "/resources", label: "FAQ", hint: "Answers before you get started", icon: CircleHelp },
+      { href: "/guide", label: m.guide, hint: m.guideHint, icon: BookOpen },
+      { href: "/resources", label: m.faq, hint: m.faqHint, icon: CircleHelp },
     ],
   },
   {
     links: [
-      { href: "/security", label: "Security", hint: "How your data is protected", icon: ShieldCheck },
-      { href: "/privacy", label: "Privacy Policy", hint: "What we collect and why", icon: Lock },
-      { href: "/terms", label: "Terms of Service", hint: "The rules for using Shigjetademy", icon: FileText },
+      { href: "/security", label: m.security, hint: m.securityHint, icon: ShieldCheck },
+      { href: "/privacy", label: m.privacy, hint: m.privacyHint, icon: Lock },
+      { href: "/terms", label: m.terms, hint: m.termsHint, icon: FileText },
     ],
   },
 ];
 
-const LINKS = [
-  { href: "/platform", label: "Platform" },
-  { href: "/solutions", label: "Solutions" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/resources", label: "Resources", groups: RESOURCE_GROUPS },
+const getLinks = (m: NavMessages) => [
+  { href: "/platform", label: m.platform },
+  { href: "/solutions", label: m.solutions },
+  { href: "/resources", label: m.resources, groups: getResourceGroups(m) },
+  { href: "/pricing", label: m.pricing },
 ];
 
 const navLinkClass =
-  "relative px-1.5 py-2.5 text-[1.099rem] font-semibold text-on-navy/78 no-underline transition-colors duration-200 after:absolute after:right-1.5 after:bottom-0.5 after:left-1.5 after:h-0.5 after:scale-x-0 after:rounded-xs after:bg-kraft after:transition-transform after:duration-[260ms] after:ease-out after:content-[''] hover:text-white hover:after:scale-x-50 aria-[current=page]:text-white aria-[current=page]:after:scale-x-100 group-data-solid/nav:text-ink-2 group-data-solid/nav:hover:text-ink group-data-solid/nav:aria-[current=page]:text-ink";
+  "relative whitespace-nowrap px-1.5 py-2.5 text-[1.099rem] font-semibold text-on-navy/78 no-underline transition-colors duration-200 after:absolute after:right-1.5 after:bottom-0.5 after:left-1.5 after:h-0.5 after:scale-x-0 after:rounded-xs after:bg-kraft after:transition-transform after:duration-[260ms] after:ease-out after:content-[''] hover:text-white hover:after:scale-x-50 aria-[current=page]:text-white aria-[current=page]:after:scale-x-100 group-data-solid/nav:text-ink-2 group-data-solid/nav:hover:text-ink group-data-solid/nav:aria-[current=page]:text-ink";
 
 /* Tabs: haze blocks over the panel's corners, with concave curves (the ::before/::after notches)
    where they meet the navy. Once the bar is solid they dissolve into it. */
@@ -41,6 +45,8 @@ const notchRight =
   "before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--notch)-0.5px),var(--haze)_var(--notch))] after:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--notch)-0.5px),var(--haze)_var(--notch))]";
 
 export function Nav() {
+  const m = useMessages(navMessages);
+  const LINKS = getLinks(m);
   const auth = useAuth();
   const isSignedIn = auth.status === 'authenticated';
   const [open, setOpen] = useState(false);
@@ -83,7 +89,7 @@ export function Nav() {
           <Link
             className="flex items-center gap-2.5 font-display text-[1.22rem] font-bold tracking-[-0.02em] text-ink no-underline max-[640px]:text-[1.08rem]"
             to="/home"
-            aria-label="Shigjetademy home"
+            aria-label={m.home}
             onClick={() => setOpen(false)}
           >
             <img
@@ -97,7 +103,7 @@ export function Nav() {
         </div>
 
         {/* Links: white on the navy, the current page underlined in kraft */}
-        <nav className="flex h-(--nav-h) items-center gap-[clamp(8px,2vw,28px)] max-[1000px]:hidden" aria-label="Main">
+        <nav className="flex h-(--nav-h) items-center gap-[clamp(8px,2vw,28px)] max-[1000px]:hidden" aria-label={m.main}>
           {LINKS.map((l) =>
             l.groups ? (
               <div key={l.href} className="group/dd relative">
@@ -149,13 +155,19 @@ export function Nav() {
         <div
           className={`${tab} ${notchRight} justify-self-end rounded-bl-(--notch) pr-3 pl-[22px] before:top-0 before:right-full after:top-full after:right-0 max-[1000px]:pr-2 max-[1000px]:pl-3.5`}
         >
+          <div className="mr-1.5 max-[1000px]:hidden max-[1279px]:hidden">
+            <LanguageSwitch />
+          </div>
+          <div className="mr-1 hidden min-[1001px]:max-[1279px]:block">
+            <LanguageSwitch variant="compact" />
+          </div>
           <NavAccountLinks isSignedIn={isSignedIn} onLogout={handleLogout} />
           <button
             type="button"
             className="hidden size-11 place-items-center rounded-full bg-transparent text-ink transition-transform duration-150 ease-out active:scale-[0.94] max-[1000px]:grid"
             aria-expanded={open}
             aria-controls="mobile-menu"
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? m.closeMenu : m.openMenu}
             onClick={() => setOpen((o) => !o)}
           >
             {open ? (
@@ -201,6 +213,9 @@ export function Nav() {
               : null}
           </div>
         ))}
+        <div className="mt-3 flex justify-center">
+          <LanguageSwitch />
+        </div>
         <MenuAccountLinks isSignedIn={isSignedIn} onLogout={handleLogout} onNavigate={() => setOpen(false)} />
       </div>
     </header>
@@ -208,7 +223,7 @@ export function Nav() {
 }
 
 const DESKTOP_LINK_CLASS =
-  "inline-flex min-h-11 items-center gap-[7px] rounded-full px-3.5 text-[1.065rem] font-semibold text-ink no-underline transition-[background-color,scale] duration-200 ease-out hover:bg-mist-deep active:scale-[0.97] max-[1000px]:hidden [&_svg]:text-green-deep";
+  "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-[7px] rounded-full px-3.5 text-[1.065rem] font-semibold text-ink no-underline transition-[background-color,scale] duration-200 ease-out hover:bg-mist-deep active:scale-[0.97] max-[1000px]:hidden [&_svg]:text-green-deep";
 
 interface NavAccountLinksProps {
   isSignedIn: boolean;
@@ -217,15 +232,16 @@ interface NavAccountLinksProps {
 
 /** Log in and Sign up for visitors; Log out and the dashboard once signed in */
 function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
+  const m = useMessages(navMessages);
   if (isSignedIn) {
     return (
       <>
         <button type="button" className={`${DESKTOP_LINK_CLASS} cursor-pointer bg-transparent`} onClick={() => void onLogout()}>
           <LogOut size={17} strokeWidth={1.9} aria-hidden="true" />
-          Log out
+          {m.logOut}
         </button>
-        <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/dashboard">
-          Dashboard
+        <Link className="button button--primary ml-1.5 min-h-11 shrink-0 gap-1.5 px-4.5 whitespace-nowrap text-[1.065rem] max-[1000px]:hidden" to="/dashboard">
+          {m.dashboard}
           <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
         </Link>
       </>
@@ -234,12 +250,10 @@ function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
   return (
     <>
       <Link className={DESKTOP_LINK_CLASS} to="/login">
-        <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
-        Log in
+        {m.logIn}
       </Link>
-      <Link className="button button--primary ml-1.5 min-h-11 gap-1.5 px-4.5 text-[1.065rem] max-[1000px]:hidden" to="/signup">
-        Sign up
-        <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+      <Link className="button button--primary ml-1.5 min-h-11 shrink-0 gap-1.5 px-4.5 whitespace-nowrap text-[1.065rem] max-[1000px]:hidden" to="/signup">
+        {m.signUp}
       </Link>
     </>
   );
@@ -251,14 +265,15 @@ interface MenuAccountLinksProps extends NavAccountLinksProps {
 
 /** The phone menu's pair of account buttons, matching the bar's */
 function MenuAccountLinks({ isSignedIn, onLogout, onNavigate }: MenuAccountLinksProps) {
+  const m = useMessages(navMessages);
   if (isSignedIn) {
     return (
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         <button type="button" className="button button--ghost" onClick={() => void onLogout()}>
-          Log out
+          {m.logOut}
         </button>
         <Link className="button button--primary" to="/dashboard" onClick={onNavigate}>
-          Dashboard
+          {m.dashboard}
         </Link>
       </div>
     );
@@ -266,10 +281,10 @@ function MenuAccountLinks({ isSignedIn, onLogout, onNavigate }: MenuAccountLinks
   return (
     <div className="mt-3 grid grid-cols-2 gap-2.5">
       <Link className="button button--ghost" to="/login" onClick={onNavigate}>
-        Log in
+        {m.logIn}
       </Link>
       <Link className="button button--primary" to="/signup" onClick={onNavigate}>
-        Sign up
+        {m.signUp}
       </Link>
     </div>
   );

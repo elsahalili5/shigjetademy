@@ -17,6 +17,8 @@ import { useGroupLecturerOptions } from '#/modules/groups/hooks/use-group-lectur
 import { useRooms } from '#/modules/locations/hooks/use-rooms'
 import { useWeeklySchedule } from '../hooks/use-weekly-schedule'
 import { WeeklyScheduleGrid } from './weekly-schedule-grid'
+import { useMessages } from '#/lib/i18n'
+import { schedulePageMessages } from './schedule-page.messages'
 
 interface SchedulePageProps {
   organizationId: string
@@ -28,6 +30,7 @@ interface SchedulePageProps {
 
 /** The organization's weekly timetable, assembled from every active group's meetings, with room and teacher clashes flagged; a meeting opens its group */
 export function SchedulePage({ organizationId, weekStart, timeZone }: SchedulePageProps) {
+  const m = useMessages(schedulePageMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const schedule = useWeeklySchedule(organizationId)
   const courses = useCourseOptions(organizationId)
@@ -54,10 +57,10 @@ export function SchedulePage({ organizationId, weekStart, timeZone }: SchedulePa
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={CalendarClock} title="Timetable" subtitle="The organization’s week: rooms, teachers and clashes at a glance." />
+      <DashboardPageHeader icon={CalendarClock} title={m.timetable} subtitle={m.theOrganizationSWeek} />
 
       <div className="grid min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        <SectionCard title="Week">
+        <SectionCard title={m.week}>
           <ScheduleContent status={schedule.status} schedule={schedule.data} weekStart={weekStart} onRetry={() => void schedule.refetch()} onSelectGroup={handleSelectGroup} />
         </SectionCard>
       </div>
@@ -76,9 +79,10 @@ interface ScheduleContentProps {
 }
 
 function ScheduleContent({ status, schedule, weekStart, onRetry, onSelectGroup }: ScheduleContentProps) {
+  const m = useMessages(schedulePageMessages)
   if (status === 'error') return <LoadError what="schedule" onRetry={onRetry} />
   if (!schedule) return <SkeletonRows />
-  if (schedule.length === 0) return <EmptyMessage icon={CalendarClock} title="No meetings yet." text="Meetings show here once groups have a weekly schedule." />
+  if (schedule.length === 0) return <EmptyMessage icon={CalendarClock} title={m.noMeetingsYet} text={m.meetingsShowHereOnce} />
 
   return <WeeklyScheduleGrid schedule={schedule} weekStart={weekStart} onSelectGroup={onSelectGroup} />
 }

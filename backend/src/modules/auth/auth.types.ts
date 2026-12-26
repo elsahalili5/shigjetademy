@@ -12,6 +12,7 @@ export type {
   RegisterUserInput,
   ResendVerificationInput,
   ResetPasswordInput,
+  UpdateLocaleInput,
   UpdateProfileInput,
   VerifyEmailInput,
 } from '@shigjetademy/shared/auth'

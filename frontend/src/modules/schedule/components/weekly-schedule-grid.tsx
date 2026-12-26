@@ -4,6 +4,8 @@ import type { WeeklyScheduleEntry } from '@shigjetademy/shared/schedule'
 import type { WeekStart } from '@shigjetademy/shared/organization-settings'
 import { WEEKDAY_LABELS } from '#/modules/groups/utils/schedule-label'
 import { getDayEntries, getWeekdaysInOrder, getWeeklyEntryKey } from '../utils/weekly-grid'
+import { useMessages, localized } from '#/lib/i18n'
+import { weeklyScheduleGridMessages } from './weekly-schedule-grid.messages'
 
 interface WeeklyScheduleGridProps {
   schedule: WeeklyScheduleEntry[]
@@ -13,10 +15,11 @@ interface WeeklyScheduleGridProps {
 
 /** The week as columns, each day's meetings earliest first; clicking one opens its group */
 export function WeeklyScheduleGrid({ schedule, weekStart, onSelectGroup }: WeeklyScheduleGridProps) {
+  const m = useMessages(weeklyScheduleGridMessages)
   const weekdays = getWeekdaysInOrder({ weekStart })
 
   return (
-    <div className="grid min-w-[840px] grid-cols-7 gap-3 px-5 py-4" role="table" aria-label="Weekly schedule">
+    <div className="grid min-w-[840px] grid-cols-7 gap-3 px-5 py-4" role="table" aria-label={m.weeklySchedule}>
       {weekdays.map((weekday) => (
         <ScheduleDayColumn key={weekday} weekday={weekday} entries={getDayEntries({ schedule, weekday })} onSelectGroup={onSelectGroup} />
       ))}
@@ -31,11 +34,12 @@ interface ScheduleDayColumnProps {
 }
 
 function ScheduleDayColumn({ weekday, entries, onSelectGroup }: ScheduleDayColumnProps) {
+  const m = useMessages(weeklyScheduleGridMessages)
   return (
     <div role="rowgroup" aria-label={WEEKDAY_LABELS[weekday]} className="grid min-w-0 gap-2">
       <span className="text-[0.87rem] font-[650] text-ink-3">{WEEKDAY_LABELS[weekday]}</span>
       {entries.length === 0 ? (
-        <p className="text-[0.86rem] text-ink-3">No meetings</p>
+        <p className="text-[0.86rem] text-ink-3">{m.noMeetings}</p>
       ) : (
         <ul className="grid gap-2">
           {entries.map((entry) => (
@@ -52,13 +56,20 @@ interface ScheduleMeetingCellProps {
   onSelectGroup: (groupId: string) => void
 }
 
+const CLASH_COPY = localized({
+  en: { room: 'room', teacher: 'teacher', and: ' and ', title: (reasons: string) => `Clashes with another meeting: same ${reasons} at an overlapping time.` },
+  sq: { room: 'sallë', teacher: 'mësues', and: ' dhe ', title: (reasons: string) => `Përplaset me një orë tjetër: e njëjta ${reasons} në një kohë që mbivendoset.` },
+})
+
 const getClashTitle = (entry: WeeklyScheduleEntry) => {
-  const reasons = [entry.clash.room ? 'room' : null, entry.clash.teacher ? 'teacher' : null].filter((reason): reason is string => reason !== null)
+  const copy = CLASH_COPY
+  const reasons = [entry.clash.room ? copy.room : null, entry.clash.teacher ? copy.teacher : null].filter((reason): reason is string => reason !== null)
   if (reasons.length === 0) return undefined
-  return `Clashes with another meeting: same ${reasons.join(' and ')} at an overlapping time.`
+  return copy.title(reasons.join(copy.and))
 }
 
 function ScheduleMeetingCell({ entry, onSelectGroup }: ScheduleMeetingCellProps) {
+  const m = useMessages(weeklyScheduleGridMessages)
   const isClashing = entry.clash.room || entry.clash.teacher
   const title = getClashTitle(entry)
 
@@ -77,8 +88,8 @@ function ScheduleMeetingCell({ entry, onSelectGroup }: ScheduleMeetingCellProps)
         <span className="tabular block text-ink-3">
           {entry.start_time}–{entry.end_time}
         </span>
-        <span className="block text-ink-3">{entry.room?.name ?? 'No room assigned'}</span>
-        <span className="block text-ink-3">{entry.teacher ? getLecturerName(entry.teacher) : 'No teacher'}</span>
+        <span className="block text-ink-3">{entry.room?.name ?? m.noRoomAssigned}</span>
+        <span className="block text-ink-3">{entry.teacher ? getLecturerName(entry.teacher) : m.noTeacher}</span>
         {title ? <span className="sr-only">{title}</span> : null}
       </button>
     </li>

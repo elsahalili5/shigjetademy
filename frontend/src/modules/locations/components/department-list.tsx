@@ -4,6 +4,8 @@ import type { OrganizationDepartment, OrganizationLocation } from '@shigjetademy
 import { LoadError } from '#/components/LoadError'
 import { RowAction, RowActions } from './row-actions'
 import { SkeletonRows } from './skeleton-rows'
+import { useMessages } from '#/lib/i18n'
+import { departmentListMessages } from './department-list.messages'
 
 interface DepartmentListProps {
   status: 'pending' | 'error' | 'success'
@@ -16,6 +18,7 @@ interface DepartmentListProps {
 }
 
 export function DepartmentList({ status, departments, locations, isOwner, onRetry, onEdit, onRemove }: DepartmentListProps) {
+  const m = useMessages(departmentListMessages)
   if (status === 'error') return <LoadError what="departments" onRetry={onRetry} />
   if (!departments) return <SkeletonRows />
 
@@ -23,8 +26,8 @@ export function DepartmentList({ status, departments, locations, isOwner, onRetr
     return (
       <div className="grid justify-items-center gap-2 px-5 py-10 text-center">
         <Network className="text-ink-3" size={24} strokeWidth={1.7} aria-hidden="true" />
-        <p className="font-semibold">No departments yet.</p>
-        <p className="text-ink-2">{isOwner ? 'Add the departments your organization is organised by.' : 'The owner hasn’t added any yet.'}</p>
+        <p className="font-semibold">{m.noDepartmentsYet}</p>
+        <p className="text-ink-2">{isOwner ? m.addTheDepartmentsYour : m.theOwnerHasnT}</p>
       </div>
     )
   }
@@ -54,7 +57,8 @@ interface DepartmentRowProps {
 }
 
 function DepartmentRow({ department, locationName, isOwner, onEdit, onRemove }: DepartmentRowProps) {
-  const details = [locationName ?? 'No location', department.description].filter(Boolean).join(' · ')
+  const m = useMessages(departmentListMessages)
+  const details = [locationName ?? m.noLocation, department.description].filter(Boolean).join(' · ')
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-rule px-5 py-4 last:border-b-0">
@@ -74,6 +78,7 @@ type DepartmentActionsProps = Omit<DepartmentRowProps, 'locationName' | 'isOwner
 
 /** Edit and remove; removing asks once */
 function DepartmentActions({ department, onEdit, onRemove }: DepartmentActionsProps) {
+  const m = useMessages(departmentListMessages)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
 
   const handleConfirmRemove = () => {
@@ -85,10 +90,10 @@ function DepartmentActions({ department, onEdit, onRemove }: DepartmentActionsPr
     return <RowActions onEdit={() => onEdit(department)} onRemove={() => setIsConfirmingRemove(true)} />
   }
   return (
-    <span className="flex flex-wrap items-center gap-2" role="group" aria-label={`Remove ${department.name}`}>
-      <span className="text-[0.93rem] text-ink-2">This can’t be undone.</span>
-      <RowAction label="Remove" tone="confirm" onClick={handleConfirmRemove} />
-      <RowAction label="Keep" tone="ghost" onClick={() => setIsConfirmingRemove(false)} />
+    <span className="flex flex-wrap items-center gap-2" role="group" aria-label={m.removeName({ name: department.name })}>
+      <span className="text-[0.93rem] text-ink-2">{m.thisCanTBe}</span>
+      <RowAction label={m.remove} tone="confirm" onClick={handleConfirmRemove} />
+      <RowAction label={m.keep} tone="ghost" onClick={() => setIsConfirmingRemove(false)} />
     </span>
   )
 }

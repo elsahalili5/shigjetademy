@@ -14,6 +14,8 @@ import { AuthField } from '#/modules/auth/components/auth-field'
 import { useLessonPlanSessions } from '../hooks/use-lesson-plan-sessions'
 import { getLessonPlanSessionKey, getLessonPlanSessionLabel } from '../utils/session-label'
 import { LessonPlanEditor } from './lesson-plan-editor'
+import { useMessages } from '#/lib/i18n'
+import { lessonsPageMessages } from './lessons-page.messages'
 
 interface LessonsPageProps {
   organizationId: string
@@ -23,6 +25,7 @@ interface LessonsPageProps {
 
 /** Pick a day, then one of its lesson sessions, then plan it: its topic ahead of time, and what was covered once it starts */
 export function LessonsPage({ organizationId, timeZone }: LessonsPageProps) {
+  const m = useMessages(lessonsPageMessages)
   const dateId = useId()
   const [date, setDate] = useState(() => todayIn(timeZone))
   const [session, setSession] = useState<LessonPlanSession | null>(null)
@@ -35,13 +38,13 @@ export function LessonsPage({ organizationId, timeZone }: LessonsPageProps) {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={Presentation} title="Lessons" subtitle="Plan a session’s topic ahead, and record what it covered." />
+      <DashboardPageHeader icon={Presentation} title={m.lessons} subtitle={m.planASessionS} />
 
       <div className="grid min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        <SectionCard title="Session">
+        <SectionCard title={m.session}>
           <div className="grid gap-4 px-5 py-4">
             <div className="max-w-xs">
-              <AuthField id={dateId} label="Date" type="date" value={date} onChange={handleDateChange} />
+              <AuthField id={dateId} label={m.date} type="date" value={date} onChange={handleDateChange} />
             </div>
             <LessonPlanSessionPicker organizationId={organizationId} date={date} session={session} onChange={setSession} />
           </div>
@@ -61,6 +64,7 @@ interface LessonPlanSessionPickerProps {
 
 /** The day's sessions to choose from, one per group and start time, or why there are none */
 function LessonPlanSessionPicker({ organizationId, date, session, onChange }: LessonPlanSessionPickerProps) {
+  const m = useMessages(lessonsPageMessages)
   const pickerId = useId()
   const sessions = useLessonPlanSessions({ organizationId, date })
   const formatLessonSlot = useFormatLessonSlot()
@@ -75,15 +79,15 @@ function LessonPlanSessionPicker({ organizationId, date, session, onChange }: Le
   if (!date) return null
   if (sessions.status === 'error') return <LoadError what="sessions" onRetry={() => void sessions.refetch()} />
   if (!sessions.data) return <SkeletonRows />
-  if (sessions.data.length === 0) return <EmptyMessage icon={CalendarX} title="No lessons on this day" text="Pick another date to plan a session." />
+  if (sessions.data.length === 0) return <EmptyMessage icon={CalendarX} title={m.noLessonsOnThis} text={m.pickAnotherDateTo} />
 
   return (
-    <SelectField id={pickerId} label="Group" value={session ? getLessonPlanSessionKey(session) : ''} onChange={handleChange}>
-      <option value="">Choose a group</option>
+    <SelectField id={pickerId} label={m.group} value={session ? getLessonPlanSessionKey(session) : ''} onChange={handleChange}>
+      <option value="">{m.chooseAGroup}</option>
       {sessions.data.map((item) => (
         <option key={getLessonPlanSessionKey(item)} value={getLessonPlanSessionKey(item)}>
           {getLessonPlanSessionLabel(item)}
-          {item.rescheduled_from ? ` · Rescheduled from ${formatLessonSlot({ day: item.rescheduled_from.date, time: item.rescheduled_from.start_time })}` : null}
+          {item.rescheduled_from ? m.rescheduledFrom(formatLessonSlot({ day: item.rescheduled_from.date, time: item.rescheduled_from.start_time })) : null}
         </option>
       ))}
     </SelectField>

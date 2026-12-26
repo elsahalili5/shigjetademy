@@ -6,11 +6,19 @@ import { YEAR_PERIOD_KINDS } from '../utils/year-periods'
 import type { YearPeriod, YearPeriodKind } from '../utils/year-periods'
 import { RowAction } from './row-actions'
 import { useFormatDay } from '#/lib/use-format-date'
+import { useMessages, localized } from '#/lib/i18n'
+import { yearPeriodListMessages } from './year-period-list.messages'
 
-const COPY = {
-  term: { title: 'Terms', addLabel: 'Add term', empty: 'No terms yet.' },
-  holiday: { title: 'Holidays', addLabel: 'Add holiday', empty: 'No holidays yet.' },
-} as const satisfies Record<YearPeriodKind, { title: string; addLabel: string; empty: string }>
+const COPY = localized({
+  en: {
+    term: { title: 'Terms', addLabel: 'Add term', empty: 'No terms yet.' },
+    holiday: { title: 'Holidays', addLabel: 'Add holiday', empty: 'No holidays yet.' },
+  } satisfies Record<YearPeriodKind, { title: string; addLabel: string; empty: string }>,
+  sq: {
+    term: { title: 'Semestrat', addLabel: 'Shto semestër', empty: 'Ende pa semestra.' },
+    holiday: { title: 'Pushimet', addLabel: 'Shto pushim', empty: 'Ende pa pushime.' },
+  },
+})
 
 export type AddYearPeriodInput = {
   year: AcademicYear
@@ -82,20 +90,21 @@ type YearPeriodActionsProps = Omit<YearPeriodRowProps, 'isEditable'>
 
 /** Edit and delete; deleting asks once */
 function YearPeriodActions({ change, onEdit, onRemove }: YearPeriodActionsProps) {
+  const m = useMessages(yearPeriodListMessages)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
 
   if (!isConfirmingRemove) {
     return (
       <span className="flex flex-wrap items-center gap-1">
-        <RowAction icon={Pencil} label="Edit" tone="default" onClick={() => onEdit(change)} />
-        <RowAction icon={Trash2} label="Delete" tone="danger" onClick={() => setIsConfirmingRemove(true)} />
+        <RowAction icon={Pencil} label={m.edit} tone="default" onClick={() => onEdit(change)} />
+        <RowAction icon={Trash2} label={m.delete} tone="danger" onClick={() => setIsConfirmingRemove(true)} />
       </span>
     )
   }
   return (
-    <span className="flex flex-wrap items-center gap-2" role="group" aria-label={`Delete ${change.period.name}`}>
-      <RowAction label="Delete" tone="confirm" onClick={() => onRemove(change)} />
-      <RowAction label="Keep" tone="ghost" onClick={() => setIsConfirmingRemove(false)} />
+    <span className="flex flex-wrap items-center gap-2" role="group" aria-label={m.deleteName({ name: change.period.name })}>
+      <RowAction label={m.delete} tone="confirm" onClick={() => onRemove(change)} />
+      <RowAction label={m.keep} tone="ghost" onClick={() => setIsConfirmingRemove(false)} />
     </span>
   )
 }

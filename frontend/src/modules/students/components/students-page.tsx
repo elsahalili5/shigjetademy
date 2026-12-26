@@ -28,11 +28,13 @@ import { StudentTable } from './student-table'
 import { TableToolbar } from '#/components/TableToolbar'
 import { GroupFilterSelect } from '#/components/GroupFilterSelect'
 import { useStudentGroupOptions } from '../hooks/use-student-group-options'
+import { useMessages, localized } from '#/lib/i18n'
+import { studentsPageMessages } from './students-page.messages'
 
-const STATUS_TAB_LABELS = {
-  ACTIVE: 'Active',
-  ARCHIVED: 'Archived',
-} as const satisfies Record<StudentStatus, string>
+const STATUS_TAB_LABELS = localized({
+  en: { ACTIVE: 'Active', ARCHIVED: 'Archived' } satisfies Record<StudentStatus, string>,
+  sq: { ACTIVE: 'Aktivë', ARCHIVED: 'Arkivuar' },
+})
 
 const countFormatter = new Intl.NumberFormat()
 
@@ -43,6 +45,7 @@ interface StudentsPageProps {
 
 /** The organization's student records: search, active and archived tabs, and adding, editing and archiving */
 export function StudentsPage({ organizationId, organizationName }: StudentsPageProps) {
+  const m = useMessages(studentsPageMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inviteDialogRef = useRef<HTMLDialogElement>(null)
   const importDialogRef = useRef<HTMLDialogElement>(null)
@@ -72,7 +75,7 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
   }
 
   const handleImported = (result: ImportStudentsResult) => {
-    setNotice({ tone: 'success', text: `Imported ${result.imported_count} ${result.imported_count === 1 ? 'student' : 'students'}.` })
+    setNotice({ tone: 'success', text: m.importedCount(result.imported_count) })
   }
 
   const handleEdit = (student: Student) => {
@@ -84,11 +87,11 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
     const name = getStudentName(saved)
     if (dialogMode.kind === 'add') {
       // A new student's page is where their guardians get added
-      toast.success(`Added ${name} as ${saved.student_number}.`)
+      toast.success(m.addedAs({ name, number: saved.student_number }))
       void navigate({ to: '/dashboard/students/$studentId', params: { studentId: saved.id } })
       return
     }
-    setNotice({ tone: 'success', text: `Saved ${name}.` })
+    setNotice({ tone: 'success', text: m.savedName({ name }) })
   }
 
   const handleSetStatus = ({ student, status: nextStatus }: StudentStatusChange) => {
@@ -96,7 +99,7 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
     setStudentStatus.mutate(
       { studentId: student.id, status: nextStatus },
       {
-        onSuccess: () => setNotice({ tone: 'success', text: nextStatus === 'ARCHIVED' ? `Archived ${name}.` : `Restored ${name}.` }),
+        onSuccess: () => setNotice({ tone: 'success', text: nextStatus === 'ARCHIVED' ? m.archivedName({ name }) : m.restoredName({ name }) }),
         onError: showErrorToast,
       },
     )
@@ -108,7 +111,7 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
   }
 
   const handleInvited = (invited: Student) => {
-    setNotice({ tone: 'success', text: `Sent an invitation to ${invited.invitation?.email ?? getStudentName(invited)}.` })
+    setNotice({ tone: 'success', text: m.sentInvitation({ email: invited.invitation?.email ?? getStudentName(invited) }) })
   }
 
   const handleChangeInvitation = ({ student, action }: StudentInvitationChange) => {
@@ -116,7 +119,7 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
     studentInvitation.mutate(
       { studentId: student.id, action },
       {
-        onSuccess: () => toast.success(action === 'RESEND' ? `Sent a new link to ${email}. The old one no longer works.` : `Withdrew the invitation to ${email}.`),
+        onSuccess: () => toast.success(action === 'RESEND' ? m.sentNewLink({ email }) : m.withdrew({ email })),
         onError: showErrorToast,
       },
     )
@@ -124,13 +127,13 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={Users} title="Students" subtitle={`${organizationName} · student records`} />
+      <DashboardPageHeader icon={Users} title={m.students} subtitle={`${organizationName} · ${m.subtitle}`} />
 
       <div className="grid min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" aria-label="Student status" className="flex gap-1.5 rounded-full bg-mist p-1">
+          <div role="tablist" aria-label={m.studentStatus} className="flex gap-1.5 rounded-full bg-mist p-1">
             {STUDENT_STATUSES.map((tab) => (
               <button
                 key={tab}
@@ -148,25 +151,25 @@ export function StudentsPage({ organizationId, organizationName }: StudentsPageP
         </div>
 
         <TableToolbar
-          addLabel="Add student"
+          addLabel={m.addStudentButton}
           onAdd={handleAdd}
           actions={
             <button type="button" className="button button--ghost min-h-10 px-3.5 text-[0.95rem]" onClick={handleImport}>
               <Upload size={16} strokeWidth={2.2} aria-hidden="true" />
-              Import
+              {m.import}
             </button>
           }
           search={
             <div className="flex min-w-0 items-center gap-2 max-[560px]:flex-wrap">
               <div className="relative w-[min(100%,340px)]">
                   <label htmlFor={searchId} className="visually-hidden">
-                    Search students
+                    {m.searchStudents}
                   </label>
                   <Search className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" size={17} strokeWidth={2} aria-hidden="true" />
                   <input
                     id={searchId}
                     type="search"
-                    placeholder="Name or student number"
+                    placeholder={m.nameOrStudentNumber}
                     className="min-h-11 w-full rounded-full border border-rule-strong bg-white pr-4 pl-10 text-base transition-[border-color,box-shadow] duration-150 placeholder:text-ink-3 hover:border-ink-3 focus:border-green-deep focus:shadow-[0_0_0_3px_var(--green-wash)] focus:outline-none"
                     value={studentSearch.text}
                     onChange={(event) => studentSearch.change(event.target.value)}
@@ -236,6 +239,7 @@ function StudentList({
   onInvite,
   onChangeInvitation,
 }: StudentListProps) {
+  const m = useMessages(studentsPageMessages)
   if (status === 'error') return <LoadError what="students" onRetry={onRetry} />
   if (!data) return <SkeletonRows />
   if (data.students.length === 0) return <EmptyStudents listStatus={listStatus} hasSearch={hasSearch} onAdd={onAdd} />
@@ -254,7 +258,7 @@ function StudentList({
           )} />
       {hasNextPage ? (
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onLoadMore} disabled={isLoadingMore}>
-          {isLoadingMore ? 'Loading…' : 'Load more'}
+          {isLoadingMore ? m.loading : m.loadMore}
         </button>
       ) : null}
     </div>
@@ -268,21 +272,22 @@ interface EmptyStudentsProps {
 }
 
 function EmptyStudents({ listStatus, hasSearch, onAdd }: EmptyStudentsProps) {
+  const m = useMessages(studentsPageMessages)
   if (hasSearch) {
-    return <EmptyMessage title="No students match." text="Try another name or student number." />
+    return <EmptyMessage title={m.noStudentsMatch} text={m.tryAnotherNameOr} />
   }
   switch (listStatus) {
     case 'ACTIVE':
       return (
-        <EmptyMessage title="No students yet." text="Add your first student. No email or account is needed.">
+        <EmptyMessage title={m.noStudentsYet} text={m.addYourFirstStudent}>
           <button type="button" className="button button--primary min-h-11 px-4 text-base" onClick={onAdd}>
             <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
-            Add student
+            {m.addStudent}
           </button>
         </EmptyMessage>
       )
     case 'ARCHIVED':
-      return <EmptyMessage title="No archived students." text="Students you archive show here, with their records kept." />
+      return <EmptyMessage title={m.noArchivedStudents} text={m.studentsYouArchiveShow} />
     default: {
       const unknown: never = listStatus
       throw new Error(`Unknown student status: ${String(unknown)}`)

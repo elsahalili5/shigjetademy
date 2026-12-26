@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { useMessages } from '#/lib/i18n'
+import { groupFilterSelectMessages } from './GroupFilterSelect.messages'
 
 export type GroupFilterOption = {
   id: string
@@ -14,11 +16,12 @@ interface GroupFilterSelectProps {
 
 /** A rounded "All groups" dropdown that sits in line with a list's search box */
 export function GroupFilterSelect({ groups, value, onChange }: GroupFilterSelectProps) {
+  const m = useMessages(groupFilterSelectMessages)
   const selectId = useId()
   return (
     <div className="flex-none">
       <label htmlFor={selectId} className="visually-hidden">
-        Filter by group
+        {m.filterByGroup}
       </label>
       <select
         id={selectId}
@@ -26,7 +29,7 @@ export function GroupFilterSelect({ groups, value, onChange }: GroupFilterSelect
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">All groups</option>
+        <option value="">{m.allGroups}</option>
         {groups.map((group) => (
           <option key={group.id} value={group.id}>
             {group.label}

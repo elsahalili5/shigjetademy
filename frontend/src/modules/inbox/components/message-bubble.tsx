@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Check, CheckCheck } from 'lucide-react'
 import type { InboxMessage } from '@shigjetademy/shared/inbox'
 import { initials } from '#/lib/initials'
-import { REMOVED_MESSAGE_LABEL } from '../utils/removed-message-label'
+import { REMOVED_MESSAGE } from '../utils/removed-message-label'
+import { useMessages } from '#/lib/i18n'
+import { messageBubbleMessages } from './message-bubble.messages'
 
 export interface MessageBubbleProps {
   message: InboxMessage
@@ -66,7 +68,7 @@ interface MessageTextProps {
 
 /** A message's words, the edit box while it is being changed, or that it was removed */
 function MessageText({ message, editor, isGreen }: MessageTextProps) {
-  if (message.status === 'REMOVED') return <p className={`italic ${isGreen ? 'text-white/80' : 'text-ink-3'}`}>{REMOVED_MESSAGE_LABEL}</p>
+  if (message.status === 'REMOVED') return <p className={`italic ${isGreen ? 'text-white/80' : 'text-ink-3'}`}>{REMOVED_MESSAGE.label}</p>
   if (editor) return editor
   return <p className="break-words whitespace-pre-wrap">{message.body}</p>
 }
@@ -80,6 +82,7 @@ interface DeliveryTicksProps {
 
 /** The tick inside the member's own bubble: one pale tick once sent, two bright ones once the other person has seen it */
 function DeliveryTicks({ isSeen, isGreen }: DeliveryTicksProps) {
-  if (isSeen) return <CheckCheck className="text-sky-300" size={15} strokeWidth={2.4} role="img" aria-label="Seen" />
-  return <Check className={isGreen ? 'text-white/60' : 'text-ink-3'} size={15} strokeWidth={2.4} role="img" aria-label="Sent" />
+  const m = useMessages(messageBubbleMessages)
+  if (isSeen) return <CheckCheck className="text-sky-300" size={15} strokeWidth={2.4} role="img" aria-label={m.seen} />
+  return <Check className={isGreen ? 'text-white/60' : 'text-ink-3'} size={15} strokeWidth={2.4} role="img" aria-label={m.sent} />
 }

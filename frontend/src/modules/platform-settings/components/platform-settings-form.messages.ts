@@ -1,0 +1,36 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const platformSettingsFormMessages = defineMessages({
+  en: {
+    general: "General",
+    platformName: "Platform name",
+    logoUrl: "Logo URL",
+    optional: "Optional",
+    platformOperations: "Platform operations",
+    maintenanceMode: "Maintenance mode",
+    maintenanceMessage: "Maintenance message",
+    shownToEveryoneBut: "Shown to everyone but platform admins",
+    organizationDefaults: "Organization defaults",
+    defaultTrialLengthDays: "Default trial length (days)",
+    n0MeansNoTrial: "0 means no trial",
+    saving: "Saving…",
+    saveSettings: "Save settings",
+    thePlatformSettingsAre: "The platform settings are saved.",
+  },
+  sq: {
+    general: "Të përgjithshme",
+    platformName: "Emri i platformës",
+    logoUrl: "URL e logos",
+    optional: "Opsionale",
+    platformOperations: "Operacionet e platformës",
+    maintenanceMode: "Mënyra e mirëmbajtjes",
+    maintenanceMessage: "Mesazhi i mirëmbajtjes",
+    shownToEveryoneBut: "U shfaqet të gjithëve përveç administratorëve të platformës",
+    organizationDefaults: "Parazgjedhjet e organizatës",
+    defaultTrialLengthDays: "Kohëzgjatja e parazgjedhur e provës (ditë)",
+    n0MeansNoTrial: "0 do të thotë pa provë",
+    saving: "Duke ruajtur…",
+    saveSettings: "Ruaj cilësimet",
+    thePlatformSettingsAre: "Cilësimet e platformës u ruajtën.",
+  },
+})

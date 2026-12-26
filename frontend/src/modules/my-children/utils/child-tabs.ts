@@ -1,16 +1,28 @@
+import { localized } from '#/lib/i18n'
 export const CHILD_TABS = ['overview', 'timetable', 'assignments', 'tests', 'progress', 'materials', 'payments'] as const
 
 export type ChildTab = (typeof CHILD_TABS)[number]
 
-export const CHILD_TAB_LABELS = {
-  overview: 'Overview',
-  timetable: 'Lessons',
-  assignments: 'Assignments',
-  tests: 'Tests',
-  progress: 'Progress',
-  materials: 'Materials',
-  payments: 'Payments',
-} as const satisfies Record<ChildTab, string>
+export const CHILD_TAB_LABELS = localized({
+  en: {
+    overview: 'Overview',
+    timetable: 'Lessons',
+    assignments: 'Assignments',
+    tests: 'Tests',
+    progress: 'Progress',
+    materials: 'Materials',
+    payments: 'Payments',
+  } satisfies Record<ChildTab, string>,
+  sq: {
+    overview: "Përmbledhje",
+    timetable: "Orët",
+    assignments: "Detyrat",
+    tests: "Testet",
+    progress: "Përparimi",
+    materials: "Materialet",
+    payments: "Pagesat",
+  },
+})
 
 /** What a child's page keeps in the address: the tab, left out for the overview */
 export type ChildSearch = {

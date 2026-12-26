@@ -11,6 +11,8 @@ import { useMarkForm } from '../hooks/use-mark-form'
 import { useMarkHandIn } from '../hooks/use-mark-hand-in'
 import { toMarkFormValues, toMarkInput } from '../utils/mark-form'
 import type { MarkFormValues } from '../utils/mark-form'
+import { useMessages } from '#/lib/i18n'
+import { markFormMessages } from './mark-form.messages'
 
 interface MarkFormProps {
   organizationId: string
@@ -21,6 +23,7 @@ interface MarkFormProps {
 
 /** Points out of the max, when the assignment has one, and feedback; the student sees them once saved, and the mark can change later */
 export function MarkForm({ organizationId, assignmentId, maxPoints, handIn }: MarkFormProps) {
+  const m = useMessages(markFormMessages)
   const ids = { points: useId(), feedback: useId() }
   const form = useMarkForm({ maxPoints, mark: handIn.mark })
   const markHandIn = useMarkHandIn({ organizationId, assignmentId, submissionId: handIn.id })
@@ -36,17 +39,17 @@ export function MarkForm({ organizationId, assignmentId, maxPoints, handIn }: Ma
   return (
     <form className="grid gap-4 border-t border-rule pt-4" noValidate onSubmit={handleSubmit}>
       {maxPoints === null ? null : (
-        <FormField id={ids.points} label="Points" hint={`out of ${maxPoints}`} error={fieldError('points')}>
+        <FormField id={ids.points} label={m.points} hint={m.outOf({ maxPoints })} error={fieldError('points')}>
           <input id={ids.points} inputMode="numeric" className={`${INPUT_CLASS} w-32`} {...fieldProps({ id: ids.points, error: fieldError('points'), isPending })} {...form.register('points')} />
         </FormField>
       )}
-      <FormField id={ids.feedback} label="Feedback" error={fieldError('feedback')}>
+      <FormField id={ids.feedback} label={m.feedback} error={fieldError('feedback')}>
         <textarea id={ids.feedback} className={`${INPUT_CLASS} min-h-[110px] resize-y py-3`} maxLength={FEEDBACK_MAX_LENGTH} {...fieldProps({ id: ids.feedback, error: fieldError('feedback'), isPending })} {...form.register('feedback')} />
       </FormField>
       {markHandIn.error ? <FormAlert>{getErrorMessage(markHandIn.error)}</FormAlert> : null}
-      {markHandIn.isSuccess ? <p className="text-[0.93rem] font-[550] text-green-deep" role="status">Mark saved. The student sees it now.</p> : null}
+      {markHandIn.isSuccess ? <p className="text-[0.93rem] font-[550] text-green-deep" role="status">{m.markSavedTheStudent}</p> : null}
       <button type="submit" className="button button--primary min-h-10 w-fit px-4 text-base" disabled={isPending}>
-        {isPending ? 'Saving…' : 'Save mark'}
+        {isPending ? m.saving : m.saveMark}
       </button>
     </form>
   )

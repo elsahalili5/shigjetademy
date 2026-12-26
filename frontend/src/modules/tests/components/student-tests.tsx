@@ -7,6 +7,8 @@ import { SkeletonRows } from '#/components/SkeletonRows'
 import { useMyTests } from '../hooks/use-my-tests'
 import { splitStudentTests } from '../utils/student-sections'
 import { StudentTestItem } from './student-test-item'
+import { useMessages } from '#/lib/i18n'
+import { studentTestsMessages } from './student-tests.messages'
 
 interface StudentTestsProps {
   organizationId: string
@@ -14,18 +16,19 @@ interface StudentTestsProps {
 
 /** For students: every group's tests in one place, Upcoming first and Past under it */
 export function StudentTests({ organizationId }: StudentTestsProps) {
+  const m = useMessages(studentTestsMessages)
   const tests = useMyTests(organizationId)
   // The moment the page opened, read once, so rendering stays pure
   const [now] = useState(() => new Date())
 
   if (tests.status === 'error') return <LoadError what="tests" onRetry={() => void tests.refetch()} />
   if (!tests.data) return <SkeletonRows />
-  if (tests.data.length === 0) return <EmptyMessage icon={FileQuestion} title="No tests yet." text="Tests set for your groups show here." />
+  if (tests.data.length === 0) return <EmptyMessage icon={FileQuestion} title={m.noTestsYet} text={m.testsSetForYour} />
   const { upcoming, past } = splitStudentTests({ tests: tests.data, now })
   return (
     <div className="grid gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
-      <StudentTestSection title="Upcoming" emptyText="No tests coming up." tests={upcoming} isPast={false} />
-      <StudentTestSection title="Past" emptyText="No tests held yet." tests={past} isPast />
+      <StudentTestSection title={m.upcoming} emptyText={m.noTestsComingUp} tests={upcoming} isPast={false} />
+      <StudentTestSection title={m.past} emptyText={m.noTestsHeldYet} tests={past} isPast />
     </div>
   )
 }

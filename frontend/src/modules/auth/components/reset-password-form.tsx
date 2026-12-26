@@ -10,6 +10,8 @@ import { getHomePath } from '../utils/session-user'
 import { AuthField } from './auth-field'
 import { SubmitButton } from './auth-form-parts'
 import { ForgotPasswordForm } from './forgot-password-form'
+import { useMessages } from '#/lib/i18n'
+import { resetPasswordMessages } from './reset-password-form.messages'
 
 interface ResetPasswordFormProps {
   /** The token from the emailed link; missing when the address was cut short */
@@ -18,6 +20,7 @@ interface ResetPasswordFormProps {
 
 /** The page the reset email opens: choose a new password, then go in signed in */
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+  const m = useMessages(resetPasswordMessages)
   const resetForm = useResetPasswordForm()
   const reset = useResetPassword()
   const navigate = useNavigate()
@@ -32,8 +35,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   if (!token) {
     return (
       <>
-        <h1>This link is incomplete</h1>
-        <p className="mt-2.5 text-ink-2">Open the link from the email again, or enter your email to get a new one.</p>
+        <h1>{m.incomplete}</h1>
+        <p className="mt-2.5 text-ink-2">{m.incompleteBody}</p>
         <ForgotPasswordForm />
       </>
     )
@@ -42,7 +45,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   if (getErrorCode(reset.error) === RESET_LINK_INVALID_CODE) {
     return (
       <>
-        <h1>Get a new reset link</h1>
+        <h1>{m.newLink}</h1>
         <ForgotPasswordForm notice={getErrorMessage(reset.error)} />
       </>
     )
@@ -50,22 +53,22 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
   return (
     <>
-      <h1>Choose a new password</h1>
-      <p className="mt-2.5 text-ink-2">You’ll be logged out everywhere else.</p>
+      <h1>{m.title}</h1>
+      <p className="mt-2.5 text-ink-2">{m.intro}</p>
       <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit}>
         <AuthField
           id={ids.password}
-          label="New password"
+          label={m.newPassword}
           type="password"
           autoComplete="new-password"
-          placeholder="At least 8 characters"
+          placeholder={m.atLeast8}
           disabled={reset.isPending}
           error={getFieldError<ResetPasswordFormValues>({ fieldName: 'password', formErrors: errors, backendError: reset.error })}
           {...resetForm.register('password')}
         />
         <AuthField
           id={ids.confirmPassword}
-          label="Confirm new password"
+          label={m.confirm}
           type="password"
           autoComplete="new-password"
           disabled={reset.isPending}
@@ -73,7 +76,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           {...resetForm.register('confirm_password')}
         />
         {reset.isError ? <FormAlert>{getErrorMessage(reset.error)}</FormAlert> : null}
-        <SubmitButton isPending={reset.isPending} label="Save new password" pendingLabel="Saving…" />
+        <SubmitButton isPending={reset.isPending} label={m.save} pendingLabel={m.saving} />
       </form>
     </>
   )

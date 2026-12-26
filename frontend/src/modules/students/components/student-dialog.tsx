@@ -8,6 +8,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useSaveStudent } from '../hooks/use-save-student'
 import { useStudentForm } from '../hooks/use-student-form'
+import { useMessages } from '#/lib/i18n'
+import { studentDialogMessages } from './student-dialog.messages'
 
 export type StudentDialogMode = { kind: 'add'; openCount: number } | { kind: 'edit'; student: Student }
 
@@ -19,6 +21,7 @@ interface StudentDialogProps {
 }
 
 export function StudentDialog({ dialogRef, organizationId, mode, onSaved }: StudentDialogProps) {
+  const m = useMessages(studentDialogMessages)
   const student = mode.kind === 'edit' ? mode.student : undefined
   // A new key per opening remounts the form, so every add starts empty and every edit from the student's values
   const formKey = mode.kind === 'edit' ? `edit-${mode.student.id}` : `add-${mode.openCount}`
@@ -33,8 +36,8 @@ export function StudentDialog({ dialogRef, organizationId, mode, onSaved }: Stud
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={student ? `Edit ${getStudentName(student)}` : 'Add a student'}
-      subtitle="A record the school keeps. No email or account is needed."
+      title={student ? m.editName({ name: getStudentName(student) }) : m.addAStudent}
+      subtitle={m.aRecordTheSchool}
       onClose={handleClose}
     >
       <StudentForm key={formKey} organizationId={organizationId} student={student} onSaved={handleSaved} onCancel={handleClose} />
@@ -50,6 +53,7 @@ interface StudentFormProps {
 }
 
 function StudentForm({ organizationId, student, onSaved, onCancel }: StudentFormProps) {
+  const m = useMessages(studentDialogMessages)
   const form = useStudentForm(student)
   const saveStudent = useSaveStudent(organizationId)
   const ids = { firstName: useId(), lastName: useId(), dateOfBirth: useId(), enrolledOn: useId(), studentNumber: useId(), notes: useId() }
@@ -66,38 +70,38 @@ function StudentForm({ organizationId, student, onSaved, onCancel }: StudentForm
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
         <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
-          <AuthField id={ids.firstName} label="First name" autoComplete="off" disabled={isPending} error={fieldError('first_name')} {...form.register('first_name')} />
-          <AuthField id={ids.lastName} label="Last name" autoComplete="off" disabled={isPending} error={fieldError('last_name')} {...form.register('last_name')} />
+          <AuthField id={ids.firstName} label={m.firstName} autoComplete="off" disabled={isPending} error={fieldError('first_name')} {...form.register('first_name')} />
+          <AuthField id={ids.lastName} label={m.lastName} autoComplete="off" disabled={isPending} error={fieldError('last_name')} {...form.register('last_name')} />
         </div>
         <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
-          <AuthField id={ids.dateOfBirth} label="Date of birth (optional)" type="date" disabled={isPending} error={fieldError('date_of_birth')} {...form.register('date_of_birth')} />
-          <AuthField id={ids.enrolledOn} label="Enrolled on" type="date" disabled={isPending} error={fieldError('enrolled_on')} {...form.register('enrolled_on')} />
+          <AuthField id={ids.dateOfBirth} label={m.birthOptional} type="date" disabled={isPending} error={fieldError('date_of_birth')} {...form.register('date_of_birth')} />
+          <AuthField id={ids.enrolledOn} label={m.enrolledOn} type="date" disabled={isPending} error={fieldError('enrolled_on')} {...form.register('enrolled_on')} />
         </div>
         <div className="grid gap-1.5">
           <AuthField
             id={ids.studentNumber}
-            label="Student number"
+            label={m.studentNumber}
             autoComplete="off"
-            placeholder={student ? undefined : 'Assigned automatically'}
+            placeholder={student ? undefined : m.assignedAutomatically}
             disabled={isPending}
             error={fieldError('student_number')}
             {...form.register('student_number')}
           />
           <p className="text-[0.93rem] text-ink-3">
-            {student ? 'Unique in your organization.' : 'Leave it empty to get the next number, like STU-0001, or type your own.'}
+            {student ? m.uniqueInYourOrganization : m.leaveItEmptyTo}
           </p>
         </div>
-        <AuthField id={ids.notes} label="Notes (optional)" autoComplete="off" disabled={isPending} error={fieldError('notes')} {...form.register('notes')} />
+        <AuthField id={ids.notes} label={m.notesOptional} autoComplete="off" disabled={isPending} error={fieldError('notes')} {...form.register('notes')} />
 
         {saveStudent.isError ? <FormAlert>{getErrorMessage(saveStudent.error)}</FormAlert> : null}
       </div>
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {student ? 'Save changes' : 'Add student'}
+          {student ? m.saveChanges : m.addStudent}
         </button>
       </footer>
     </form>

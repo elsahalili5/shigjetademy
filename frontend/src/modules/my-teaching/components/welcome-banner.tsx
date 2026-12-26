@@ -11,16 +11,18 @@ import { getPartOfDay } from '../utils/part-of-day'
 import type { PartOfDay } from '../utils/part-of-day'
 import { getTodayStatus } from '../utils/today-status'
 import type { TodayStatus } from '../utils/today-status'
+import { useMessages, localized } from '#/lib/i18n'
+import { welcomeBannerMessages } from './welcome-banner.messages'
 
-const GREETINGS = {
-  MORNING: 'Good morning',
-  AFTERNOON: 'Good afternoon',
-  EVENING: 'Good evening',
-} as const satisfies Record<PartOfDay, string>
+const GREETINGS = localized({
+  en: { MORNING: 'Good morning', AFTERNOON: 'Good afternoon', EVENING: 'Good evening' } satisfies Record<PartOfDay, string>,
+  sq: { MORNING: 'Mirëmëngjes', AFTERNOON: 'Mirëdita', EVENING: 'Mirëmbrëma' },
+})
 
-const TAGLINE = 'Empower minds. Inspire futures.'
-
-const NO_CLASSES_TEXT = 'No classes scheduled yet. Your timetable will show here.'
+const BANNER_COPY = localized({
+  en: { tagline: 'Empower minds. Inspire futures.', noClasses: 'No classes scheduled yet. Your timetable will show here.' },
+  sq: { tagline: 'Fuqizo mendjet. Frymëzo të ardhmen.', noClasses: 'Ende pa orë të planifikuara. Orari juaj do të shfaqet këtu.' },
+})
 
 interface WelcomeBannerProps {
   firstName: string
@@ -33,13 +35,14 @@ interface WelcomeBannerProps {
 
 /** The head of My teaching: who and where, the tagline, what today is for teaching, and the way to the calendar */
 export function WelcomeBanner({ firstName, organizationName, timeZone, myTeaching }: WelcomeBannerProps) {
+  const m = useMessages(welcomeBannerMessages)
   const now = useNow()
   const clock = getOrganizationClock({ now, timeZone })
   const status = myTeaching ? getTodayStatus({ clock, myTeaching }) : null
 
   return (
     <section
-      aria-label="Welcome"
+      aria-label={m.welcome}
       className="relative isolate overflow-hidden bg-navy bg-[radial-gradient(60%_90%_at_88%_0%,rgba(31,176,139,0.22),transparent_70%),radial-gradient(45%_70%_at_0%_100%,rgba(220,181,127,0.14),transparent_70%)] text-white [--arc-green:rgba(31,176,139,0.45)] [--arc-knot:rgba(220,181,127,0.5)] [--arc:rgba(255,255,255,0.06)]"
     >
       <Arcs className="-top-[18%] right-[-6%] -z-10 w-[min(640px,58vw)] max-[760px]:right-[-30%] max-[760px]:w-[420px]" />
@@ -49,21 +52,21 @@ export function WelcomeBanner({ firstName, organizationName, timeZone, myTeachin
           <h2 className="font-display text-[clamp(2.1rem,3.8vw,3.2rem)] leading-[1.02] font-[720] tracking-[-0.03em] text-balance">
             {GREETINGS[getPartOfDay(clock.hour)]}, {firstName}!
           </h2>
-          <p className="text-[1.02rem] text-on-navy-2">{organizationName} · Lecturer</p>
+          <p className="text-[1.02rem] text-on-navy-2">{organizationName} · {m.roleLecturer}</p>
         </div>
 
-        <p className="font-display text-[clamp(1.2rem,1.8vw,1.5rem)] leading-snug font-[650] tracking-[-0.015em] text-kraft">{TAGLINE}</p>
+        <p className="font-display text-[clamp(1.2rem,1.8vw,1.5rem)] leading-snug font-[650] tracking-[-0.015em] text-kraft">{BANNER_COPY.tagline}</p>
 
-        <ul aria-label="Today" className="flex flex-wrap gap-2">
+        <ul aria-label={m.today} className="flex flex-wrap gap-2">
           {status ? <StatusItem status={status} /> : null}
-          <TodayItem icon={Clock} text={NO_CLASSES_TEXT} />
+          <TodayItem icon={Clock} text={BANNER_COPY.noClasses} />
         </ul>
 
         <Link
           to="/dashboard/academic-periods"
           className="group mt-1 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-white px-5 font-semibold text-navy no-underline shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] transition-[background-color,transform] duration-200 ease-out hover:bg-green-wash active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green max-[480px]:w-full max-[480px]:justify-center"
         >
-          Open the calendar
+          {m.openTheCalendar}
           <ArrowRight className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" size={17} strokeWidth={2} aria-hidden="true" />
         </Link>
       </div>
@@ -96,16 +99,17 @@ interface StatusItemProps {
 }
 
 function StatusItem({ status }: StatusItemProps) {
+  const m = useMessages(welcomeBannerMessages)
   const formatDay = useFormatDay()
   switch (status.kind) {
     case 'WEEKEND':
-      return <TodayItem icon={CalendarDays} text="It’s the weekend, enjoy it!" />
+      return <TodayItem icon={CalendarDays} text={m.itSTheWeekend} />
     case 'HOLIDAY':
-      return <TodayItem icon={CalendarDays} text={`Today is ${status.name}, enjoy your time off!`} />
+      return <TodayItem icon={CalendarDays} text={m.todayIsHoliday({ name: status.name })} />
     case 'TERM':
-      return <TodayItem icon={CalendarDays} text={`${status.name}, week ${status.week}`} />
+      return <TodayItem icon={CalendarDays} text={m.termWeek({ name: status.name, week: status.week })} />
     case 'UPCOMING_TERM':
-      return <TodayItem icon={CalendarDays} text={`${status.name} starts on ${formatDay(status.startDate)}`} />
+      return <TodayItem icon={CalendarDays} text={m.startsOn({ name: status.name, day: formatDay(status.startDate) })} />
     case 'NONE':
       return null
     default: {

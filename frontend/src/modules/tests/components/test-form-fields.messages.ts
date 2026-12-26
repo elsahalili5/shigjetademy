@@ -1,0 +1,38 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const testFormFieldsMessages = defineMessages({
+  en: {
+    format: "Format",
+    title: "Title",
+    description: "Description",
+    optional: "Optional",
+    opensOn: "Opens on",
+    day: "Day",
+    opensAt: "Opens at",
+    time: "Time",
+    closesOn: "Closes on",
+    closesAt: "Closes at",
+    timeLimitInMinutes: "Time limit in minutes",
+    optionalCountsFromWhen: "Optional; counts from when a student starts",
+    maxPoints: "Max points",
+    addTheQuestionsOn: "Add the questions on the test’s page once it is set. Its points are the sum of its questions’.",
+    timesIn: (zone: string) => `Times are in the school’s time zone, ${zone}.`,
+  },
+  sq: {
+    format: "Formati",
+    title: "Titulli",
+    description: "Përshkrimi",
+    optional: "Opsional",
+    opensOn: "Hapet më",
+    day: "Dita",
+    opensAt: "Hapet në",
+    time: "Ora",
+    closesOn: "Mbyllet më",
+    closesAt: "Mbyllet në",
+    timeLimitInMinutes: "Kufiri i kohës në minuta",
+    optionalCountsFromWhen: "Opsional; llogaritet nga kur nxënësi e nis",
+    maxPoints: "Pikët maksimale",
+    addTheQuestionsOn: "Shtoni pyetjet te faqja e testit sapo të caktohet. Pikët e tij janë shuma e pikëve të pyetjeve.",
+    timesIn: (zone: string) => `Oraret janë në zonën kohore të shkollës, ${zone}.`,
+  },
+})

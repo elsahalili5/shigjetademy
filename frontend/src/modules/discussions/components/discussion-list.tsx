@@ -7,8 +7,15 @@ import { fullName } from '#/lib/full-name'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import { getSpaceLabel } from '#/lib/space'
 import { TopicChips } from './discussion-chips'
+import { useMessages, localized } from '#/lib/i18n'
+import { discussionListMessages } from './discussion-list.messages'
 
-const getTopicTitle = (topic: DiscussionTopicSummary) => (topic.status === 'REMOVED' ? 'Removed topic' : topic.title)
+const LIST_COPY = localized({
+  en: { removedTopic: 'Removed topic', replies: (count: number) => (count === 1 ? '1 reply' : `${count} replies`) },
+  sq: { removedTopic: 'Temë e hequr', replies: (count: number) => (count === 1 ? '1 përgjigje' : `${count} përgjigje`) },
+})
+
+const getTopicTitle = (topic: DiscussionTopicSummary) => (topic.status === 'REMOVED' ? LIST_COPY.removedTopic : topic.title)
 
 interface DiscussionListProps {
   status: 'pending' | 'error' | 'success'
@@ -24,20 +31,21 @@ interface DiscussionListProps {
 
 /** The topics of the chosen space or of all of them, pinned first and then the latest activity; unread ones carry a dot */
 export function DiscussionList({ status, topics, hasNoSpaces, isFiltered, selectedId, onSelect, onRetry }: DiscussionListProps) {
+  const m = useMessages(discussionListMessages)
   const formatDateTime = useFormatDateTime()
 
   if (status === 'error') return <LoadError what="topics" onRetry={onRetry} />
   if (!topics) return <SkeletonRows />
-  if (topics.length === 0 && hasNoSpaces) return <EmptyMessage icon={MessagesSquare} title="You are not in a group or course yet." text="Discussions open for the groups and courses you belong to." />
+  if (topics.length === 0 && hasNoSpaces) return <EmptyMessage icon={MessagesSquare} title={m.youAreNotIn} text={m.discussionsOpenForThe} />
   if (topics.length === 0) {
     return isFiltered ? (
-      <EmptyMessage icon={MessagesSquare} title="No topics here yet." text="Start one with New topic." />
+      <EmptyMessage icon={MessagesSquare} title={m.noTopicsHereYet} text={m.startOneWithNew} />
     ) : (
-      <EmptyMessage icon={MessagesSquare} title="No topics yet." text="Start a conversation with the people of your groups and courses." />
+      <EmptyMessage icon={MessagesSquare} title={m.noTopicsYet} text={m.startAConversationWith} />
     )
   }
   return (
-    <ul aria-label="Topics">
+    <ul aria-label={m.topics}>
       {topics.map((topic) => {
         const isSelected = topic.id === selectedId
         const isRemoved = topic.status === 'REMOVED'
@@ -51,7 +59,7 @@ export function DiscussionList({ status, topics, hasNoSpaces, isFiltered, select
             >
               <span className="flex items-center justify-between gap-3">
                 <span className={`flex min-w-0 items-center gap-2 ${topic.is_unread ? 'font-bold' : 'font-semibold'}`}>
-                  {topic.is_unread ? <span className="size-2 flex-none rounded-full bg-green-deep" role="img" aria-label="Unread" /> : null}
+                  {topic.is_unread ? <span className="size-2 flex-none rounded-full bg-green-deep" role="img" aria-label={m.unread} /> : null}
                   <span className={`truncate ${isRemoved ? 'font-normal text-ink-3 italic' : ''}`} title={getTopicTitle(topic)}>
                     {getTopicTitle(topic)}
                   </span>
@@ -64,7 +72,7 @@ export function DiscussionList({ status, topics, hasNoSpaces, isFiltered, select
                 {getSpaceLabel(topic.space)} · {fullName(topic.author)}
               </span>
               <span className="flex flex-wrap gap-x-2 text-[0.82rem] text-ink-3">
-                <span>{topic.reply_count === 1 ? '1 reply' : `${topic.reply_count} replies`}</span>
+                <span>{LIST_COPY.replies(topic.reply_count)}</span>
                 <span aria-hidden="true">·</span>
                 <time dateTime={topic.last_activity_at}>{formatDateTime(topic.last_activity_at)}</time>
               </span>

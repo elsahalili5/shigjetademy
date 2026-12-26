@@ -1,33 +1,8 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { Bell, Check, FileText, Send, UserPlus } from 'lucide-react'
-
-const TABS = [
-  {
-    id: 'students',
-    title: 'Students & enrolment',
-    body: 'One record per student, from the first enquiry onward. Enrol them into courses, classes and groups, and see who holds every seat.',
-    points: ['Student profiles and family contacts', 'Enrolment into courses, classes and groups', 'Seat limits and class lists'],
-  },
-  {
-    id: 'schedule',
-    title: 'Scheduling & attendance',
-    body: 'Build the timetable once, with rooms and teachers, and every session gets a register that takes seconds to fill in.',
-    points: ['Timetables by class, teacher and room', 'Session registers: present, absent, late', 'Attendance history per student'],
-  },
-  {
-    id: 'payments',
-    title: 'Payments & invoicing',
-    body: 'Set tuition once per class, invoice every student from the same record, and always know who has paid, who is due and who is late.',
-    points: ['Tuition plans per course or class', 'Invoices per student, month or term', 'Payment status for every student'],
-  },
-  {
-    id: 'grades',
-    title: 'Grades, reports & messaging',
-    body: 'Record assessments as they happen. Progress reports come from those grades and go to students and parents from the same place.',
-    points: ['Assessments and gradebooks', 'Progress reports from recorded grades', 'Messages to students, parents and staff'],
-  },
-]
+import { useMessages } from '#/lib/i18n'
+import { featuresMessages } from './Features.messages'
 
 // Per-tab colours: the vignette wash, and the tab's rule and ticks (kraft, green, coral, slate)
 const TONE = {
@@ -49,12 +24,14 @@ const avatar = 'grid size-7 place-items-center rounded-full bg-mist text-[0.74re
 const invoiceRow =
   'grid grid-cols-[auto_auto_1fr_auto_auto] items-center gap-2.5 border-t border-rule py-[11px] first:border-t-0 max-[480px]:grid-cols-[auto_1fr_auto] [&_svg]:text-ink-3 max-[480px]:[&_svg]:hidden [&>span]:font-data [&>span]:text-[0.718rem] [&>span]:text-ink-3 max-[480px]:[&>span]:hidden [&_b]:font-[650]'
 
-const PANELS = [
+type FeaturesMessages = (typeof featuresMessages)['en']
+
+const getPanels = (m: FeaturesMessages) => [
     <>
       <div className={sheet}>
         <div className="flex justify-between gap-3 font-[650]">
-          <span>Grade 9 Mathematics</span>
-          <strong className="tabular font-data text-[0.807rem] font-medium text-ink-2">26 / 28 seats</strong>
+          <span>{m.grade9}</span>
+          <strong className="tabular font-data text-[0.807rem] font-medium text-ink-2">{m.seats}</strong>
         </div>
         {/* Seats as an even 14 × 2 grid, so the open seats read as the end of the class */}
         <div className="mt-4 mb-3 grid grid-cols-[repeat(14,12px)] justify-between gap-y-1.5 max-[480px]:grid-cols-[repeat(14,10px)]">
@@ -67,51 +44,51 @@ const PANELS = [
         </div>
         <ul className="[&_li]:flex [&_li]:items-center [&_li]:gap-2.5 [&_li]:border-t [&_li]:border-rule [&_li]:py-[9px]">
           <li>
-            <span className={avatar}>DM</span>Dea Morina<em className={`${pill} bg-green-wash text-green-deep`}>Enrolled</em>
+            <span className={avatar}>DM</span>Dea Morina<em className={`${pill} bg-green-wash text-green-deep`}>{m.enrolled}</em>
           </li>
           <li>
-            <span className={avatar}>EG</span>Elion Gashi<em className={`${pill} bg-green-wash text-green-deep`}>Enrolled</em>
+            <span className={avatar}>EG</span>Elion Gashi<em className={`${pill} bg-green-wash text-green-deep`}>{m.enrolled}</em>
           </li>
           <li>
-            <span className={avatar}>RB</span>Rina Bajrami<em className={`${pill} bg-amber-wash text-[#7a4f10]`}>Pending</em>
+            <span className={avatar}>RB</span>Rina Bajrami<em className={`${pill} bg-amber-wash text-[#7a4f10]`}>{m.pending}</em>
           </li>
         </ul>
         <span className={action}>
-          <UserPlus size={14} strokeWidth={2} /> Enrol student
+          <UserPlus size={14} strokeWidth={2} /> {m.enrol}
         </span>
       </div>
     </>,
     <>
       <div className={`${sheet} grid grid-cols-5 grid-rows-[auto_repeat(4,40px)] gap-1.5 max-[480px]:gap-1 max-[480px]:p-3`}>
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d) => (
+        {m.weekdays.map((d) => (
           <span key={d} className="border-b border-rule pb-1.5 font-data text-[0.696rem] tracking-[0.06em] text-ink-3 uppercase">
             {d}
           </span>
         ))}
         <span className={`${block} ${blockTone.a}`} style={{ gridColumn: 1, gridRow: '2 / span 2' }}>
-          Grade 9 Maths
-          <small>09:00 · Room 204</small>
+          {m.grade9Short}
+          <small>{m.room204}</small>
         </span>
         <span className={`${block} ${blockTone.a}`} style={{ gridColumn: 3, gridRow: '2 / span 2' }}>
-          Grade 9 Maths
+          {m.grade9Short}
           <small>
-            <Check size={11} strokeWidth={3} /> 24 of 26 present
+            <Check size={11} strokeWidth={3} /> {m.present}
           </small>
         </span>
         <span className={`${block} ${blockTone.a}`} style={{ gridColumn: 5, gridRow: '2 / span 2' }}>
-          Grade 9 Maths
-          <small>09:00 · Room 204</small>
+          {m.grade9Short}
+          <small>{m.room204}</small>
         </span>
         <span className={`${block} ${blockTone.b}`} style={{ gridColumn: 2, gridRow: '4 / span 2' }}>
-          IELTS Prep
-          <small>18:30 · Room B2</small>
+          {m.ielts}
+          <small>{m.roomB2}</small>
         </span>
         <span className={`${block} ${blockTone.b}`} style={{ gridColumn: 4, gridRow: '4 / span 2' }}>
-          IELTS Prep
-          <small>18:30 · Room B2</small>
+          {m.ielts}
+          <small>{m.roomB2}</small>
         </span>
         <span className={`${block} ${blockTone.c}`} style={{ gridColumn: 5, gridRow: '5 / span 1' }}>
-          Piano
+          {m.piano}
           <small>16:00</small>
         </span>
       </div>
@@ -123,67 +100,70 @@ const PANELS = [
           <span className="tabular">INV-0412</span>
           Dea Morina
           <b className="tabular">€60</b>
-          <em className={`${status} bg-green-wash text-green-deep`}>Paid</em>
+          <em className={`${status} bg-green-wash text-green-deep`}>{m.paid}</em>
         </li>
         <li className={invoiceRow}>
           <FileText size={15} strokeWidth={1.75} />
           <span className="tabular">INV-0413</span>
           Gent Leka
           <b className="tabular">€60</b>
-          <em className={`${status} bg-amber-wash text-[#7a4f10]`}>Due Fri</em>
+          <em className={`${status} bg-amber-wash text-[#7a4f10]`}>{m.dueFri}</em>
         </li>
         <li className={invoiceRow}>
           <FileText size={15} strokeWidth={1.75} />
           <span className="tabular">INV-0414</span>
           Jon Dervishi
           <b className="tabular">€60</b>
-          <em className={`${status} bg-red-wash text-red`}>6 days late</em>
+          <em className={`${status} bg-red-wash text-red`}>{m.late}</em>
         </li>
         <li className={invoiceRow}>
           <FileText size={15} strokeWidth={1.75} />
           <span className="tabular">INV-0415</span>
           Ilira Shala
           <b className="tabular">€60</b>
-          <em className={`${status} bg-green-wash text-green-deep`}>Paid</em>
+          <em className={`${status} bg-green-wash text-green-deep`}>{m.paid}</em>
         </li>
       </ul>
       <span className={action}>
-        <Bell size={14} strokeWidth={2} /> Remind 2 families
+        <Bell size={14} strokeWidth={2} /> {m.remind}
       </span>
     </>,
     <>
       <div className={sheet}>
         <div className="flex justify-between gap-3 border-b-2 border-ink pb-2.5">
-          <strong>Progress report</strong>
-          <span className="text-[0.875rem] text-ink-3">Arta Krasniqi · Term 1</span>
+          <strong>{m.progressReport}</strong>
+          <span className="text-[0.875rem] text-ink-3">{m.reportOf}</span>
         </div>
         <dl className="[&_div]:flex [&_div]:justify-between [&_div]:border-b [&_div]:border-rule [&_div]:py-[9px] [&_dd]:font-data [&_dd]:text-[0.897rem]">
           <div>
-            <dt>Unit 1 · Algebra</dt>
+            <dt>{m.algebra}</dt>
             <dd className="tabular">8.4</dd>
           </div>
           <div>
-            <dt>Unit 2 · Geometry</dt>
+            <dt>{m.geometry}</dt>
             <dd className="tabular">7.9</dd>
           </div>
           <div>
-            <dt>Unit 3 · Statistics</dt>
+            <dt>{m.statistics}</dt>
             <dd className="tabular">9.1</dd>
           </div>
           <div>
-            <dt>Attendance</dt>
+            <dt>{m.attendance}</dt>
             <dd className="tabular">94%</dd>
           </div>
         </dl>
-        <p className="mt-3 text-ink-2 italic">“Confident with proofs; keep practising data questions.”</p>
+        <p className="mt-3 text-ink-2 italic">{m.comment}</p>
         <span className={`${action} border-green-deep bg-green-deep text-white`}>
-          <Send size={14} strokeWidth={2} /> Send to family
+          <Send size={14} strokeWidth={2} /> {m.send}
         </span>
       </div>
     </>
 ]
 
 export function Features() {
+  const m = useMessages(featuresMessages)
+  const TABS = m.tabs
+  const PANELS = getPanels(m)
   const [active, setActive] = useState(0)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -199,15 +179,12 @@ export function Features() {
   return (
     <section className="section shell pb-[clamp(96px,13vw,160px)]" id="platform" aria-labelledby="features-title">
       <div className="section-head" data-reveal>
-        <h2 id="features-title">Everything a teaching organization runs on, in one system.</h2>
-        <p>
-          Four jobs that usually live in four tools, or in a spreadsheet nobody trusts. In Shigjetademy they share the
-          same students, the same classes and the same term.
-        </p>
+        <h2 id="features-title">{m.title}</h2>
+        <p>{m.intro}</p>
       </div>
 
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-stretch gap-[clamp(24px,4vw,64px)] max-[900px]:grid-cols-1" data-reveal>
-        <div className="grid" role="tablist" aria-label="Platform features" aria-orientation="vertical" onKeyDown={onKeyDown}>
+        <div className="grid" role="tablist" aria-label={m.tablist} aria-orientation="vertical" onKeyDown={onKeyDown}>
           {TABS.map((t, n) => (
             <button
               key={t.id}

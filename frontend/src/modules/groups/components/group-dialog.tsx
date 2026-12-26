@@ -17,6 +17,8 @@ import { useSaveGroup } from '../hooks/use-save-group'
 import { getCourseOptionLabel } from '../utils/course-option-label'
 import { GroupScheduleFields } from './group-schedule-fields'
 import { getGroupLecturerName, getLecturerChoices, getPlannedLecturer } from '../utils/lecturer-label'
+import { useMessages } from '#/lib/i18n'
+import { groupDialogMessages } from './group-dialog.messages'
 
 export type GroupDialogMode = { kind: 'add'; openCount: number } | { kind: 'edit'; group: Group; openCount: number }
 
@@ -39,6 +41,7 @@ interface GroupDialogProps {
 }
 
 export function GroupDialog({ dialogRef, organizationId, mode, options, timeZone, onSaved }: GroupDialogProps) {
+  const m = useMessages(groupDialogMessages)
   const group = mode.kind === 'edit' ? mode.group : undefined
   const handleClose = () => dialogRef.current?.close()
 
@@ -48,7 +51,7 @@ export function GroupDialog({ dialogRef, organizationId, mode, options, timeZone
   }
 
   return (
-    <FormDialog dialogRef={dialogRef} title={group ? `Edit ${group.name}` : 'Add a group'} subtitle="A class you run: one course in one school year." onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={group ? m.editName({ name: group.name }) : m.addAGroup} subtitle={m.aClassYouRun} onClose={handleClose}>
       {/* A new key per opening remounts the form, so cancelled edits and old server errors don't come back */}
       <GroupForm key={mode.openCount} organizationId={organizationId} group={group} options={options} timeZone={timeZone} onSaved={handleSaved} onCancel={handleClose} />
     </FormDialog>
@@ -65,6 +68,7 @@ interface GroupFormProps {
 }
 
 function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel }: GroupFormProps) {
+  const m = useMessages(groupDialogMessages)
   const form = useGroupForm({ group, defaultYearId: options.years.find((year) => year.is_current)?.id ?? '' })
   const saveGroup = useSaveGroup(organizationId)
   const ids = { course: useId(), name: useId(), year: useId(), term: useId(), room: useId(), capacity: useId(), lecturer: useId(), effectiveFrom: useId() }
@@ -102,15 +106,15 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
   return (
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
-        <SelectField id={ids.course} label="Course" disabled={isPending} error={fieldError('course_id')} {...form.register('course_id')}>
-          <option value="">Choose a course</option>
+        <SelectField id={ids.course} label={m.course} disabled={isPending} error={fieldError('course_id')} {...form.register('course_id')}>
+          <option value="">{m.chooseACourse}</option>
           {courseChoices.map((course) => (
             <option key={course.id} value={course.id}>
               {getCourseOptionLabel(course)}
             </option>
           ))}
         </SelectField>
-        <AuthField id={ids.name} label="Name" autoComplete="off" disabled={isPending} error={fieldError('name')} {...form.register('name')} />
+        <AuthField id={ids.name} label={m.name} autoComplete="off" disabled={isPending} error={fieldError('name')} {...form.register('name')} />
         <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
           <Controller
             control={form.control}
@@ -118,7 +122,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
             render={({ field }) => (
               <SelectField
                 id={ids.year}
-                label="School year"
+                label={m.schoolYear}
                 disabled={isPending}
                 error={fieldError('academic_year_id')}
                 name={field.name}
@@ -144,7 +148,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
             render={({ field }) => (
               <SelectField
                 id={ids.term}
-                label="Term"
+                label={m.term}
                 hint="(optional)"
                 disabled={isPending}
                 error={fieldError('academic_term_id')}
@@ -153,7 +157,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
                 onBlur={field.onBlur}
                 onChange={(event) => field.onChange(event.target.value || null)}
               >
-                <option value="">No term</option>
+                <option value="">{m.noTerm}</option>
                 {terms.map((term) => (
                   <option key={term.id} value={term.id}>
                     {term.name}
@@ -170,7 +174,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
             render={({ field }) => (
               <SelectField
                 id={ids.room}
-                label="Room"
+                label={m.room}
                 hint="(optional)"
                 disabled={isPending}
                 error={fieldError('room_id')}
@@ -179,7 +183,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
                 onBlur={field.onBlur}
                 onChange={(event) => field.onChange(event.target.value || null)}
               >
-                <option value="">No room</option>
+                <option value="">{m.noRoom}</option>
                 {options.rooms.map((room) => (
                   <option key={room.id} value={room.id}>
                     {room.name} · {room.location.name}
@@ -194,7 +198,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
             render={({ field }) => (
               <AuthField
                 id={ids.capacity}
-                label="Capacity (optional)"
+                label={m.capacityOptional}
                 type="number"
                 inputMode="numeric"
                 min={1}
@@ -215,7 +219,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
           render={({ field }) => (
             <SelectField
               id={ids.lecturer}
-              label="Lecturer"
+              label={m.lecturer}
               hint="(optional)"
               disabled={isPending || group?.status === 'ARCHIVED'}
               error={fieldError('lecturer_id')}
@@ -229,7 +233,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
                 form.setValue('lecturer_effective_from', group && !isPlanned ? getDefaultEffectiveFrom() : (group?.lecturer_change?.start_date ?? null))
               }}
             >
-              <option value="">No lecturer</option>
+              <option value="">{m.noLecturer2}</option>
               {lecturerChoices.map((choice) => (
                 <option key={choice.id} value={choice.id}>
                   {choice.label}
@@ -240,7 +244,7 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
         />
         {group?.lecturer_change ? <LecturerChangeNote group={group} startDate={group.lecturer_change.start_date} /> : null}
         {isEffectiveFromShown ? (
-          <AuthField id={ids.effectiveFrom} label="Effective from" type="date" disabled={isPending} error={fieldError('lecturer_effective_from')} {...form.register('lecturer_effective_from')} />
+          <AuthField id={ids.effectiveFrom} label={m.effectiveFrom} type="date" disabled={isPending} error={fieldError('lecturer_effective_from')} {...form.register('lecturer_effective_from')} />
         ) : null}
 
         <GroupScheduleFields control={form.control} register={form.register} errors={errors} backendError={saveGroup.error} isDisabled={isPending} />
@@ -250,10 +254,10 @@ function GroupForm({ organizationId, group, options, timeZone, onSaved, onCancel
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {group ? 'Save changes' : 'Add group'}
+          {group ? m.saveChanges : m.addGroup}
         </button>
       </footer>
     </form>
@@ -266,10 +270,11 @@ interface LecturerChangeNoteProps {
 }
 
 function LecturerChangeNote({ group, startDate }: LecturerChangeNoteProps) {
+  const m = useMessages(groupDialogMessages)
   const formatDay = useFormatDay()
   return (
     <p className="text-[0.93rem] text-ink-2">
-      Changes on {formatDay(startDate)}. Until then: {group.lecturer ? getGroupLecturerName(group.lecturer) : 'no lecturer'}.
+      {m.changesOn({ day: formatDay(startDate), until: group.lecturer ? getGroupLecturerName(group.lecturer) : m.noLecturer })}
     </p>
   )
 }

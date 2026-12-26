@@ -8,6 +8,8 @@ import { OverdueStudents } from './overdue-students'
 import { UnderlineTabs } from './underline-tabs'
 import { StaffInvoices } from './staff-invoices'
 import { TransactionsSection } from './transactions-section'
+import { useMessages, localized } from '#/lib/i18n'
+import { paymentsPageMessages } from './payments-page.messages'
 
 interface PaymentsPageProps {
   organizationId: string
@@ -18,20 +20,24 @@ const SECTIONS = ['transactions', 'invoices', 'overdue'] as const
 
 type Section = (typeof SECTIONS)[number]
 
-const SECTION_LABELS = { transactions: 'Transactions', invoices: 'Invoices', overdue: 'Overdue' } as const satisfies Record<Section, string>
+const SECTION_LABELS = localized({
+  en: { transactions: 'Transactions', invoices: 'Invoices', overdue: 'Overdue' } satisfies Record<Section, string>,
+  sq: { transactions: 'Transaksionet', invoices: 'Faturat', overdue: 'Me vonesë' },
+})
 
 /** The institution's payments: what it collected, the platform's 3% fee and what it is owed, then every transaction and invoice, with refunds */
 export function PaymentsPage({ organizationId, organizationName }: PaymentsPageProps) {
+  const m = useMessages(paymentsPageMessages)
   const summary = usePaymentsSummary(organizationId)
   const [section, setSection] = useState<Section>('transactions')
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={Wallet} title="Payments" subtitle={organizationName} />
+      <DashboardPageHeader icon={Wallet} title={m.payments} subtitle={organizationName} />
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        {summary.status === 'error' ? <LoadError what="payment totals" onRetry={() => void summary.refetch()} /> : null}
-        {summary.data ? <PaymentTotalsView totals={summary.data.totals} payableLabel="Owed to you" /> : null}
-        <UnderlineTabs label="Payments sections" tabs={SECTIONS} labels={SECTION_LABELS} current={section} onChange={setSection} />
+        {summary.status === 'error' ? <LoadError what={m.paymentTotals} onRetry={() => void summary.refetch()} /> : null}
+        {summary.data ? <PaymentTotalsView totals={summary.data.totals} payableLabel={m.owedToYou} /> : null}
+        <UnderlineTabs label={m.paymentsSections} tabs={SECTIONS} labels={SECTION_LABELS} current={section} onChange={setSection} />
         <PaymentsSection section={section} organizationId={organizationId} />
       </div>
     </div>

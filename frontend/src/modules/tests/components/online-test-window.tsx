@@ -6,6 +6,8 @@ import { useFormatWindow } from '../hooks/use-format-window'
 import { getOnlineTestStatus } from '../utils/online-test-status'
 import { getQuestionCountLabel, getTimeLimitLabel } from '../utils/points'
 import { TestBadge } from './test-badge'
+import { useMessages } from '#/lib/i18n'
+import { onlineTestWindowMessages } from './online-test-window.messages'
 
 /** The status changes when the test opens or closes, so it ticks */
 const STATUS_TICK_MS = 5000
@@ -34,19 +36,20 @@ export function OnlineTestWindow({ test }: OnlineTestWindowProps) {
 
 /** The test's facts as a panel, for its own page */
 export function OnlineTestFacts({ test }: OnlineTestWindowProps) {
+  const m = useMessages(onlineTestWindowMessages)
   const formatWindow = useFormatWindow()
   const status = getOnlineTestStatus({ test, now: new Date(useClock(STATUS_TICK_MS)) })
   return (
     <div className="grid gap-4 rounded-card border border-rule px-5 py-4">
       <div className="flex flex-wrap items-center gap-2.5">
         <TestBadge tone={status.tone}>{status.label}</TestBadge>
-        <span className="text-[0.93rem] text-ink-3">Online test</span>
+        <span className="text-[0.93rem] text-ink-3">{m.onlineTest}</span>
       </div>
       <dl className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-        <Fact icon={CalendarClock} label="Open" value={formatWindow({ opensAt: test.held_at, closesAt: test.closes_at })} />
-        <Fact icon={Hourglass} label="Time limit" value={getTimeLimitLabel(test.time_limit_minutes)} />
-        <Fact icon={ListChecks} label="Questions" value={String(test.question_count)} />
-        <Fact icon={Trophy} label="Points" value={String(test.max_points)} />
+        <Fact icon={CalendarClock} label={m.open} value={formatWindow({ opensAt: test.held_at, closesAt: test.closes_at })} />
+        <Fact icon={Hourglass} label={m.timeLimit} value={getTimeLimitLabel(test.time_limit_minutes)} />
+        <Fact icon={ListChecks} label={m.questions} value={String(test.question_count)} />
+        <Fact icon={Trophy} label={m.points} value={String(test.max_points)} />
       </dl>
     </div>
   )

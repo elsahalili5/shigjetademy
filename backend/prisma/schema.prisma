@@ -273,6 +273,12 @@ enum DateFormat {
 // USERS & PLATFORM ROLES
 // ─────────────────────────────────────────
 
+/// The languages the app and its emails come in
+enum Locale {
+  en
+  sq
+}
+
 model User {
   id            String     @id @default(uuid()) @db.Uuid
   first_name    String
@@ -286,6 +292,8 @@ model User {
   locked_until        DateTime?
   email_confirmed     Boolean   @default(false)
   avatar_url          String?
+  /// The language the person chose in the app; their emails are written in it
+  locale              Locale    @default(en)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt

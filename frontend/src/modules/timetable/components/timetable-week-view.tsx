@@ -9,6 +9,8 @@ import type { StudentTest } from '@shigjetademy/shared/tests'
 import { useFormatDay } from '#/lib/use-format-date'
 import { addDays, getTimetableWeek, getWeekStartDay } from '../utils/timetable-week'
 import { TimetableDayColumn } from './timetable-day-column'
+import { useMessages } from '#/lib/i18n'
+import { timetableWeekViewMessages } from './timetable-week-view.messages'
 
 const DAYS_IN_WEEK = 7
 
@@ -24,6 +26,7 @@ interface TimetableWeekViewProps {
 
 /** One student's week by day, with week navigation: lessons, lessons moved onto a day, assignments due and tests held */
 export function TimetableWeekView({ groups, rescheduledLessons, assignments, tests, weekStart, timeZone }: TimetableWeekViewProps) {
+  const m = useMessages(timetableWeekViewMessages)
   const [weekOffset, setWeekOffset] = useState(0)
   const formatDay = useFormatDay()
 
@@ -40,13 +43,13 @@ export function TimetableWeekView({ groups, rescheduledLessons, assignments, tes
     <>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
-          <button type="button" className="button button--ghost grid size-11 place-items-center px-0" aria-label="Previous week" onClick={handlePreviousWeek}>
+          <button type="button" className="button button--ghost grid size-11 place-items-center px-0" aria-label={m.previousWeek} onClick={handlePreviousWeek}>
             <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
           <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={handleThisWeek} disabled={weekOffset === 0}>
-            This week
+            {m.thisWeek}
           </button>
-          <button type="button" className="button button--ghost grid size-11 place-items-center px-0" aria-label="Next week" onClick={handleNextWeek}>
+          <button type="button" className="button button--ghost grid size-11 place-items-center px-0" aria-label={m.nextWeek} onClick={handleNextWeek}>
             <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
         </div>
@@ -54,7 +57,7 @@ export function TimetableWeekView({ groups, rescheduledLessons, assignments, tes
           {formatDay(firstDay)} – {formatDay(lastDay)}
         </p>
       </div>
-      <ol className="grid grid-cols-7 gap-3 max-[1180px]:grid-cols-1" aria-label="Weekly timetable">
+      <ol className="grid grid-cols-7 gap-3 max-[1180px]:grid-cols-1" aria-label={m.weeklyTimetable}>
         {days.map((day) => (
           <TimetableDayColumn key={day.day} day={day} />
         ))}

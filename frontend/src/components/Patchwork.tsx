@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Check } from 'lucide-react'
 import wordmark from '#/assets/brand/shigjetademy-wordmark.png'
+import { useMessages } from '#/lib/i18n'
+import { patchworkMessages } from './Patchwork.messages'
 
-const PAIRS = [
-  { topic: 'Enrolment', before: 'Enrolments kept in a spreadsheet', after: 'One record per student, from enquiry to report' },
-  { topic: 'Attendance', before: 'Registers on paper, typed up later', after: 'Registers tied to the timetable, taken in class' },
-  { topic: 'Fees', before: 'Fees tracked from bank statements', after: 'Invoices tied to each enrolment, status at a glance' },
-  { topic: 'Reports', before: 'Reports written from scratch each term', after: 'Reports built from grades already recorded' },
-  { topic: 'Messages', before: 'Parents reached through group chats', after: 'Messages sent from the same place as everything else' },
-]
+/** How many before-and-after cards the track holds */
+const PAIR_COUNT = 5
 
 const pair =
   'group/pair relative flex min-h-[clamp(320px,42vh,380px)] w-[clamp(280px,28vw,380px)] flex-none snap-start flex-col rounded-[22px] bg-haze p-[clamp(22px,2.4vw,30px)] text-ink transition-[background-color,color,translate,box-shadow] duration-(--dur) ease-out [--dur:560ms] data-active:bg-navy data-active:bg-[radial-gradient(90%_60%_at_100%_100%,rgba(31,176,139,0.18),transparent_70%)] data-active:text-white data-active:shadow-[0_30px_60px_-34px_rgba(10,22,34,0.7)] data-passed:bg-white data-passed:shadow-[inset_0_0_0_1px_var(--rule)] motion-reduce:duration-1 max-[640px]:h-[min(52svh,380px)] max-[640px]:min-h-0 max-[640px]:w-[min(82vw,320px)]'
@@ -22,6 +19,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * Reduced motion (or no JS) gets a plain horizontal scroller instead.
  */
 export function Patchwork() {
+  const m = useMessages(patchworkMessages)
+  const PAIRS = m.pairs
   const section = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLSpanElement>(null)
@@ -64,14 +63,14 @@ export function Patchwork() {
       // Written straight to the DOM in the same frame as the movement: no re-render per scroll step.
       const cards = row.querySelectorAll<HTMLElement>('[data-pair]')
       const step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1
-      const next = Math.min(PAIRS.length - 1, Math.max(0, Math.round((progress * distance) / step)))
+      const next = Math.min(PAIR_COUNT - 1, Math.max(0, Math.round((progress * distance) / step)))
       if (next !== last) {
         last = next
         row.querySelectorAll<HTMLElement>('[data-pair]').forEach((card, n) => {
           card.toggleAttribute('data-active', n === next)
           card.toggleAttribute('data-passed', n < next)
         })
-        if (count.current) count.current.textContent = `${next + 1} / ${PAIRS.length}`
+        if (count.current) count.current.textContent = `${next + 1} / ${PAIR_COUNT}`
       }
     }
 
@@ -102,12 +101,9 @@ export function Patchwork() {
     >
       <div className="flex flex-col justify-center gap-[clamp(28px,4vh,48px)] group-data-pinned/slider:sticky group-data-pinned/slider:top-0 group-data-pinned/slider:h-svh group-data-pinned/slider:overflow-hidden group-data-pinned/slider:pt-[72px] max-[640px]:group-data-pinned/slider:gap-5 max-[640px]:group-data-pinned/slider:pt-16">
         <div className="shell grid w-full grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-end gap-[clamp(20px,4vw,64px)] max-[900px]:grid-cols-1">
-          <h2 id="patchwork-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em] max-[640px]:text-[1.9rem]">Replace the patchwork your term runs on.</h2>
+          <h2 id="patchwork-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em] max-[640px]:text-[1.9rem]">{m.title}</h2>
           <div>
-            <p className="max-w-[48ch] text-ink-2 max-[640px]:text-[1.065rem]">
-              Most teaching organizations run on five tools that don’t talk to each other. Shigjetademy puts the same
-              work in one place, so each step feeds the next.
-            </p>
+            <p className="max-w-[48ch] text-ink-2 max-[640px]:text-[1.065rem]">{m.intro}</p>
             {pinned && (
               <div className="mt-5 flex items-center gap-3.5" aria-hidden="true">
                 <span ref={count} className="tabular min-w-[3.4em] font-data text-[0.83rem] text-ink-2">
@@ -147,25 +143,25 @@ export function Patchwork() {
               {/* One stage, two lines: the old way gives way to the new one as the card takes focus */}
               <div className="relative mt-6 flex-1">
                 <p className="absolute inset-x-0 top-0 origin-top-left font-display text-[clamp(1.35rem,2vw,1.7rem)] leading-[1.12] font-[650] tracking-[-0.025em] text-ink-2 transition-[scale,opacity,color] duration-(--dur) ease-out group-data-active/pair:scale-[0.56] group-data-active/pair:text-on-navy-2 group-data-active/pair:opacity-85 group-data-passed/pair:scale-[0.56] group-data-passed/pair:text-ink-3 motion-reduce:duration-1">
-                  <span className="visually-hidden">Without Shigjetademy: </span>
+                  <span className="visually-hidden">{m.without}</span>
                   <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-[0_56%] bg-no-repeat transition-[background-size] delay-[160ms] duration-500 ease-out group-data-active/pair:bg-[length:100%_2px] group-data-passed/pair:bg-[length:100%_2px] motion-reduce:delay-0 motion-reduce:duration-1">{p.before}</span>
                 </p>
                 <p className="absolute inset-x-0 bottom-0 grid translate-y-[18px] gap-3.5 font-display text-[clamp(1.45rem,2.1vw,1.85rem)] leading-[1.12] font-[680] tracking-[-0.025em] text-white opacity-0 blur-[4px] transition-[translate,opacity,filter,color] delay-[120ms] duration-(--dur) ease-out group-data-active/pair:translate-y-0 group-data-active/pair:opacity-100 group-data-active/pair:blur-none group-data-passed/pair:translate-y-0 group-data-passed/pair:text-ink group-data-passed/pair:opacity-100 group-data-passed/pair:blur-none motion-reduce:blur-none motion-reduce:delay-0 motion-reduce:duration-1">
                   <span className="grid size-7 place-items-center rounded-full bg-green text-navy" aria-hidden="true">
                     <Check size={14} strokeWidth={3} />
                   </span>
-                  <span className="visually-hidden">With Shigjetademy: </span>
+                  <span className="visually-hidden">{m.withPrefix}</span>
                   {p.after}
                 </p>
               </div>
-              <span className="mt-[18px] text-[0.83rem] font-[650] text-green opacity-0 transition-opacity delay-200 duration-(--dur) group-data-active/pair:opacity-100 group-data-passed/pair:text-green-deep group-data-passed/pair:opacity-100 motion-reduce:delay-0 motion-reduce:duration-1">With Shigjetademy</span>
+              <span className="mt-[18px] text-[0.83rem] font-[650] text-green opacity-0 transition-opacity delay-200 duration-(--dur) group-data-active/pair:opacity-100 group-data-passed/pair:text-green-deep group-data-passed/pair:opacity-100 motion-reduce:delay-0 motion-reduce:duration-1">{m.with}</span>
             </article>
           ))}
 
           {/* Closing card: just the mark and the line */}
           <div className="relative flex min-h-[clamp(320px,42vh,380px)] w-[clamp(280px,28vw,380px)] flex-none snap-start flex-col items-start justify-end gap-4 rounded-[22px] p-[clamp(22px,2.4vw,30px)] max-[640px]:h-[min(52svh,380px)] max-[640px]:min-h-0 max-[640px]:w-[min(82vw,320px)]" role="listitem">
             <img src={wordmark} alt="" width={144} height={36} />
-            <p className="max-w-[12ch] font-display text-[clamp(1.6rem,2.4vw,2.1rem)] leading-[1.08] font-[680] tracking-[-0.03em] text-ink">Five tools become one place.</p>
+            <p className="max-w-[12ch] font-display text-[clamp(1.6rem,2.4vw,2.1rem)] leading-[1.08] font-[680] tracking-[-0.03em] text-ink">{m.five}</p>
           </div>
         </div>
       </div>

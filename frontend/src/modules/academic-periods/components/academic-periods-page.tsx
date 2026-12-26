@@ -19,10 +19,15 @@ import { YearPeriodDialog } from './year-period-dialog'
 import type { YearPeriodDialogMode } from './year-period-dialog'
 import type { AddYearPeriodInput, YearPeriodChange } from './year-period-list'
 import { TableAddButton } from '#/components/TableToolbar'
+import { useMessages, localized } from '#/lib/i18n'
+import { academicPeriodsPageMessages } from './academic-periods-page.messages'
 
-const pluralRules = new Intl.PluralRules()
+const YEAR_COUNT = localized({
+  en: { count: (count: number) => `${count} ${count === 1 ? 'school year' : 'school years'}` },
+  sq: { count: (count: number) => `${count} ${count === 1 ? 'vit shkollor' : 'vite shkollore'}` },
+})
 
-const formatYearCount = (count: number) => `${count} ${pluralRules.select(count) === 'one' ? 'school year' : 'school years'}`
+const formatYearCount = (count: number) => YEAR_COUNT.count(count)
 
 interface AcademicPeriodsPageProps {
   organizationId: string
@@ -33,6 +38,7 @@ interface AcademicPeriodsPageProps {
 
 /** The organization's school years, with their terms and holidays */
 export function AcademicPeriodsPage({ organizationId, organizationName, isEditable }: AcademicPeriodsPageProps) {
+  const m = useMessages(academicPeriodsPageMessages)
   const yearDialogRef = useRef<HTMLDialogElement>(null)
   const periodDialogRef = useRef<HTMLDialogElement>(null)
   const years = useAcademicYears(organizationId)
@@ -47,7 +53,7 @@ export function AcademicPeriodsPage({ organizationId, organizationName, isEditab
 
   // Adding waits for the list, so a new year can't become current while the real current one hasn't loaded
   const shouldOfferAddYear = isEditable && years.status === 'success'
-  const subtitle = isEditable ? `${organizationName} · ${formatYearCount(years.data?.length ?? 0)}` : `${organizationName} · only the owner and permitted admins can change these`
+  const subtitle = isEditable ? `${organizationName} · ${formatYearCount(years.data?.length ?? 0)}` : `${organizationName} · ${m.ownerOnly}`
 
   const handleAddYear = () => {
     setFormSession((session) => session + 1)
@@ -62,7 +68,7 @@ export function AcademicPeriodsPage({ organizationId, organizationName, isEditab
   }
 
   const handleYearSaved = (saved: AcademicYear) => {
-    setNotice({ tone: 'success', text: yearDialogMode.kind === 'add' ? `Added ${saved.name}.` : `Saved ${saved.name}.` })
+    setNotice({ tone: 'success', text: yearDialogMode.kind === 'add' ? m.addedName({ name: saved.name }) : m.savedName({ name: saved.name }) })
   }
 
   const handleMakeCurrent = (year: AcademicYear) => {
@@ -79,7 +85,7 @@ export function AcademicPeriodsPage({ organizationId, organizationName, isEditab
       { organizationId, yearId: year.id, newCurrentId },
       {
         onSuccess: () =>
-          setNotice({ tone: 'success', text: newCurrent ? `Deleted ${year.name}. ${newCurrent.name} is now the current year.` : `Deleted ${year.name}.` }),
+          setNotice({ tone: 'success', text: newCurrent ? m.deletedNewCurrent({ name: year.name, current: newCurrent.name }) : m.deletedYear({ name: year.name }) }),
         onError: showErrorToast,
       },
     )
@@ -98,25 +104,25 @@ export function AcademicPeriodsPage({ organizationId, organizationName, isEditab
   }
 
   const handlePeriodSaved = (saved: YearPeriod) => {
-    setNotice({ tone: 'success', text: periodDialogMode?.action === 'edit' ? `Saved ${saved.name}.` : `Added ${saved.name}.` })
+    setNotice({ tone: 'success', text: periodDialogMode?.action === 'edit' ? m.savedName({ name: saved.name }) : m.addedName({ name: saved.name }) })
   }
 
   const handleRemovePeriod = ({ year, periodKind, period }: YearPeriodChange) => {
     removePeriod.mutate(
       { organizationId, yearId: year.id, periodKind, periodId: period.id },
-      { onSuccess: () => setNotice({ tone: 'success', text: `Deleted ${period.name}.` }), onError: showErrorToast },
+      { onSuccess: () => setNotice({ tone: 'success', text: m.deletedPeriod({ name: period.name }) }), onError: showErrorToast },
     )
   }
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={CalendarRange} title="Academic periods" subtitle={subtitle} />
+      <DashboardPageHeader icon={CalendarRange} title={m.academicPeriods} subtitle={subtitle} />
 
       <div className="grid max-w-[1040px] gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
         {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
-        {shouldOfferAddYear ? <TableAddButton label="Add year" onClick={handleAddYear} /> : null}
-        <SectionCard title="School years">
+        {shouldOfferAddYear ? <TableAddButton label={m.addYear} onClick={handleAddYear} /> : null}
+        <SectionCard title={m.schoolYears}>
           <AcademicYearList
             status={years.status}
             years={years.data}

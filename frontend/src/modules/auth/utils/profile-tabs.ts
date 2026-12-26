@@ -1,12 +1,20 @@
+import { localized } from '#/lib/i18n'
 export const PROFILE_TABS = ['details', 'password', 'organizations'] as const
 
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
-export const PROFILE_TAB_LABELS = {
-  details: 'Personal details',
-  password: 'Password',
-  organizations: 'Organizations',
-} as const satisfies Record<ProfileTab, string>
+export const PROFILE_TAB_LABELS = localized({
+  en: {
+    details: 'Personal details',
+    password: 'Password',
+    organizations: 'Organizations',
+  } satisfies Record<ProfileTab, string>,
+  sq: {
+    details: "Të dhënat personale",
+    password: "Fjalëkalimi",
+    organizations: "Organizatat",
+  },
+})
 
 /** What the profile page keeps in the address: the tab, left out for the first one */
 export type ProfileSearch = {

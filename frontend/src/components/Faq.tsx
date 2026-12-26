@@ -2,29 +2,8 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Plus } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
-
-const FAQS = [
-  {
-    q: 'Who is Shigjetademy for?',
-    a: 'Schools, academies, training centres and independent educators. Anyone who runs classes, keeps track of students and collects fees can run their term on it.',
-  },
-  {
-    q: 'What can I manage with it?',
-    a: 'Students and enrolment, timetables and attendance, tuition and invoices, and grades, progress reports and messages. They all share the same student records.',
-  },
-  {
-    q: 'Can teachers, students and parents use it too?',
-    a: 'Yes. Directors and admins see the whole organization, teachers see their own classes, and students and parents see their own schedule, grades, reports and fees.',
-  },
-  {
-    q: 'Does it work for a single teacher?',
-    a: 'Yes. The same platform works for one educator’s classes and for a school with many classes and staff.',
-  },
-  {
-    q: 'How do I get started?',
-    a: 'Contact us. We’ll walk you through the platform with your own classes and way of working in mind.',
-  },
-]
+import { useMessages } from '#/lib/i18n'
+import { faqMessages } from './Faq.messages'
 
 type FaqItem = { q: string; a: string }
 
@@ -33,7 +12,8 @@ interface FaqProps {
   title?: string
 }
 
-export function Faq({ items = FAQS, title = 'Questions, answered.' }: FaqProps) {
+export function Faq({ items, title }: FaqProps) {
+  const m = useMessages(faqMessages)
   const [open, setOpen] = useState<number | null>(0)
 
   return (
@@ -42,15 +22,15 @@ export function Faq({ items = FAQS, title = 'Questions, answered.' }: FaqProps) 
       className="section shell relative isolate grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-[clamp(28px,5vw,80px)] pb-[clamp(96px,13vw,160px)] before:absolute before:inset-y-0 before:-inset-x-[calc(50vw-50%)] before:-z-10 before:bg-[color-mix(in_srgb,var(--kraft-wash)_70%,var(--haze))] before:content-[''] max-[900px]:grid-cols-1"
       id="faq" aria-labelledby="faq-title">
       <div data-reveal>
-        <h2 id="faq-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{title}</h2>
+        <h2 id="faq-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{title ?? m.title}</h2>
         <p className="mt-[18px] text-ink-2">
-          Something else on your mind? <Link to="/contact" className="font-semibold text-green-deep">
-            Contact us
-          </Link> and ask us directly.
+          {m.elseOnMind} <Link to="/contact" className="font-semibold text-green-deep">
+            {m.contact}
+          </Link> {m.askDirectly}
         </p>
       </div>
       <ul className="grid gap-2.5">
-        {items.map((f, n) => {
+        {(items ?? m.faqs).map((f, n) => {
           const isOpen = open === n
           return (
             <li

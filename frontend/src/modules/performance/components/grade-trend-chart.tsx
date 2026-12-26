@@ -6,6 +6,8 @@ import { useFormatDate } from '#/lib/use-format-date'
 import { getLinePlot, getTrendTooltipPlacement } from '../utils/report-charts'
 import type { GradePoint, PlottedPoint } from '../utils/report-charts'
 import { CHART_TOOLTIP_BOX_CLASS, ChartTooltipValue } from './chart-tooltip'
+import { useMessages } from '#/lib/i18n'
+import { gradeTrendChartMessages } from './grade-trend-chart.messages'
 
 /** The plot's y-axis ticks, top to bottom */
 const Y_TICKS = [PERCENT, PASS_MARK_PERCENT, 0] as const
@@ -19,6 +21,7 @@ interface GradeTrendChartProps {
 
 /** The student's percent on each piece of marked work over the term, against the pass mark. Missing work and absences are left out, as in the average. */
 export function GradeTrendChart({ points }: GradeTrendChartProps) {
+  const m = useMessages(gradeTrendChartMessages)
   const captionId = useId()
   const formatDate = useFormatDate()
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -39,7 +42,7 @@ export function GradeTrendChart({ points }: GradeTrendChartProps) {
   return (
     <figure aria-labelledby={captionId} className="grid gap-3 rounded-card border border-rule px-4 py-4 [print-color-adjust:exact] sm:px-5">
       <figcaption id={captionId} className="font-semibold">
-        Marks over the term
+        {m.marksOverTheTerm}
       </figcaption>
       <div className="grid grid-cols-[2.75rem_minmax(0,1fr)]">
         <div className="relative h-48 text-[0.8rem] text-ink-3 tabular-nums" aria-hidden="true">
@@ -61,7 +64,7 @@ export function GradeTrendChart({ points }: GradeTrendChartProps) {
               <path d={plot.path} fill="none" stroke="var(--green-deep)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
             <span className="absolute right-0 -translate-y-full pb-0.5 text-[0.8rem] text-ink-3" style={{ top: `${PASS_MARK_Y}%` }} aria-hidden="true">
-              Pass mark
+              {m.passMark}
             </span>
             {plot.points.map((point) => (
               <span

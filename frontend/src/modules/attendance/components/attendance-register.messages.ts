@@ -1,0 +1,38 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const attendanceRegisterMessages = defineMessages({
+  en: {
+    saveChanges: "Save Changes",
+    saveAttendance: "Save Attendance",
+    editAttendance: "Edit Attendance",
+    markAllPresent: "Mark all present",
+    thisGroupIsArchived: "This group is archived, so its register is read-only.",
+    noStudentsOnThis: "No students on this day",
+    studentsEnrolledInThe: "Students enrolled in the group on this date show here.",
+    students: "Students",
+    attendanceSaved: "Attendance saved.",
+    archived: " (archived)",
+    rescheduledFrom: (slot: string) => `Rescheduled from ${slot}`,
+    opensAt: (time: string) => `Opens at ${time}`,
+    lockedCorrections: (time: string) => `Locked at ${time}. Changes now are logged as corrections.`,
+    lockedAdmin: (time: string) => `Locked at ${time}. A school admin can still correct it.`,
+    attendanceFor: (name: string) => `Attendance for ${name}`,
+  },
+  sq: {
+    saveChanges: "Ruaj ndryshimet",
+    saveAttendance: "Ruaj prezencën",
+    attendanceSaved: "Prezenca u ruajt.",
+    editAttendance: "Ndrysho prezencën",
+    markAllPresent: "Shëno të gjithë të pranishëm",
+    thisGroupIsArchived: "Ky grup është arkivuar, prandaj regjistri i tij mund vetëm të lexohet.",
+    noStudentsOnThis: "Asnjë nxënës në këtë ditë",
+    studentsEnrolledInThe: "Nxënësit e regjistruar në grup në këtë datë shfaqen këtu.",
+    students: "Nxënësit",
+    archived: " (arkivuar)",
+    rescheduledFrom: (slot: string) => `Zhvendosur nga ${slot}`,
+    opensAt: (time: string) => `Hapet në ${time}`,
+    lockedCorrections: (time: string) => `U kyç në ${time}. Ndryshimet tani regjistrohen si korrigjime.`,
+    lockedAdmin: (time: string) => `U kyç në ${time}. Një administrator shkolle mund ta korrigjojë ende.`,
+    attendanceFor: (name: string) => `Prezenca për ${name}`,
+  },
+})

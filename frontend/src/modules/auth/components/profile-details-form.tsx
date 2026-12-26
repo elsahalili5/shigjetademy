@@ -6,12 +6,15 @@ import { useProfileForm } from '../hooks/use-profile-form'
 import { useUpdateProfile } from '../hooks/use-update-profile'
 import { AuthField } from './auth-field'
 import { FormSuccess } from './form-success'
+import { useMessages } from '#/lib/i18n'
+import { profileDetailsFormMessages } from './profile-details-form.messages'
 
 interface ProfileDetailsFormProps {
   user: AuthUser
 }
 
 export function ProfileDetailsForm({ user }: ProfileDetailsFormProps) {
+  const m = useMessages(profileDetailsFormMessages)
   const profileForm = useProfileForm(user)
   const updateProfile = useUpdateProfile()
   const ids = { firstName: useId(), lastName: useId(), email: useId() }
@@ -32,7 +35,7 @@ export function ProfileDetailsForm({ user }: ProfileDetailsFormProps) {
       <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
         <AuthField
           id={ids.firstName}
-          label="First name"
+          label={m.firstName}
           autoComplete="given-name"
           disabled={updateProfile.isPending}
           error={getFieldError<UpdateProfileInput>({ fieldName: 'first_name', formErrors: errors, backendError: updateProfile.error })}
@@ -40,7 +43,7 @@ export function ProfileDetailsForm({ user }: ProfileDetailsFormProps) {
         />
         <AuthField
           id={ids.lastName}
-          label="Last name"
+          label={m.lastName}
           autoComplete="family-name"
           disabled={updateProfile.isPending}
           error={getFieldError<UpdateProfileInput>({ fieldName: 'last_name', formErrors: errors, backendError: updateProfile.error })}
@@ -49,7 +52,7 @@ export function ProfileDetailsForm({ user }: ProfileDetailsFormProps) {
       </div>
       <AuthField
         id={ids.email}
-        label="Email"
+        label={m.email}
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -62,9 +65,9 @@ export function ProfileDetailsForm({ user }: ProfileDetailsFormProps) {
 
       <div className="flex flex-wrap items-center gap-4">
         <button className="button button--primary min-h-11 px-5 text-base" type="submit" disabled={updateProfile.isPending || !isDirty}>
-          {updateProfile.isPending ? 'Saving…' : 'Save changes'}
+          {updateProfile.isPending ? m.saving : m.saveChanges}
         </button>
-        {updateProfile.isSuccess && !isDirty ? <FormSuccess>Your details are saved.</FormSuccess> : null}
+        {updateProfile.isSuccess && !isDirty ? <FormSuccess>{m.yourDetailsAreSaved}</FormSuccess> : null}
       </div>
     </form>
   )

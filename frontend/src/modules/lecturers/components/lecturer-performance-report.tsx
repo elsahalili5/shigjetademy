@@ -9,6 +9,8 @@ import { useFormatLessonSlot } from '#/lib/use-format-date'
 import { getTermLabel } from '#/modules/performance/utils/term-label'
 import { groupSessionsByGroup, toAverageTone, toMarkingTone, toShare, toShareTone } from '../utils/performance-tones'
 import type { Tone } from '../utils/performance-tones'
+import { useMessages, localized } from '#/lib/i18n'
+import { lecturerPerformanceReportMessages } from './lecturer-performance-report.messages'
 
 interface LecturerPerformanceReportProps {
   performance: LecturerPerformance
@@ -24,8 +26,54 @@ const TONE_BAR: Record<Tone, string> = { green: 'bg-green-deep', kraft: 'bg-kraf
 
 const pluralize = ({ count, one, many }: { count: number; one: string; many: string }) => `${formatCount(count)} ${count === 1 ? one : many}`
 
+const REPORT_COPY = localized({
+  en: {
+    substitute: (count: string) => `${count} as a substitute`,
+    noSubstitute: 'None as a substitute',
+    session: { one: 'session', many: 'sessions' },
+    group: { one: 'group', many: 'groups' },
+    student: { one: 'student', many: 'students' },
+    earlier: { one: 'earlier session', many: 'earlier sessions' },
+    ofSessions: ({ taken, due }: { taken: string; due: string }) => `${taken} of ${due}`,
+    days: (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`,
+    noHandIns: 'No hand-ins yet',
+    markedWaiting: ({ marked, waiting }: { marked: string; waiting: string }) => `${marked} marked, ${waiting} waiting`,
+    noTests: 'No tests held yet',
+    heldSoFar: 'Held so far',
+    yourGroups: 'How your groups are doing',
+    theirGroups: 'How their groups are doing',
+    groupsAnd: ({ groups, students }: { groups: string; students: string }) => `${groups} and ${students}.`,
+    sourceNote: ({ passMark, isYou }: { passMark: string; isYou: boolean }) => ` Averages and the ${passMark} pass mark come from the gradebook; attendance counts the sessions ${isYou ? 'you' : 'they'} taught.`,
+    noGroups: (isYou: boolean) => `${isYou ? 'You have' : 'They have'} no groups of their own this term. Sessions covered as a substitute still count above.`,
+    stillToTake: (count: string) => `Registers still to take (${count})`,
+    andMore: (more: string) => `And ${more}.`,
+  },
+  sq: {
+    substitute: (count: string) => `${count} si zëvendësues`,
+    noSubstitute: 'Asnjë si zëvendësues',
+    session: { one: 'orë', many: 'orë' },
+    group: { one: 'grup', many: 'grupe' },
+    student: { one: 'nxënës', many: 'nxënës' },
+    earlier: { one: 'orë e mëparshme', many: 'orë të mëparshme' },
+    ofSessions: ({ taken, due }: { taken: string; due: string }) => `${taken} nga ${due}`,
+    days: (days: number) => `${days} ${days === 1 ? 'ditë' : 'ditë'}`,
+    noHandIns: 'Ende pa dorëzime',
+    markedWaiting: ({ marked, waiting }: { marked: string; waiting: string }) => `${marked} të vlerësuara, ${waiting} në pritje`,
+    noTests: 'Ende pa teste të mbajtura',
+    heldSoFar: 'Të mbajtura deri tani',
+    yourGroups: 'Si po ecin grupet tuaja',
+    theirGroups: 'Si po ecin grupet e tyre',
+    groupsAnd: ({ groups, students }: { groups: string; students: string }) => `${groups} dhe ${students}.`,
+    sourceNote: ({ passMark, isYou }: { passMark: string; isYou: boolean }) => ` Mesataret dhe nota kaluese ${passMark} vijnë nga regjistri i notave; prezenca llogarit orët që ${isYou ? 'keni dhënë ju' : 'kanë dhënë ata'}.`,
+    noGroups: (isYou: boolean) => `${isYou ? 'Nuk keni' : 'Nuk kanë'} grupe të vetat këtë semestër. Orët e mbuluara si zëvendësues llogariten ende më sipër.`,
+    stillToTake: (count: string) => `Regjistra që duhen marrë ende (${count})`,
+    andMore: (more: string) => `Dhe ${more}.`,
+  },
+})
+
 /** A lecturer's teaching in a term: sessions, registers, marking and tests at a glance, then their groups' outcomes and the registers still to take */
 export function LecturerPerformanceReport({ performance, pickedTermId, onTermPick, subject }: LecturerPerformanceReportProps) {
+  const m = useMessages(lecturerPerformanceReportMessages)
   const { load, registers, marking } = performance
   const handInCount = marking.marked + marking.waiting
   const testShare = toShare({ part: marking.tests_recorded, whole: marking.tests_due })
@@ -36,38 +84,38 @@ export function LecturerPerformanceReport({ performance, pickedTermId, onTermPic
 
       <dl className="grid grid-cols-2 gap-3 @[760px]:grid-cols-4">
         <StatTile
-          label="Sessions taught"
+          label={m.sessionsTaught}
           value={formatCount(load.sessions_taught)}
-          detail={load.substitute_sessions > 0 ? `${formatCount(load.substitute_sessions)} as a substitute` : 'None as a substitute'}
+          detail={load.substitute_sessions > 0 ? REPORT_COPY.substitute(formatCount(load.substitute_sessions)) : REPORT_COPY.noSubstitute}
           tone="muted"
         />
         <StatTile
-          label="Registers taken"
+          label={m.registersTaken}
           value={registers.rate === null ? '—' : formatPercent(registers.rate)}
-          detail={`${formatCount(registers.taken)} of ${pluralize({ count: registers.due, one: 'session', many: 'sessions' })}`}
+          detail={REPORT_COPY.ofSessions({ taken: formatCount(registers.taken), due: pluralize({ count: registers.due, ...REPORT_COPY.session }) })}
           tone={toShareTone(registers.rate)}
           share={registers.rate}
         />
         <StatTile
-          label="Days to mark"
-          value={marking.average_days_to_mark === null ? '—' : `${marking.average_days_to_mark} ${marking.average_days_to_mark === 1 ? 'day' : 'days'}`}
-          detail={handInCount === 0 ? 'No hand-ins yet' : `${formatCount(marking.marked)} marked, ${formatCount(marking.waiting)} waiting`}
+          label={m.daysToMark}
+          value={marking.average_days_to_mark === null ? '—' : REPORT_COPY.days(marking.average_days_to_mark)}
+          detail={handInCount === 0 ? REPORT_COPY.noHandIns : REPORT_COPY.markedWaiting({ marked: formatCount(marking.marked), waiting: formatCount(marking.waiting) })}
           tone={toMarkingTone(marking.average_days_to_mark)}
           share={toShare({ part: marking.marked, whole: handInCount })}
         />
         <StatTile
-          label="Tests with results"
-          value={marking.tests_due === 0 ? '—' : `${formatCount(marking.tests_recorded)} of ${formatCount(marking.tests_due)}`}
-          detail={marking.tests_due === 0 ? 'No tests held yet' : 'Held so far'}
+          label={m.testsWithResults}
+          value={marking.tests_due === 0 ? '—' : REPORT_COPY.ofSessions({ taken: formatCount(marking.tests_recorded), due: formatCount(marking.tests_due) })}
+          detail={marking.tests_due === 0 ? REPORT_COPY.noTests : REPORT_COPY.heldSoFar}
           tone={toShareTone(testShare)}
           share={testShare}
         />
       </dl>
 
-      <SectionCard title={subject === 'you' ? 'How your groups are doing' : 'How their groups are doing'}>
+      <SectionCard title={subject === 'you' ? REPORT_COPY.yourGroups : REPORT_COPY.theirGroups}>
         <p className="border-b border-rule px-5 py-3 text-[0.93rem] text-ink-2">
-          {pluralize({ count: load.group_count, one: 'group', many: 'groups' })} and {pluralize({ count: load.student_count, one: 'student', many: 'students' })}.
-          Averages and the {formatPercent(PASS_MARK_PERCENT)} pass mark come from the gradebook; attendance counts the sessions {subject === 'you' ? 'you' : 'they'} taught.
+          {REPORT_COPY.groupsAnd({ groups: pluralize({ count: load.group_count, ...REPORT_COPY.group }), students: pluralize({ count: load.student_count, ...REPORT_COPY.student }) })}
+          {REPORT_COPY.sourceNote({ passMark: formatPercent(PASS_MARK_PERCENT), isYou: subject === 'you' })}
         </p>
         <GroupOutcomes groups={performance.groups} subject={subject} />
       </SectionCard>
@@ -85,16 +133,17 @@ interface TermBarProps {
 
 /** Which term the numbers cover, counted up to today, and the picker to change it; without terms, every date counts */
 function TermBar({ performance, pickedTermId, onPick }: TermBarProps) {
+  const m = useMessages(lecturerPerformanceReportMessages)
   const selectId = useId()
-  if (!performance.term) return <p className="text-ink-2">No terms are set up, so this covers each group’s whole year so far.</p>
+  if (!performance.term) return <p className="text-ink-2">{m.noTermsAreSet}</p>
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-[0.95rem] text-ink-2">
-        Counted up to today in <span className="font-semibold text-ink">{getTermLabel(performance.term)}</span>
+        {m.countedIn} <span className="font-semibold text-ink">{getTermLabel(performance.term)}</span>
       </p>
       <div className="flex items-center gap-2.5">
         <label htmlFor={selectId} className="text-[0.93rem] font-semibold text-ink-2">
-          Term
+          {m.term}
         </label>
         <span className="relative">
           <select
@@ -163,31 +212,32 @@ interface GroupOutcomesProps {
 }
 
 function GroupOutcomes({ groups, subject }: GroupOutcomesProps) {
+  const m = useMessages(lecturerPerformanceReportMessages)
   if (groups.length === 0) {
-    return <p className="px-5 py-4 text-ink-2">{subject === 'you' ? 'You have' : 'They have'} no groups of their own this term. Sessions covered as a substitute still count above.</p>
+    return <p className="px-5 py-4 text-ink-2">{REPORT_COPY.noGroups(subject === 'you')}</p>
   }
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse" aria-label="Group outcomes">
+      <table className="w-full border-collapse" aria-label={m.groupOutcomes}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Group
+              {m.group}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Students
+              {m.students}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Sessions
+              {m.sessions}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Average
+              {m.average}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Below {formatPercent(PASS_MARK_PERCENT)}
+              {m.below(formatPercent(PASS_MARK_PERCENT))}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Attendance
+              {m.attendance}
             </th>
           </tr>
         </thead>
@@ -251,6 +301,7 @@ interface MissingRegistersProps {
 
 /** The latest sessions taught without a register, newest first, gathered by group as dated chips */
 function MissingRegisters({ performance }: MissingRegistersProps) {
+  const m = useMessages(lecturerPerformanceReportMessages)
   const formatSlot = useFormatLessonSlot()
   const { missing, missing_count: missingCount } = performance.registers
   const more = missingCount - missing.length
@@ -258,10 +309,10 @@ function MissingRegisters({ performance }: MissingRegistersProps) {
 
   return (
     <SectionCard
-      title={`Registers still to take (${formatCount(missingCount)})`}
+      title={REPORT_COPY.stillToTake(formatCount(missingCount))}
       action={
         <Link to="/dashboard/attendance" className="group/take inline-flex items-center gap-1.5 text-[0.95rem] font-[650] text-green-deep no-underline">
-          Open attendance
+          {m.openAttendance}
           <ArrowRight className="transition-transform duration-200 ease-out group-hover/take:translate-x-0.5" size={15} strokeWidth={2.2} aria-hidden="true" />
         </Link>
       }
@@ -275,7 +326,7 @@ function MissingRegisters({ performance }: MissingRegistersProps) {
               <p className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-semibold">{group.name}</span>
                 <span className="text-[0.9rem] text-ink-3">
-                  {group.course_name} · {pluralize({ count: sessions.length, one: 'session', many: 'sessions' })}
+                  {group.course_name} · {pluralize({ count: sessions.length, ...REPORT_COPY.session })}
                 </span>
               </p>
               <ul className="flex flex-wrap gap-2">
@@ -289,7 +340,7 @@ function MissingRegisters({ performance }: MissingRegistersProps) {
           )
         })}
       </ul>
-      {more > 0 ? <p className="border-t border-rule px-5 py-3 text-[0.93rem] text-ink-3">And {pluralize({ count: more, one: 'earlier session', many: 'earlier sessions' })}.</p> : null}
+      {more > 0 ? <p className="border-t border-rule px-5 py-3 text-[0.93rem] text-ink-3">{REPORT_COPY.andMore(pluralize({ count: more, ...REPORT_COPY.earlier }))}</p> : null}
     </SectionCard>
   )
 }

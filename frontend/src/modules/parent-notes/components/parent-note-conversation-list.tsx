@@ -8,6 +8,8 @@ import { SkeletonRows } from '#/components/SkeletonRows'
 import { fullName } from '#/lib/full-name'
 import { initials } from '#/lib/initials'
 import { useFormatDateTime } from '#/lib/use-format-date'
+import { useMessages } from '#/lib/i18n'
+import { parentNoteConversationListMessages } from './parent-note-conversation-list.messages'
 
 interface ParentNoteConversationListProps {
   conversations: UseQueryResult<ParentNoteConversation[]>
@@ -17,22 +19,24 @@ interface ParentNoteConversationListProps {
 
 /** Every student the lecturer wrote to, the latest note first, like the chats of a messaging app */
 export function ParentNoteConversationList({ conversations, selectedStudentId, onSelect }: ParentNoteConversationListProps) {
+  const m = useMessages(parentNoteConversationListMessages)
   return (
-    <SectionCard title="Conversations">
+    <SectionCard title={m.conversations}>
       <ConversationListContent conversations={conversations} selectedStudentId={selectedStudentId} onSelect={onSelect} />
     </SectionCard>
   )
 }
 
 function ConversationListContent({ conversations, selectedStudentId, onSelect }: ParentNoteConversationListProps) {
+  const m = useMessages(parentNoteConversationListMessages)
   const formatDateTime = useFormatDateTime()
   if (conversations.status === 'error') return <LoadError what="conversations" onRetry={() => void conversations.refetch()} />
   if (!conversations.data) return <SkeletonRows />
   if (conversations.data.length === 0) {
-    return <EmptyMessage icon={MessageSquareText} title="No conversations yet" text="Send a note to a student’s parents and the conversation shows up here." />
+    return <EmptyMessage icon={MessageSquareText} title={m.noConversationsYet} text={m.sendANoteTo} />
   }
   return (
-    <ul aria-label="Conversations" className="max-h-[min(60svh,560px)] overflow-y-auto">
+    <ul aria-label={m.conversations} className="max-h-[min(60svh,560px)] overflow-y-auto">
       {conversations.data.map(({ student, last_note }) => {
         const name = fullName(student)
         return (

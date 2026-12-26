@@ -8,6 +8,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useDeactivateOrganization } from '../hooks/use-deactivate-organization'
 import { useDeactivateOrganizationForm } from '../hooks/use-deactivate-organization-form'
+import { useMessages } from '#/lib/i18n'
+import { dangerZoneSectionMessages } from './danger-zone-section.messages'
 
 interface DangerZoneSectionProps {
   organizationId: string
@@ -16,6 +18,7 @@ interface DangerZoneSectionProps {
 
 /** Deactivating stops everyone from using the organization until the owner reactivates it; nothing is deleted */
 export function DangerZoneSection({ organizationId, organizationName }: DangerZoneSectionProps) {
+  const m = useMessages(dangerZoneSectionMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [formKey, setFormKey] = useState(0)
 
@@ -27,16 +30,16 @@ export function DangerZoneSection({ organizationId, organizationName }: DangerZo
   const handleClose = () => dialogRef.current?.close()
 
   return (
-    <SectionCard title="Danger zone">
+    <SectionCard title={m.dangerZone}>
       <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
         <div className="grid max-w-[60ch] gap-1">
-          <h3 className="font-[650]">Deactivate the organization</h3>
+          <h3 className="font-[650]">{m.deactivateTheOrganization}</h3>
           <p className="text-ink-2">
-            Nobody in {organizationName} can use Shigjetademy until you reactivate it here. Its data stays as it is.
+            {m.nobody(organizationName)}
           </p>
         </div>
         <button type="button" className="button min-h-11 border border-coral-deep px-4 text-base text-coral-deep hover:bg-coral-wash" onClick={handleOpen}>
-          Deactivate organization…
+          {m.deactivateOrganization}
         </button>
       </div>
       <DeactivateDialog dialogRef={dialogRef} formKey={formKey} organizationId={organizationId} organizationName={organizationName} onClose={handleClose} />
@@ -54,8 +57,9 @@ interface DeactivateDialogProps {
 }
 
 function DeactivateDialog({ dialogRef, formKey, organizationId, organizationName, onClose }: DeactivateDialogProps) {
+  const m = useMessages(dangerZoneSectionMessages)
   return (
-    <FormDialog dialogRef={dialogRef} title={`Deactivate ${organizationName}`} subtitle="Everyone loses access until you reactivate it." onClose={onClose}>
+    <FormDialog dialogRef={dialogRef} title={m.deactivateName({ name: organizationName })} subtitle={m.everyoneLosesAccessUntil} onClose={onClose}>
       <DeactivateForm key={formKey} organizationId={organizationId} organizationName={organizationName} onClose={onClose} />
     </FormDialog>
   )
@@ -68,6 +72,7 @@ interface DeactivateFormProps {
 }
 
 function DeactivateForm({ organizationId, organizationName, onClose }: DeactivateFormProps) {
+  const m = useMessages(dangerZoneSectionMessages)
   const form = useDeactivateOrganizationForm(organizationName)
   const deactivateOrganization = useDeactivateOrganization()
   const ids = { name: useId(), password: useId() }
@@ -84,12 +89,12 @@ function DeactivateForm({ organizationId, organizationName, onClose }: Deactivat
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
         <p className="text-ink-2">
-          Type <strong className="font-[650] text-ink">{organizationName}</strong> to confirm.
+          {m.typeStart} <strong className="font-[650] text-ink">{organizationName}</strong> {m.typeEnd}
         </p>
-        <AuthField id={ids.name} label="Organization name" autoComplete="off" disabled={isPending} error={fieldError('confirm_name')} {...form.register('confirm_name')} />
+        <AuthField id={ids.name} label={m.organizationName} autoComplete="off" disabled={isPending} error={fieldError('confirm_name')} {...form.register('confirm_name')} />
         <AuthField
           id={ids.password}
-          label="Your password"
+          label={m.yourPassword}
           type="password"
           autoComplete="current-password"
           disabled={isPending}
@@ -100,10 +105,10 @@ function DeactivateForm({ organizationId, organizationName, onClose }: Deactivat
       </div>
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onClose}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button min-h-11 bg-coral-deep px-5 text-base text-white" disabled={isPending}>
-          {isPending ? 'Deactivating…' : 'Deactivate'}
+          {isPending ? m.deactivating : m.deactivate}
         </button>
       </footer>
     </form>

@@ -1,5 +1,7 @@
 import { siFacebook, siInstagram, siLinkedin, siX, siYoutube } from 'simple-icons'
 import { SITE } from '#/lib/site'
+import { useMessages } from '#/lib/i18n'
+import { socialLinksMessages } from './SocialLinks.messages'
 
 const SOCIAL = [
   { key: 'facebook', label: 'Facebook', icon: siFacebook },
@@ -19,8 +21,9 @@ const circle =
 
 /** Social profile icons from lib/site.ts. Profiles without a URL stay visible but quiet, and are not links. */
 export function SocialLinks({ size = 'md', className = '' }: { size?: 'md' | 'lg'; className?: string }) {
+  const m = useMessages(socialLinksMessages)
   return (
-    <ul className={`flex flex-wrap ${SIZES[size]} ${className}`} aria-label="Shigjetademy on social media">
+    <ul className={`flex flex-wrap ${SIZES[size]} ${className}`} aria-label={m.list}>
       {SOCIAL.map(({ key, label, icon }) => {
         const url = SITE.social[key]
         const svg = (
@@ -42,8 +45,8 @@ export function SocialLinks({ size = 'md', className = '' }: { size?: 'md' | 'lg
               </a>
             ) : (
               <span
-                aria-label={`${label} (coming soon)`}
-                title={`${label} · coming soon`}
+                aria-label={m.soon(label)}
+                title={m.soonTitle(label)}
                 className={`${circle} cursor-default opacity-45`}
               >
                 {svg}

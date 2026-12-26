@@ -7,6 +7,7 @@ import '@fontsource/martian-mono/400.css'
 import '@fontsource/martian-mono/500.css'
 import './index.css'
 import { queryClient } from '#/api/query-client'
+import { LocaleRoot } from '#/lib/i18n'
 import { AuthProvider } from '#/modules/auth/components/auth-provider'
 import { RouterProvider } from '@tanstack/react-router'
 import { Toaster } from 'react-hot-toast'
@@ -16,7 +17,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <LocaleRoot>
+          <RouterProvider router={router} />
+        </LocaleRoot>
         <Toaster
           position="top-right"
           toastOptions={{

@@ -6,6 +6,8 @@ import { LoadError } from '#/components/LoadError'
 import { SkeletonRows } from '#/components/SkeletonRows'
 import { getSectionNames, groupBySection } from '../utils/sections'
 import { MaterialItem } from './material-item'
+import { useMessages } from '#/lib/i18n'
+import { materialListMessages } from './material-list.messages'
 
 interface MaterialListProps {
   organizationId: string
@@ -16,9 +18,10 @@ interface MaterialListProps {
 
 /** The chosen space's materials, one block per section with General first */
 export function MaterialList({ organizationId, status, materials, onRetry }: MaterialListProps) {
+  const m = useMessages(materialListMessages)
   if (status === 'error') return <LoadError what="materials" onRetry={onRetry} />
   if (!materials) return <SkeletonRows />
-  if (materials.length === 0) return <EmptyMessage icon={BookOpen} title="No materials here yet." text="Files, links and notes shared with this group or course show here." />
+  if (materials.length === 0) return <EmptyMessage icon={BookOpen} title={m.noMaterialsHereYet} text={m.filesLinksAndNotes} />
   const sectionNames = getSectionNames(materials)
   return (
     <div className="grid gap-6">

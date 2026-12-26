@@ -1,0 +1,36 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const signupFormMessages = defineMessages({
+  en: {
+    step: "Step 1 of 2 · Your account",
+    title: "Create your account",
+    intro: "For schools, kindergartens, academies and lecturers. Your team joins later by invitation.",
+    firstName: "First name",
+    lastName: "Last name",
+    workEmail: "Work email",
+    emailPlaceholder: "you@school.edu",
+    password: "Password",
+    atLeast8: "At least 8 characters",
+    confirm: "Confirm password",
+    create: "Create account",
+    creating: "Creating your account…",
+    already: "Already have an account?",
+    logIn: "Log in",
+  },
+  sq: {
+    step: "Hapi 1 nga 2 · Llogaria juaj",
+    title: "Krijoni llogarinë tuaj",
+    intro: "Për shkolla, kopshte, akademi dhe ligjërues. Ekipi juaj bashkohet më vonë me ftesë.",
+    firstName: "Emri",
+    lastName: "Mbiemri",
+    workEmail: "Emaili i punës",
+    emailPlaceholder: "ju@shkolla.edu",
+    password: "Fjalëkalimi",
+    atLeast8: "Të paktën 8 karaktere",
+    confirm: "Konfirmoni fjalëkalimin",
+    create: "Krijo llogarinë",
+    creating: "Duke krijuar llogarinë…",
+    already: "Keni tashmë një llogari?",
+    logIn: "Hyr",
+  },
+})

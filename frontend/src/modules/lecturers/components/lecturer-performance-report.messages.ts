@@ -1,0 +1,38 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const lecturerPerformanceReportMessages = defineMessages({
+  en: {
+    sessionsTaught: "Sessions taught",
+    registersTaken: "Registers taken",
+    daysToMark: "Days to mark",
+    testsWithResults: "Tests with results",
+    noTermsAreSet: "No terms are set up, so this covers each group’s whole year so far.",
+    term: "Term",
+    groupOutcomes: "Group outcomes",
+    group: "Group",
+    students: "Students",
+    sessions: "Sessions",
+    average: "Average",
+    attendance: "Attendance",
+    openAttendance: "Open attendance",
+    countedIn: 'Counted up to today in',
+    below: (percent: string) => `Below ${percent}`,
+  },
+  sq: {
+    sessionsTaught: "Orë të dhëna",
+    registersTaken: "Regjistra të marrë",
+    daysToMark: "Ditë për vlerësim",
+    testsWithResults: "Teste me rezultate",
+    noTermsAreSet: "Nuk ka semestra të konfiguruar, prandaj kjo mbulon gjithë vitin e deritanishëm të çdo grupi.",
+    term: "Semestri",
+    groupOutcomes: "Rezultatet e grupeve",
+    group: "Grupi",
+    students: "Nxënës",
+    sessions: "Orë",
+    average: "Mesatarja",
+    attendance: "Prezenca",
+    openAttendance: "Hap prezencën",
+    countedIn: 'Llogaritur deri sot në',
+    below: (percent: string) => `Nën ${percent}`,
+  },
+})

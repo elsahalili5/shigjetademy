@@ -6,6 +6,8 @@ import { useTitle } from '#/lib/use-title'
 import { MODULES, moduleBySlug } from '#/lib/modules'
 import type { Module } from '#/lib/modules'
 import { NotFound } from '#/components/NotFound'
+import { useMessages } from '#/lib/i18n'
+import { moduleDetailMessages } from './-$slug.messages'
 
 export const Route = createFileRoute('/(app)/platform/$slug')({
   component: ModuleRoute,
@@ -23,6 +25,7 @@ function ModulePage({ slug }: { slug: string }) {
 }
 
 function ModuleDetail({ mod }: { mod: Module }) {
+  const m = useMessages(moduleDetailMessages)
   useTitle(`${mod.name} · Shigjetademy`)
   const Icon = mod.icon
   const index = MODULES.indexOf(mod)
@@ -34,7 +37,7 @@ function ModuleDetail({ mod }: { mod: Module }) {
       <PageHeader id="module-title" title={mod.name} intro={mod.intro}>
         <Link className="inline-flex items-center gap-2 font-semibold text-on-navy no-underline hover:underline" to="/platform" activeOptions={{ exact: true }}>
           <ArrowLeft size={16} strokeWidth={2.2} aria-hidden="true" />
-          All modules
+          {m.all}
         </Link>
       </PageHeader>
 
@@ -50,7 +53,7 @@ function ModuleDetail({ mod }: { mod: Module }) {
 
         <div className="grid grid-cols-2 gap-[clamp(32px,5vw,80px)] max-[760px]:grid-cols-1">
           <div data-reveal>
-            <h2 id="module-does">What you can do</h2>
+            <h2 id="module-does">{m.does}</h2>
             <ul className="[&_li]:flex [&_li]:gap-3 [&_li]:border-t [&_li]:border-rule [&_li]:py-3.5 [&_svg]:mt-1 [&_svg]:flex-none [&_svg]:text-green-deep">
               {mod.does.map((d) => (
                 <li key={d}>
@@ -62,7 +65,7 @@ function ModuleDetail({ mod }: { mod: Module }) {
           </div>
 
           <div data-reveal>
-            <h2>Who uses it</h2>
+            <h2>{m.who}</h2>
             <dl className="[&_div]:border-t [&_div]:border-rule [&_div]:py-3.5 [&_dt]:font-[650] [&_dd]:mt-1 [&_dd]:text-ink-2">
               {mod.who.map((w) => (
                 <div key={w.role}>
@@ -76,7 +79,7 @@ function ModuleDetail({ mod }: { mod: Module }) {
 
         {related.length > 0 && (
           <div className="mt-[clamp(56px,8vw,96px)]" data-reveal>
-            <h2>Works with</h2>
+            <h2>{m.works}</h2>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
               {related.map((m) => (
                 <li key={m.slug}>
@@ -92,7 +95,7 @@ function ModuleDetail({ mod }: { mod: Module }) {
           to="/platform/$slug" params={{ slug: next.slug }}
           data-reveal
         >
-          <span className="text-ink-3">Next module</span>
+          <span className="text-ink-3">{m.next}</span>
           <strong className="inline-flex items-center gap-3 font-display text-[clamp(1.6rem,3.4vw,2.6rem)] font-[650] tracking-[-0.03em]">
             {next.name}
             <ArrowRight className="transition-transform duration-200 ease-out group-hover:translate-x-1" size={20} strokeWidth={2.2} aria-hidden="true" />

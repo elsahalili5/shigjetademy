@@ -15,6 +15,8 @@ import { OnlineResultsSection } from './online-results-section'
 import { OnlineTestFacts } from './online-test-window'
 import { ResultsSheet } from './results-sheet'
 import { TestQuestionsSection } from './test-questions-section'
+import { useMessages } from '#/lib/i18n'
+import { testSheetPageMessages } from './test-sheet-page.messages'
 
 /** The group, and a paper test's day; an online test's times are in its facts panel */
 const getSheetSubtitle = ({ sheet, heldAt }: { sheet: TestSheet; heldAt: string }) =>
@@ -30,6 +32,7 @@ interface TestSheetPageProps {
 
 /** One test for its setters: what was set, and every student of the group with their result */
 export function TestSheetPage({ organizationId, testId }: TestSheetPageProps) {
+  const m = useMessages(testSheetPageMessages)
   const formatDateTime = useFormatDateTime()
   const sheet = useTestSheet({ organizationId, testId })
   const recordResults = useRecordResults({ organizationId, testId })
@@ -39,9 +42,9 @@ export function TestSheetPage({ organizationId, testId }: TestSheetPageProps) {
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader
         icon={FileQuestion}
-        title={sheet.data?.title ?? 'Test'}
-        subtitle={sheet.data ? getSheetSubtitle({ sheet: sheet.data, heldAt: formatDateTime(sheet.data.held_at) }) : 'A test for a group'}
-        backTo={{ to: '/dashboard/tests', label: 'Back to Tests' }}
+        title={sheet.data?.title ?? m.test}
+        subtitle={sheet.data ? getSheetSubtitle({ sheet: sheet.data, heldAt: formatDateTime(sheet.data.held_at) }) : m.aTestForA}
+        backTo={{ to: '/dashboard/tests', label: m.backToTests }}
       />
       <div className="grid max-w-[980px] min-w-0 gap-5 *:min-w-0 px-[clamp(20px,3.4vw,44px)] pb-10">
         <TestSheetContent organizationId={organizationId} sheet={sheet.data} recordResults={recordResults} status={sheet.status} isNotFound={isNotFound} onRetry={() => void sheet.refetch()} />
@@ -60,8 +63,9 @@ interface TestSheetContentProps {
 }
 
 function TestSheetContent({ organizationId, sheet, recordResults, status, isNotFound, onRetry }: TestSheetContentProps) {
+  const m = useMessages(testSheetPageMessages)
   if (!sheet) {
-    if (isNotFound) return <EmptyMessage icon={FileQuestion} title="Test not found." text="It may have been removed, or the link is old." />
+    if (isNotFound) return <EmptyMessage icon={FileQuestion} title={m.testNotFound} text={m.itMayHaveBeen} />
     if (status === 'error') return <LoadError what="test" onRetry={onRetry} />
     return <SkeletonRows />
   }
@@ -82,9 +86,9 @@ function TestSheetContent({ organizationId, sheet, recordResults, status, isNotF
         <span>{getPointsLabel(sheet.max_points)}</span>
       </p>
       {sheet.description ? <p className="whitespace-pre-wrap break-words">{sheet.description}</p> : null}
-      <SectionCard title="Results">
+      <SectionCard title={m.results}>
         {sheet.rows.length === 0 ? (
-          <EmptyMessage icon={FileQuestion} title="No students in this group." text="Students enrolled in the group show here with their results." />
+          <EmptyMessage icon={FileQuestion} title={m.noStudentsInThis} text={m.studentsEnrolledInThe} />
         ) : (
           // Keyed by the test and every saved result, so a save or a refetch with someone else's results starts the sheet from what is saved now
           <ResultsSheet key={getResultsKey(sheet)} sheet={sheet} recordResults={recordResults} />

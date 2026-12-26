@@ -7,6 +7,8 @@ import { useResultsForm } from '../hooks/use-results-form'
 import { toRecordInput } from '../utils/results-form'
 import type { ResultsFormValues } from '../utils/results-form'
 import { ResultRow } from './result-row'
+import { useMessages } from '#/lib/i18n'
+import { resultsSheetMessages } from './results-sheet.messages'
 
 const HEADER_CELL_CLASS = 'px-4 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
@@ -18,6 +20,7 @@ interface ResultsSheetProps {
 
 /** Every enrolled student's points, absence and note, saved together; read-only once the group is archived */
 export function ResultsSheet({ sheet, recordResults }: ResultsSheetProps) {
+  const m = useMessages(resultsSheetMessages)
   const form = useResultsForm({ maxPoints: sheet.max_points, rows: sheet.rows })
   const isReadOnly = !sheet.can_edit
   const isPending = recordResults.isPending
@@ -35,20 +38,20 @@ export function ResultsSheet({ sheet, recordResults }: ResultsSheetProps) {
   return (
     <form noValidate onSubmit={handleSubmit} onChange={handleChange}>
       <div className="w-full overflow-x-auto">
-        <table className="w-full border-collapse" aria-label={`Results for ${sheet.title}`}>
+        <table className="w-full border-collapse" aria-label={m.resultsFor({ title: sheet.title })}>
           <thead className="border-b border-rule">
             <tr>
               <th scope="col" className={HEADER_CELL_CLASS}>
-                Student
+                {m.student}
               </th>
               <th scope="col" className={HEADER_CELL_CLASS}>
                 Points / {sheet.max_points}
               </th>
               <th scope="col" className={HEADER_CELL_CLASS}>
-                Absent
+                {m.absent}
               </th>
               <th scope="col" className={HEADER_CELL_CLASS}>
-                Note
+                {m.note}
               </th>
             </tr>
           </thead>
@@ -64,11 +67,11 @@ export function ResultsSheet({ sheet, recordResults }: ResultsSheetProps) {
           {recordResults.error ? <FormAlert>{getErrorMessage(recordResults.error)}</FormAlert> : null}
           {recordResults.isSuccess ? (
             <p className="text-[0.93rem] font-[550] text-green-deep" role="status">
-              Results saved. Students see them now.
+              {m.resultsSavedStudentsSee}
             </p>
           ) : null}
           <button type="submit" className="button button--primary min-h-10 w-fit px-4 text-base" disabled={isPending}>
-            {isPending ? 'Saving…' : 'Save results'}
+            {isPending ? m.saving : m.saveResults}
           </button>
         </div>
       )}

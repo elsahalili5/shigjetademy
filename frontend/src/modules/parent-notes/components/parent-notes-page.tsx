@@ -5,6 +5,8 @@ import { useParentNoteConversations } from '../hooks/use-parent-note-conversatio
 import { useParentNoteGroups } from '../hooks/use-parent-note-groups'
 import { ParentNoteConversationList } from './parent-note-conversation-list'
 import { ParentNoteWorkspace } from './parent-note-workspace'
+import { useMessages } from '#/lib/i18n'
+import { parentNotesPageMessages } from './parent-notes-page.messages'
 
 interface ParentNotesPageProps {
   organizationId: string
@@ -12,6 +14,7 @@ interface ParentNotesPageProps {
 
 /** A lecturer's notes to the guardians of their students: conversations on the left, groups, students and the note on the right */
 export function ParentNotesPage({ organizationId }: ParentNotesPageProps) {
+  const m = useMessages(parentNotesPageMessages)
   const groups = useParentNoteGroups(organizationId)
   const conversations = useParentNoteConversations(organizationId)
   const [studentId, setStudentId] = useState<string | null>(null)
@@ -40,10 +43,10 @@ export function ParentNotesPage({ organizationId }: ParentNotesPageProps) {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={MessageSquareText} title="Student notes" subtitle="Write to a student’s parents or guardians and keep every note in one place.">
+      <DashboardPageHeader icon={MessageSquareText} title={m.studentNotes} subtitle={m.writeToAStudent}>
         <button type="button" className="button button--primary min-h-11 px-5 text-base" onClick={handleNewNote}>
           <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
-          New Note
+          {m.newNote}
         </button>
       </DashboardPageHeader>
 

@@ -6,9 +6,12 @@ import { formatCountdown, getCurrentGoal, getFocusTimerStatus } from '../utils/f
 import { FocusGoalCard } from './focus-goal-card'
 import { FocusTimerCard } from './focus-timer-card'
 import { FocusTipsCard } from './focus-tips-card'
+import { useMessages } from '#/lib/i18n'
+import { focusPageMessages } from './focus-page.messages'
 
 /** A student's focus timer: goals for the sitting, a length to pick, and a countdown that keeps running while they use the rest of the app */
 export function FocusPage() {
+  const m = useMessages(focusPageMessages)
   const focus = useFocusSession()
   const status = getFocusTimerStatus({ session: focus.session, isFinished: focus.isFinished })
   const countdown = formatCountdown(focus.remainingMs)
@@ -16,7 +19,7 @@ export function FocusPage() {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={Timer} title="Focus" subtitle="Set a goal, start the timer and work on one thing until it rings." />
+      <DashboardPageHeader icon={Timer} title={m.focus} subtitle={m.setAGoalStart} />
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10 min-[1080px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <FocusTimerCard
           status={status}

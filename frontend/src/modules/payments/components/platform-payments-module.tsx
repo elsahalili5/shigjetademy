@@ -8,19 +8,22 @@ import { formatMoney } from '#/lib/payment-terms'
 import { usePlatformPaymentsSummary } from '../hooks/use-payments-summary'
 import { PaymentTotalsView } from './payment-totals'
 import { TransactionsSection } from './transactions-section'
+import { useMessages } from '#/lib/i18n'
+import { platformPaymentsModuleMessages } from './platform-payments-module.messages'
 
 /** Payments for the platform admin: everything processed, Shigjetademy's fee, what is owed to institutions, each institution's share and every transaction */
 export function PlatformPaymentsModule() {
+  const m = useMessages(platformPaymentsModuleMessages)
   const summary = usePlatformPaymentsSummary()
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={Wallet} title="Payments" subtitle="Money processed across Shigjetademy" />
+      <DashboardPageHeader icon={Wallet} title={m.payments} subtitle={m.moneyProcessedAcrossShigjetademy} />
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        {summary.status === 'error' ? <LoadError what="payment totals" onRetry={() => void summary.refetch()} /> : null}
-        {summary.data ? <PaymentTotalsView totals={summary.data.totals} payableLabel="Owed to institutions" /> : null}
+        {summary.status === 'error' ? <LoadError what={m.paymentTotals} onRetry={() => void summary.refetch()} /> : null}
+        {summary.data ? <PaymentTotalsView totals={summary.data.totals} payableLabel={m.owedToInstitutions} /> : null}
         {summary.data ? (
-          <SectionCard title="By institution">
+          <SectionCard title={m.byInstitution}>
             <InstitutionBreakdown organizations={summary.data.organizations} />
           </SectionCard>
         ) : summary.status === 'pending' ? (
@@ -28,7 +31,7 @@ export function PlatformPaymentsModule() {
         ) : null}
         <section aria-labelledby="platform-transactions">
           <h2 id="platform-transactions" className="mb-2.5 text-[1.15rem] font-[650]">
-            Transactions
+            {m.transactions}
           </h2>
           <TransactionsSection organizationId={null} />
         </section>
@@ -42,16 +45,17 @@ interface InstitutionBreakdownProps {
 }
 
 function InstitutionBreakdown({ organizations }: InstitutionBreakdownProps) {
-  if (organizations.length === 0) return <p className="px-5 py-4 text-ink-2">No institution has been paid yet.</p>
+  const m = useMessages(platformPaymentsModuleMessages)
+  if (organizations.length === 0) return <p className="px-5 py-4 text-ink-2">{m.noInstitutionHasBeen}</p>
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse" aria-label="Commission by institution">
+      <table className="w-full border-collapse" aria-label={m.commissionByInstitution}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className="px-5 py-3 text-left text-[0.87rem] font-[650] text-ink-3">
-              Institution
+              {m.institution}
             </th>
-            {['Collected', 'Refunded', 'Platform fee', 'Owed to institution'].map((heading) => (
+            {[m.collected, m.refunded, m.platformFee, m.owedToInstitution].map((heading) => (
               <th key={heading} scope="col" className="px-5 py-3 text-right text-[0.87rem] font-[650] text-ink-3">
                 {heading}
               </th>

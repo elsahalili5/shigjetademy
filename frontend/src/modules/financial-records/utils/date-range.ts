@@ -1,15 +1,24 @@
 import type { RecordsRange } from '@shigjetademy/shared/financial-records'
+import { localized } from '#/lib/i18n'
 
 export const RANGE_PRESETS = ['this-month', 'last-month', 'this-year', 'last-year'] as const
 
 export type RangePreset = (typeof RANGE_PRESETS)[number]
 
-export const RANGE_PRESET_LABELS = {
-  'this-month': 'This month',
-  'last-month': 'Last month',
-  'this-year': 'This year',
-  'last-year': 'Last year',
-} as const satisfies Record<RangePreset, string>
+export const RANGE_PRESET_LABELS = localized({
+  en: {
+    'this-month': 'This month',
+    'last-month': 'Last month',
+    'this-year': 'This year',
+    'last-year': 'Last year',
+  } satisfies Record<RangePreset, string>,
+  sq: {
+    'this-month': "Këtë muaj",
+    'last-month': "Muajin e kaluar",
+    'this-year': "Këtë vit",
+    'last-year': "Vitin e kaluar",
+  },
+})
 
 const pad = (value: number) => String(value).padStart(2, '0')
 

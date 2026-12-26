@@ -16,6 +16,8 @@ import { DiscussionBubble } from './discussion-bubble'
 import { DiscussionReplyBox } from './discussion-reply-box'
 import { DiscussionReplyItem } from './discussion-reply-item'
 import { DiscussionTopicActions } from './discussion-topic-actions'
+import { useMessages, localized } from '#/lib/i18n'
+import { discussionDetailMessages } from './discussion-detail.messages'
 
 interface DiscussionDetailPaneProps {
   organizationId: string
@@ -32,11 +34,24 @@ export function DiscussionDetailPane({ organizationId, topicId }: DiscussionDeta
 }
 
 /** Why the member can't reply, or null when they can */
+const BLOCKED_HINTS = localized({
+  en: {
+    removed: 'This topic was removed.',
+    archived: (kind: 'GROUP' | 'COURSE') => `This ${kind === 'GROUP' ? 'group' : 'course'} is archived, so it takes no new replies.`,
+    locked: 'This topic is locked. It takes no new replies.',
+  },
+  sq: {
+    removed: 'Kjo temë u hoq.',
+    archived: (kind: 'GROUP' | 'COURSE') => `Ky ${kind === 'GROUP' ? 'grup' : 'kurs'} është arkivuar, prandaj nuk merr përgjigje të reja.`,
+    locked: 'Kjo temë është e kyçur. Nuk merr përgjigje të reja.',
+  },
+})
+
 const getBlockedHint = (topic: DiscussionTopicDetail) => {
   if (topic.can_reply) return null
-  if (topic.status === 'REMOVED') return 'This topic was removed.'
-  if (topic.is_space_archived) return `This ${topic.space.kind === 'GROUP' ? 'group' : 'course'} is archived, so it takes no new replies.`
-  return 'This topic is locked. It takes no new replies.'
+  if (topic.status === 'REMOVED') return BLOCKED_HINTS.removed
+  if (topic.is_space_archived) return BLOCKED_HINTS.archived(topic.space.kind)
+  return BLOCKED_HINTS.locked
 }
 
 interface LoadedTopicProps {
@@ -45,6 +60,7 @@ interface LoadedTopicProps {
 }
 
 function LoadedTopic({ organizationId, topic }: LoadedTopicProps) {
+  const m = useMessages(discussionDetailMessages)
   const formatDateTime = useFormatDateTime()
   const formatDate = useFormatDate()
   const formatTime = useFormatTime()
@@ -74,13 +90,13 @@ function LoadedTopic({ organizationId, topic }: LoadedTopicProps) {
       <header className="grid gap-3 border-b border-rule px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <h2 id="discussion-title" className={`min-w-0 flex-1 text-[1.35rem] leading-tight font-[680] tracking-[-0.02em] break-words ${isRemoved ? 'font-normal text-ink-3 italic' : ''}`}>
-            {isRemoved ? 'Removed topic' : topic.title}
+            {isRemoved ? m.removedTopic : topic.title}
           </h2>
           <span className="flex flex-wrap items-center gap-1.5">
             <TopicChips isPinned={topic.is_pinned} isLocked={topic.is_locked} isSpaceArchived={topic.is_space_archived} />
           </span>
         </div>
-        <ul aria-label="About this topic" className="flex flex-wrap items-center gap-2 text-[0.88rem]">
+        <ul aria-label={m.aboutThisTopic} className="flex flex-wrap items-center gap-2 text-[0.88rem]">
           <li className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-green-wash px-3 py-1 font-semibold text-green-deep">
             <SpaceIcon className="flex-none" size={14} strokeWidth={2} aria-hidden="true" />
             <span className="truncate">{getSpaceLabel(topic.space)}</span>
@@ -115,7 +131,7 @@ function LoadedTopic({ organizationId, topic }: LoadedTopicProps) {
           </DiscussionBubble>
         </div>
         {topic.replies.length > 0 ? (
-          <ul aria-label="Replies" className="grid">
+          <ul aria-label={m.replies} className="grid">
             {topic.replies.map((reply, index) => {
               const { isNewDay, isFirst, isLast } = runOf(index + 1)
               return (
@@ -135,7 +151,7 @@ function LoadedTopic({ organizationId, topic }: LoadedTopicProps) {
             })}
           </ul>
         ) : null}
-        {topic.replies.length === 0 && !isRemoved ? <p className="pt-4 text-center text-[0.95rem] text-ink-3">No replies yet.</p> : null}
+        {topic.replies.length === 0 && !isRemoved ? <p className="pt-4 text-center text-[0.95rem] text-ink-3">{m.noRepliesYet}</p> : null}
       </div>
 
       {hasTopicActions(topic) ? <DiscussionTopicActions organizationId={organizationId} topic={topic} onEdit={() => editDialogRef.current?.showModal()} /> : null}
@@ -159,8 +175,9 @@ function DayHeading({ label }: DayHeadingProps) {
 }
 
 function DetailSkeleton() {
+  const m = useMessages(discussionDetailMessages)
   return (
-    <div className="grid flex-1 content-start gap-4 px-5 py-5" aria-busy="true" aria-label="Loading">
+    <div className="grid flex-1 content-start gap-4 px-5 py-5" aria-busy="true" aria-label={m.loading}>
       <span className="h-6 w-2/3 animate-pulse rounded bg-mist" aria-hidden="true" />
       <span className="h-4 w-1/2 animate-pulse rounded bg-mist" aria-hidden="true" />
       <span className="h-24 w-full animate-pulse rounded-2xl bg-mist" aria-hidden="true" />
@@ -170,11 +187,12 @@ function DetailSkeleton() {
 
 /** What the topic side shows before a topic is picked */
 export function NoDiscussionSelected() {
+  const m = useMessages(discussionDetailMessages)
   return (
     <div className="grid flex-1 place-content-center justify-items-center gap-2 px-5 py-16 text-center text-ink-2">
       <MessagesSquare className="text-ink-3" size={26} strokeWidth={1.6} aria-hidden="true" />
-      <p className="font-semibold text-ink">Pick a topic</p>
-      <p>Choose one on the left, or start a new topic.</p>
+      <p className="font-semibold text-ink">{m.pickATopic}</p>
+      <p>{m.chooseOneOnThe}</p>
     </div>
   )
 }

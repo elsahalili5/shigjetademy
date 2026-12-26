@@ -6,7 +6,9 @@ import { SkeletonRows } from '#/components/SkeletonRows'
 import { fullName } from '#/lib/full-name'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import { ROLE_LABELS } from '#/modules/auth/utils/role-labels'
-import { REMOVED_MESSAGE_LABEL } from '../utils/removed-message-label'
+import { REMOVED_MESSAGE } from '../utils/removed-message-label'
+import { localized, useMessages } from '#/lib/i18n'
+import { conversationListMessages } from './conversation-list.messages'
 
 interface ConversationListProps {
   status: 'pending' | 'error' | 'success'
@@ -24,19 +26,22 @@ type GetPreviewParams = {
 /** The last message under a conversation's name: the member's own start with "You:", and a removed one shows only that it was removed */
 const getPreview = ({ lastMessage, otherMembershipId }: GetPreviewParams) => {
   if (!lastMessage) return ''
-  if (lastMessage.status === 'REMOVED') return REMOVED_MESSAGE_LABEL
-  return `${lastMessage.sender_membership_id === otherMembershipId ? '' : 'You: '}${lastMessage.body}`
+  if (lastMessage.status === 'REMOVED') return REMOVED_MESSAGE.label
+  return `${lastMessage.sender_membership_id === otherMembershipId ? '' : PREVIEW_COPY.you}${lastMessage.body}`
 }
+
+const PREVIEW_COPY = localized({ en: { you: 'You: ' }, sq: { you: 'Ju: ' } })
 
 /** The member's conversations, newest first; the unread ones carry a dot and their count */
 export function ConversationList({ status, conversations, selectedId, onSelect, onRetry }: ConversationListProps) {
+  const m = useMessages(conversationListMessages)
   const formatDateTime = useFormatDateTime()
 
   if (status === 'error') return <LoadError what="conversations" onRetry={onRetry} />
   if (!conversations) return <SkeletonRows />
-  if (conversations.length === 0) return <EmptyMessage icon={Inbox} title="No messages yet." text="Start a conversation with New message." />
+  if (conversations.length === 0) return <EmptyMessage icon={Inbox} title={m.noMessagesYet} text={m.startAConversationWith} />
   return (
-    <ul aria-label="Conversations">
+    <ul aria-label={m.conversations}>
       {conversations.map((conversation) => {
         const { other, last_message: lastMessage } = conversation
         const isSelected = conversation.id === selectedId

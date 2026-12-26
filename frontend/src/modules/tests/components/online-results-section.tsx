@@ -14,6 +14,8 @@ import type { OnlineTestPhase } from '../utils/online-test-phase'
 import { AttemptReviewDialog } from './attempt-review-dialog'
 import { TestBadge } from './test-badge'
 import type { TestBadgeTone } from './test-badge'
+import { useMessages, localized } from '#/lib/i18n'
+import { onlineResultsSectionMessages } from './online-results-section.messages'
 
 const HEADER_CELL_CLASS = 'px-4 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
@@ -28,6 +30,7 @@ interface OnlineResultsSectionProps {
 
 /** Every student of the group with where they are on the online test, their answers to review and mark, and releasing everyone's results once it closes */
 export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSectionProps) {
+  const m = useMessages(onlineResultsSectionMessages)
   const release = useReleaseResults({ organizationId, testId: sheet.id })
   const [reviewed, setReviewed] = useState<TestStudent | null>(null)
   const reviewDialogRef = useRef<HTMLDialogElement>(null)
@@ -53,11 +56,11 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
   return (
     <>
       <SectionCard
-        title="Students"
+        title={m.students}
         action={
           canRelease && !isConfirmingRelease ? (
             <button type="button" className="button button--primary min-h-10 px-4 text-base" disabled={release.isPending} onClick={() => setIsConfirmingRelease(true)}>
-              Release results
+              {m.releaseResults}
             </button>
           ) : null
         }
@@ -66,7 +69,7 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
         <ReleaseNote sheet={sheet} phase={phase} unmarked={unmarked} />
         {isConfirmingRelease ? (
           <div className="border-b border-rule px-5 py-3">
-            <ConfirmGroup label="Release results" question="Send every student their result? Those who didn’t start count as absent." confirmLabel="Release" onConfirm={handleRelease} onCancel={() => setIsConfirmingRelease(false)} />
+            <ConfirmGroup label={m.releaseResults} question={m.sendEveryStudentTheir} confirmLabel={m.release} onConfirm={handleRelease} onCancel={() => setIsConfirmingRelease(false)} />
           </div>
         ) : null}
         {release.error ? (
@@ -75,23 +78,23 @@ export function OnlineResultsSection({ organizationId, sheet }: OnlineResultsSec
           </div>
         ) : null}
         {sheet.rows.length === 0 ? (
-          <EmptyMessage icon={Users} title="No students in this group." text="Students enrolled in the group show here with their attempts." />
+          <EmptyMessage icon={Users} title={m.noStudentsInThis} text={m.studentsEnrolledInThe} />
         ) : (
           <div className="w-full overflow-x-auto">
-            <table className="w-full border-collapse" aria-label={`Attempts at ${sheet.title}`}>
+            <table className="w-full border-collapse" aria-label={m.attemptsAt({ title: sheet.title })}>
               <thead className="border-b border-rule">
                 <tr>
                   <th scope="col" className={HEADER_CELL_CLASS}>
-                    Student
+                    {m.student}
                   </th>
                   <th scope="col" className={HEADER_CELL_CLASS}>
-                    Status
+                    {m.status}
                   </th>
                   <th scope="col" className={`${HEADER_CELL_CLASS} text-right`}>
-                    Points
+                    {m.points}
                   </th>
                   <th scope="col" className={HEADER_CELL_CLASS}>
-                    <span className="sr-only">Answers</span>
+                    <span className="sr-only">{m.answers}</span>
                   </th>
                 </tr>
               </thead>
@@ -121,11 +124,38 @@ function ReleaseNote({ sheet, phase, unmarked }: ReleaseNoteProps) {
   return <p className="border-b border-rule px-5 py-3 text-[0.93rem] text-ink-2">{text}</p>
 }
 
+const RESULTS_COPY = localized({
+  en: {
+    released: 'Results released. Students and the gradebook have them; a later mark changes the result.',
+    releaseWhenClosed: 'Release the results once the test closes.',
+    toMark: (count: number) => `${count} written ${count === 1 ? 'answer' : 'answers'} to mark before releasing.`,
+    allMarked: 'Everything is marked. Release the results when you’re ready.',
+    absent: 'Absent',
+    didntStart: 'Didn’t start',
+    notStarted: 'Not started',
+    taking: 'Taking it now',
+    submitted: 'Submitted',
+    countToMark: (count: number) => `${count} to mark`,
+  },
+  sq: {
+    released: 'Rezultatet u publikuan. Nxënësit dhe regjistri i notave i kanë; një vlerësim i mëvonshëm e ndryshon rezultatin.',
+    releaseWhenClosed: 'Publikojini rezultatet sapo testi të mbyllet.',
+    toMark: (count: number) => `${count} ${count === 1 ? 'përgjigje me shkrim' : 'përgjigje me shkrim'} për t’u vlerësuar para publikimit.`,
+    allMarked: 'Gjithçka është vlerësuar. Publikojini rezultatet kur të jeni gati.',
+    absent: 'Mungoi',
+    didntStart: 'Nuk e nisi',
+    notStarted: 'Pa nisur',
+    taking: 'Duke e bërë tani',
+    submitted: 'Dorëzuar',
+    countToMark: (count: number) => `${count} për t’u vlerësuar`,
+  },
+})
+
 const getReleaseNote = ({ isReleased, phase, unmarked }: { isReleased: boolean; phase: OnlineTestPhase; unmarked: number }) => {
-  if (isReleased) return 'Results released. Students and the gradebook have them; a later mark changes the result.'
-  if (phase !== 'CLOSED') return 'Release the results once the test closes.'
-  if (unmarked > 0) return `${unmarked} written ${unmarked === 1 ? 'answer' : 'answers'} to mark before releasing.`
-  return 'Everything is marked. Release the results when you’re ready.'
+  if (isReleased) return RESULTS_COPY.released
+  if (phase !== 'CLOSED') return RESULTS_COPY.releaseWhenClosed
+  if (unmarked > 0) return RESULTS_COPY.toMark(unmarked)
+  return RESULTS_COPY.allMarked
 }
 
 interface AttemptRowProps {
@@ -136,6 +166,7 @@ interface AttemptRowProps {
 }
 
 function AttemptRow({ row, phase, maxPoints, onReview }: AttemptRowProps) {
+  const m = useMessages(onlineResultsSectionMessages)
   const name = fullName(row.student)
   return (
     <tr className="border-b border-rule last:border-b-0">
@@ -148,8 +179,8 @@ function AttemptRow({ row, phase, maxPoints, onReview }: AttemptRowProps) {
       <td className={`${CELL_CLASS} text-right font-semibold whitespace-nowrap tabular-nums`}>{getPointsCell({ row, maxPoints })}</td>
       <td className={`${CELL_CLASS} text-right`}>
         {row.attempt ? (
-          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Answers of ${name}`} onClick={onReview}>
-            {row.attempt.unmarked_count > 0 ? 'Mark' : 'Answers'}
+          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={m.answersOf({ name })} onClick={onReview}>
+            {row.attempt.unmarked_count > 0 ? m.mark : m.answers}
           </button>
         ) : null}
       </td>
@@ -163,11 +194,11 @@ type AttemptStatus = {
 }
 
 const getAttemptStatus = ({ row, phase }: { row: TestSheetRow; phase: OnlineTestPhase }): AttemptStatus => {
-  if (row.result?.is_absent) return { label: 'Absent', tone: 'kraft' }
-  if (!row.attempt) return phase === 'CLOSED' ? { label: 'Didn’t start', tone: 'kraft' } : { label: 'Not started', tone: 'muted' }
-  if (row.attempt.status === 'IN_PROGRESS') return { label: 'Taking it now', tone: 'amber' }
-  if (row.attempt.unmarked_count > 0) return { label: `${row.attempt.unmarked_count} to mark`, tone: 'coral' }
-  return { label: 'Submitted', tone: 'green' }
+  if (row.result?.is_absent) return { label: RESULTS_COPY.absent, tone: 'kraft' }
+  if (!row.attempt) return phase === 'CLOSED' ? { label: RESULTS_COPY.didntStart, tone: 'kraft' } : { label: RESULTS_COPY.notStarted, tone: 'muted' }
+  if (row.attempt.status === 'IN_PROGRESS') return { label: RESULTS_COPY.taking, tone: 'amber' }
+  if (row.attempt.unmarked_count > 0) return { label: RESULTS_COPY.countToMark(row.attempt.unmarked_count), tone: 'coral' }
+  return { label: RESULTS_COPY.submitted, tone: 'green' }
 }
 
 interface AttemptStatusBadgeProps {
@@ -193,12 +224,13 @@ interface AttemptCountsProps {
 
 /** How many have submitted, are taking it now and haven't started */
 function AttemptCounts({ rows }: AttemptCountsProps) {
+  const m = useMessages(onlineResultsSectionMessages)
   const submitted = rows.filter((row) => row.attempt?.status === 'SUBMITTED').length
   const taking = rows.filter((row) => row.attempt?.status === 'IN_PROGRESS').length
   const counts = [
-    { label: 'Submitted', value: submitted },
-    { label: 'Taking it now', value: taking },
-    { label: 'Not started', value: rows.length - submitted - taking },
+    { label: m.submitted, value: submitted },
+    { label: m.takingItNow, value: taking },
+    { label: m.notStarted, value: rows.length - submitted - taking },
   ]
   return (
     <dl className="grid grid-cols-3 border-b border-rule">

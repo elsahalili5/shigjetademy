@@ -4,6 +4,7 @@ import { createSmtpTransport, sendInvitationEmail } from './mailer.ts'
 
 const invitation = {
   to: 'arta@student.test',
+  locale: 'en',
   inviterName: 'Drita Krasniqi',
   inviterEmail: 'drita@oxford.test',
   organizationName: 'Oxford <Academy>',
@@ -36,6 +37,19 @@ describe('sendInvitationEmail', () => {
     expect(email?.html).toContain('href="http://localhost:5173/invite/abc123"')
     expect(email?.html).toContain('Oxford &lt;Academy&gt;')
     expect(email?.html).not.toContain('Oxford <Academy>')
+  })
+})
+
+describe('an email in Albanian', () => {
+  it('writes the invitation, its role and its expiry in Albanian, sent through Shigjetademy', async () => {
+    await sendInvitationEmail({ ...invitation, locale: 'sq' })
+    const [email] = sentEmails()
+
+    expect(email).toMatchObject({ from: { name: 'Drita Krasniqi përmes Shigjetademy' }, subject: 'Jeni ftuar t’i bashkoheni Oxford <Academy>' })
+    expect(email?.text).toContain('si nxënës')
+    expect(email?.text).toContain('7 nëntor 2026')
+    expect(email?.html).toContain('<html lang="sq">')
+    expect(email?.html).toContain('Pranoni ftesën')
   })
 })
 

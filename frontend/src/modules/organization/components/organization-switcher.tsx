@@ -6,6 +6,8 @@ import { useSwitchOrganization } from '#/modules/auth/hooks/use-switch-organizat
 import { ROLE_LABELS } from '#/modules/auth/utils/role-labels'
 import type { SessionMembership } from '#/modules/auth/utils/session-user'
 import { OrganizationMark } from './organization-mark'
+import { useMessages } from '#/lib/i18n'
+import { organizationSwitcherMessages } from './organization-switcher.messages'
 
 const MENU_ITEM_SELECTOR = '[role^="menuitem"]'
 
@@ -51,6 +53,7 @@ interface OrganizationSwitcherProps {
 
 /** The organization card at the top of the sidebar; it opens a menu of the user's organizations */
 export function OrganizationSwitcher({ memberships, activeMembership }: OrganizationSwitcherProps) {
+  const m = useMessages(organizationSwitcherMessages)
   const switchOrganization = useSwitchOrganization()
   const [menuState, setMenuState] = useState<MenuState>('closed')
   const containerRef = useRef<HTMLDivElement>(null)
@@ -119,7 +122,7 @@ export function OrganizationSwitcher({ memberships, activeMembership }: Organiza
         ref={buttonRef}
         type="button"
         className="flex w-full items-center gap-3 rounded-xl bg-navy-2 px-3 py-2.5 text-left transition-colors duration-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-green"
-        aria-label={`Switch organization. Current: ${organization.name}, ${roleLabel}`}
+        aria-label={m.switchCurrent({ name: organization.name, role: roleLabel })}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
@@ -139,7 +142,7 @@ export function OrganizationSwitcher({ memberships, activeMembership }: Organiza
           ref={menuState === 'openOnLast' ? focusLastItem : focusCheckedItem}
           id={menuId}
           role="menu"
-          aria-label="Organizations"
+          aria-label={m.organizations}
           className="absolute inset-x-0 top-full z-20 mt-1.5 grid max-h-[min(60svh,420px)] gap-0.5 overflow-y-auto rounded-xl bg-white p-1.5 shadow-card"
           onKeyDown={handleMenuKeyDown}
         >
@@ -160,7 +163,7 @@ export function OrganizationSwitcher({ memberships, activeMembership }: Organiza
               className="flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 font-semibold text-ink no-underline transition-colors duration-150 hover:bg-mist focus-visible:bg-mist focus-visible:outline-none"
             >
               <Plus className="flex-none text-green-deep" size={16} strokeWidth={2.2} aria-hidden="true" />
-              Create organization
+              {m.createOrganization}
             </Link>
           </li>
         </ul>

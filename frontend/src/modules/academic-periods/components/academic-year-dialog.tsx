@@ -7,6 +7,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useAcademicYearForm } from '../hooks/use-academic-year-form'
 import { useSaveAcademicYear } from '../hooks/use-save-academic-year'
+import { useMessages } from '#/lib/i18n'
+import { academicYearDialogMessages } from './academic-year-dialog.messages'
 
 export type AcademicYearDialogMode = { kind: 'add'; isFirst: boolean } | { kind: 'edit'; year: AcademicYear }
 
@@ -20,6 +22,7 @@ interface AcademicYearDialogProps {
 }
 
 export function AcademicYearDialog({ dialogRef, organizationId, mode, formSession, onSaved }: AcademicYearDialogProps) {
+  const m = useMessages(academicYearDialogMessages)
   const isEditing = mode.kind === 'edit'
   // A new key per open remounts the form, so it starts from that mode's values
   const formKey = `${isEditing ? mode.year.id : 'add'}-${formSession}`
@@ -34,8 +37,8 @@ export function AcademicYearDialog({ dialogRef, organizationId, mode, formSessio
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={isEditing ? `Edit ${mode.year.name}` : 'Add a school year'}
-      subtitle="The dates your organization teaches between, from the first day to the last."
+      title={isEditing ? m.editName({ name: mode.year.name }) : m.addASchoolYear}
+      subtitle={m.theDatesYourOrganization}
       onClose={handleClose}
     >
       <AcademicYearForm key={formKey} organizationId={organizationId} mode={mode} onSaved={handleSaved} onCancel={handleClose} />
@@ -51,6 +54,7 @@ interface AcademicYearFormProps {
 }
 
 function AcademicYearForm({ organizationId, mode, onSaved, onCancel }: AcademicYearFormProps) {
+  const m = useMessages(academicYearDialogMessages)
   const year = mode.kind === 'edit' ? mode.year : undefined
   const isFirst = mode.kind === 'add' && mode.isFirst
   const yearForm = useAcademicYearForm({ year, isFirst })
@@ -71,10 +75,10 @@ function AcademicYearForm({ organizationId, mode, onSaved, onCancel }: AcademicY
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
         <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
-          <AuthField id={ids.start} label="Starts" type="date" disabled={isPending} error={fieldError('start_date')} {...yearForm.startDateField} />
-          <AuthField id={ids.end} label="Ends" type="date" disabled={isPending} error={fieldError('end_date')} {...yearForm.endDateField} />
+          <AuthField id={ids.start} label={m.starts} type="date" disabled={isPending} error={fieldError('start_date')} {...yearForm.startDateField} />
+          <AuthField id={ids.end} label={m.ends} type="date" disabled={isPending} error={fieldError('end_date')} {...yearForm.endDateField} />
         </div>
-        <AuthField id={ids.name} label="Name" autoComplete="off" placeholder="2026–27" disabled={isPending} error={fieldError('name')} {...form.register('name')} />
+        <AuthField id={ids.name} label={m.name} autoComplete="off" placeholder="2026–27" disabled={isPending} error={fieldError('name')} {...form.register('name')} />
         <div className="flex items-start gap-3 rounded-xl border border-rule-strong px-3.5 py-3 has-disabled:bg-mist/60">
           {isCurrentLocked ? (
             <input id={ids.isCurrent} type="checkbox" className="mt-1 size-4 accent-green-deep" aria-describedby={ids.currentHint} checked disabled readOnly />
@@ -90,7 +94,7 @@ function AcademicYearForm({ organizationId, mode, onSaved, onCancel }: AcademicY
           )}
           <span className="grid gap-0.5">
             <label htmlFor={ids.isCurrent} className="font-semibold">
-              Current year
+              {m.currentYear}
             </label>
             <span id={ids.currentHint} className="text-[0.93rem] text-ink-3">
               <CurrentYearHint isFirst={isFirst} isCurrent={!!year?.is_current} />
@@ -103,10 +107,10 @@ function AcademicYearForm({ organizationId, mode, onSaved, onCancel }: AcademicY
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {year ? 'Save changes' : 'Add year'}
+          {year ? m.saveChanges : m.addYear}
         </button>
       </footer>
     </form>
@@ -119,7 +123,8 @@ interface CurrentYearHintProps {
 }
 
 function CurrentYearHint({ isFirst, isCurrent }: CurrentYearHintProps) {
-  if (isFirst) return <>Your first year is always the current one.</>
-  if (isCurrent) return <>To change this, make another year current.</>
-  return <>The current year stops being current.</>
+  const m = useMessages(academicYearDialogMessages)
+  if (isFirst) return <>{m.yourFirstYearIs}</>
+  if (isCurrent) return <>{m.toChangeThisMake}</>
+  return <>{m.theCurrentYearStops}</>
 }

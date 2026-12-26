@@ -6,6 +6,8 @@ import { useUpdateTest } from '../hooks/use-update-test'
 import { toTestFormValues, toUpdateTestInput } from '../utils/test-form'
 import type { TestFormValues } from '../utils/test-form'
 import { TestFormFields } from './test-form-fields'
+import { useMessages } from '#/lib/i18n'
+import { testEditDialogMessages } from './test-edit-dialog.messages'
 
 interface TestEditDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -16,6 +18,7 @@ interface TestEditDialogProps {
 
 /** Change a test's details; its group stays */
 export function TestEditDialog({ dialogRef, organizationId, test, timeZone }: TestEditDialogProps) {
+  const m = useMessages(testEditDialogMessages)
   const form = useTestForm(toTestFormValues({ test, timeZone }))
   const updateTest = useUpdateTest({ organizationId, testId: test.id })
 
@@ -30,8 +33,8 @@ export function TestEditDialog({ dialogRef, organizationId, test, timeZone }: Te
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title="Edit test" subtitle="Changes show to the group’s students right away." onClose={handleClose}>
-      <TestFormFields form={form} submitLabel="Save changes" timeZone={timeZone} canChooseFormat={false} isPending={updateTest.isPending} error={updateTest.error} onSubmit={handleSubmit} onCancel={handleClose} />
+    <FormDialog dialogRef={dialogRef} title={m.editTest} subtitle={m.changesShowToThe} onClose={handleClose}>
+      <TestFormFields form={form} submitLabel={m.saveChanges} timeZone={timeZone} canChooseFormat={false} isPending={updateTest.isPending} error={updateTest.error} onSubmit={handleSubmit} onCancel={handleClose} />
     </FormDialog>
   )
 }

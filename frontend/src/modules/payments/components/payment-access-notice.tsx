@@ -4,6 +4,8 @@ import type { StudentAccess } from '@shigjetademy/shared/payments'
 import { useFormatDay } from '#/lib/use-format-date'
 import { useStudentAccess } from '../hooks/use-student-access'
 import { formatAmounts } from '../utils/format-amounts'
+import { useMessages } from '#/lib/i18n'
+import { paymentAccessNoticeMessages } from './payment-access-notice.messages'
 
 interface PaymentAccessNoticeProps {
   organizationId: string
@@ -36,26 +38,28 @@ interface AccessNoticeProps {
 }
 
 function GraceNotice({ access }: AccessNoticeProps) {
+  const m = useMessages(paymentAccessNoticeMessages)
   const formatDay = useFormatDay()
   return (
     <div role="status" className="flex items-start gap-3 rounded-xl bg-kraft-wash px-4 py-3 text-kraft-ink">
       <CircleAlert size={19} strokeWidth={1.9} className="mt-0.5 flex-none" aria-hidden="true" />
       <p>
-        <strong className="font-semibold">{formatAmounts(access.overdue)} is overdue</strong>
-        {access.overdue_since ? ` since ${formatDay(access.overdue_since)}` : ''}. Learning access stays open for {PAYMENT_GRACE_DAYS} days after the due date
-        {access.suspends_on ? <>, and pauses on {formatDay(access.suspends_on)} if it is still unpaid</> : null}.
+        <strong className="font-semibold">{m.overdue(formatAmounts(access.overdue))}</strong>
+        {access.overdue_since ? m.since(formatDay(access.overdue_since)) : ''}{m.graceStays(PAYMENT_GRACE_DAYS)}
+        {access.suspends_on ? m.pausesOn(formatDay(access.suspends_on)) : null}.
       </p>
     </div>
   )
 }
 
 function SuspendedNotice({ access }: AccessNoticeProps) {
+  const m = useMessages(paymentAccessNoticeMessages)
   return (
     <div role="alert" className="flex items-start gap-3 rounded-xl bg-coral-wash px-4 py-3 text-coral-deep">
       <Lock size={19} strokeWidth={1.9} className="mt-0.5 flex-none" aria-hidden="true" />
       <p>
-        <strong className="font-semibold">Learning access is paused</strong> because a payment has been overdue for more than {PAYMENT_GRACE_DAYS} days. Outstanding:{' '}
-        <strong className="font-semibold">{formatAmounts(access.outstanding)}</strong>. Pay below and access comes back as soon as the payment is confirmed.
+        <strong className="font-semibold">{m.paused}</strong>{m.pausedBecause(PAYMENT_GRACE_DAYS)}
+        <strong className="font-semibold">{formatAmounts(access.outstanding)}</strong>{m.payBelow}
       </p>
     </div>
   )
@@ -63,13 +67,14 @@ function SuspendedNotice({ access }: AccessNoticeProps) {
 
 /** A public school's overdue invoice: what is owed, and nothing about access, which is never paused there */
 function OverdueNotice({ access }: AccessNoticeProps) {
+  const m = useMessages(paymentAccessNoticeMessages)
   const formatDay = useFormatDay()
   return (
     <div role="status" className="flex items-start gap-3 rounded-xl bg-kraft-wash px-4 py-3 text-kraft-ink">
       <CircleAlert size={19} strokeWidth={1.9} className="mt-0.5 flex-none" aria-hidden="true" />
       <p>
-        <strong className="font-semibold">{formatAmounts(access.overdue)} is overdue</strong>
-        {access.overdue_since ? ` since ${formatDay(access.overdue_since)}` : ''}. Please pay it when you can.
+        <strong className="font-semibold">{m.overdue(formatAmounts(access.overdue))}</strong>
+        {access.overdue_since ? m.since(formatDay(access.overdue_since)) : ''}{m.pleasePay}
       </p>
     </div>
   )

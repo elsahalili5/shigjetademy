@@ -8,9 +8,12 @@ import type { RegisterFormValues } from '../hooks/use-register-form'
 import { AuthField } from './auth-field'
 import { CheckEmail } from './check-email'
 import { SubmitButton } from './auth-form-parts'
+import { useMessages } from '#/lib/i18n'
+import { signupFormMessages } from './signup-form.messages'
 
 /** Sign-up for education providers: the account comes first and waits for its emailed link; the organization is the next step */
 export function SignupForm() {
+  const m = useMessages(signupFormMessages)
   const registerForm = useRegisterForm()
   const register = useRegister()
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -37,15 +40,15 @@ export function SignupForm() {
 
   return (
     <>
-      <p className="font-data text-[0.807rem] tracking-[0.06em] text-ink-3 uppercase">Step 1 of 2 · Your account</p>
-      <h1 className="mt-3">Create your account</h1>
-      <p className="mt-2.5 text-ink-2">For schools, kindergartens, academies and lecturers. Your team joins later by invitation.</p>
+      <p className="font-data text-[0.807rem] tracking-[0.06em] text-ink-3 uppercase">{m.step}</p>
+      <h1 className="mt-3">{m.title}</h1>
+      <p className="mt-2.5 text-ink-2">{m.intro}</p>
 
       <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit} onChange={handleEdit}>
         <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
           <AuthField
             id={ids.firstName}
-            label="First name"
+            label={m.firstName}
             autoComplete="given-name"
             disabled={register.isPending}
             error={getFieldError<RegisterFormValues>({ fieldName: 'first_name', formErrors: errors, backendError: register.error })}
@@ -53,7 +56,7 @@ export function SignupForm() {
           />
           <AuthField
             id={ids.lastName}
-            label="Last name"
+            label={m.lastName}
             autoComplete="family-name"
             disabled={register.isPending}
             error={getFieldError<RegisterFormValues>({ fieldName: 'last_name', formErrors: errors, backendError: register.error })}
@@ -62,28 +65,28 @@ export function SignupForm() {
         </div>
         <AuthField
           id={ids.email}
-          label="Work email"
+          label={m.workEmail}
           type="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="you@school.edu"
+          placeholder={m.emailPlaceholder}
           disabled={register.isPending}
           error={getFieldError<RegisterFormValues>({ fieldName: 'email', formErrors: errors, backendError: register.error })}
           {...registerForm.register('email')}
         />
         <AuthField
           id={ids.password}
-          label="Password"
+          label={m.password}
           type="password"
           autoComplete="new-password"
-          placeholder="At least 8 characters"
+          placeholder={m.atLeast8}
           disabled={register.isPending}
           error={getFieldError<RegisterFormValues>({ fieldName: 'password', formErrors: errors, backendError: register.error })}
           {...registerForm.register('password')}
         />
         <AuthField
           id={ids.confirmPassword}
-          label="Confirm password"
+          label={m.confirm}
           type="password"
           autoComplete="new-password"
           disabled={register.isPending}
@@ -93,13 +96,13 @@ export function SignupForm() {
 
         {register.isError && !hasFieldError ? <FormAlert>{getErrorMessage(register.error)}</FormAlert> : null}
 
-        <SubmitButton isPending={register.isPending} label="Create account" pendingLabel="Creating your account…" />
+        <SubmitButton isPending={register.isPending} label={m.create} pendingLabel={m.creating} />
       </form>
 
       <p className="mt-6 text-center text-[1.065rem] text-ink-2">
-        Already have an account?{' '}
+        {m.already}{' '}
         <Link to="/login" className="font-[650] text-green-deep">
-          Log in
+          {m.logIn}
         </Link>
       </p>
     </>

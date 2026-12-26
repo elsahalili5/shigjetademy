@@ -4,6 +4,8 @@ import { formatMoney } from '#/lib/payment-terms'
 import { useFormatDate, useFormatDay } from '#/lib/use-format-date'
 import { useVoidInvoice } from '../hooks/use-invoice-actions'
 import { RefundDialog } from './refund-dialog'
+import { useMessages } from '#/lib/i18n'
+import { staffInvoiceRowMessages } from './staff-invoice-row.messages'
 
 interface StaffInvoiceRowProps {
   organizationId: string
@@ -12,6 +14,7 @@ interface StaffInvoiceRowProps {
 
 /** One invoice for the staff: who owes it, what for, how much, and what can be done with it. An open one can be voided; a paid one refunded. */
 export function StaffInvoiceRow({ organizationId, invoice }: StaffInvoiceRowProps) {
+  const m = useMessages(staffInvoiceRowMessages)
   const formatDay = useFormatDay()
   const formatDate = useFormatDate()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -31,22 +34,22 @@ export function StaffInvoiceRow({ organizationId, invoice }: StaffInvoiceRowProp
           </span>
           {invoice.status === 'PAID' && invoice.paid_at ? (
             <span>
-              Paid <time dateTime={invoice.paid_at}>{formatDate(invoice.paid_at)}</time>
+              {m.paidOn} <time dateTime={invoice.paid_at}>{formatDate(invoice.paid_at)}</time>
             </span>
           ) : (
             <span>
-              Due <time dateTime={invoice.due_date}>{formatDay(invoice.due_date)}</time>
-              {invoice.is_overdue ? ' · overdue' : ''}
+              {m.dueOn} <time dateTime={invoice.due_date}>{formatDay(invoice.due_date)}</time>
+              {invoice.is_overdue ? m.overdueSuffix : ''}
             </span>
           )}
-          {invoice.refunded_minor > 0 ? <span>{formatMoney({ minor: invoice.refunded_minor, currency: invoice.currency })} refunded</span> : null}
+          {invoice.refunded_minor > 0 ? <span>{m.refunded(formatMoney({ minor: invoice.refunded_minor, currency: invoice.currency }))}</span> : null}
         </p>
       </div>
       <p className="tabular font-semibold">{formatMoney({ minor: invoice.amount_minor, currency: invoice.currency })}</p>
       {isRefundable ? (
         <>
-          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Refund ${invoice.description} for ${invoice.student.first_name} ${invoice.student.last_name}`} onClick={() => dialogRef.current?.showModal()}>
-            Refund
+          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={m.refundFor({ description: invoice.description, first: invoice.student.first_name, last: invoice.student.last_name })} onClick={() => dialogRef.current?.showModal()}>
+            {m.refund}
           </button>
           {/* Keyed by what is left, so the amount opens on it after a part refund */}
           <RefundDialog key={invoice.refunded_minor} dialogRef={dialogRef} organizationId={organizationId} invoice={invoice} />
@@ -56,15 +59,15 @@ export function StaffInvoiceRow({ organizationId, invoice }: StaffInvoiceRowProp
         isConfirmingVoid ? (
           <span className="flex gap-2">
             <button type="button" className="button button--primary min-h-9 px-3.5 text-[0.95rem]" disabled={voidInvoice.isPending} onClick={handleVoid}>
-              Confirm void
+              {m.confirmVoid}
             </button>
             <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" onClick={() => setIsConfirmingVoid(false)}>
-              Keep
+              {m.keep}
             </button>
           </span>
         ) : (
-          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Void ${invoice.description} for ${invoice.student.first_name} ${invoice.student.last_name}`} onClick={() => setIsConfirmingVoid(true)}>
-            Void
+          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={m.voidFor({ description: invoice.description, first: invoice.student.first_name, last: invoice.student.last_name })} onClick={() => setIsConfirmingVoid(true)}>
+            {m.void}
           </button>
         )
       ) : null}

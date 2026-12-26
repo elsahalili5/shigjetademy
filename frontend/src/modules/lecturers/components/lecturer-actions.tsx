@@ -4,6 +4,8 @@ import { getLecturerName } from '@shigjetademy/shared/lecturers'
 import type { Lecturer, LecturerStatus } from '@shigjetademy/shared/lecturers'
 import { ConfirmGroup } from '#/components/ConfirmGroup'
 import type { LecturerInvitationAction } from '../hooks/use-lecturer-invitation-action'
+import { useMessages } from '#/lib/i18n'
+import { lecturerActionsMessages } from './lecturer-actions.messages'
 
 export type LecturerStatusChange = {
   lecturer: Lecturer
@@ -33,11 +35,12 @@ interface LecturerActionsProps {
 
 /** Edit, the login invitation while the lecturer is active, and archive or restore; archiving and revoking ask once first */
 export function LecturerActions({ lecturer, isChangingInvitation, onEdit, onSetStatus, onInvite, onChangeInvitation }: LecturerActionsProps) {
+  const m = useMessages(lecturerActionsMessages)
   const [confirming, setConfirming] = useState<Confirming>('NONE')
   const name = getLecturerName(lecturer)
   const isArchived = lecturer.status === 'ARCHIVED'
   const nextStatus: LecturerStatus = isArchived ? 'ACTIVE' : 'ARCHIVED'
-  const verb = isArchived ? 'Restore' : 'Archive'
+  const verb = isArchived ? m.restore : m.archive
 
   const handleConfirmStatus = () => {
     setConfirming('NONE')
@@ -52,16 +55,16 @@ export function LecturerActions({ lecturer, isChangingInvitation, onEdit, onSetS
   switch (confirming) {
     case 'STATUS':
       return (
-        <ConfirmGroup label={`${verb} ${name}`} question={isArchived ? 'Back to the active list?' : 'Their record stays.'} confirmLabel={verb} onConfirm={handleConfirmStatus} onCancel={() => setConfirming('NONE')} />
+        <ConfirmGroup label={`${verb} ${name}`} question={isArchived ? m.backToActive : m.recordStays} confirmLabel={verb} onConfirm={handleConfirmStatus} onCancel={() => setConfirming('NONE')} />
       )
     case 'REVOKE':
-      return <ConfirmGroup label={`Revoke invitation to ${name}`} question="The link stops working." confirmLabel="Revoke" onConfirm={handleConfirmRevoke} onCancel={() => setConfirming('NONE')} />
+      return <ConfirmGroup label={m.revokeTo({ name })} question={m.theLinkStopsWorking} confirmLabel={m.revoke} onConfirm={handleConfirmRevoke} onCancel={() => setConfirming('NONE')} />
     case 'NONE':
       return (
-        <span className="inline-flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap" role="group" aria-label={`Actions for ${name}`}>
-          <button type="button" className={ACTION_CLASS} aria-label={`Edit ${name}`} onClick={() => onEdit(lecturer)}>
+        <span className="inline-flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap" role="group" aria-label={m.actionsFor({ name })}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.editName({ name })} onClick={() => onEdit(lecturer)}>
             <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Edit</span>
+            <span className="max-[640px]:sr-only">{m.edit}</span>
           </button>
           {isArchived ? null : (
             <LoginActions lecturer={lecturer} name={name} isDisabled={isChangingInvitation} onInvite={onInvite} onChangeInvitation={onChangeInvitation} onRevoke={() => setConfirming('REVOKE')} />
@@ -89,24 +92,25 @@ interface LoginActionsProps {
 }
 
 function LoginActions({ lecturer, name, isDisabled, onInvite, onChangeInvitation, onRevoke }: LoginActionsProps) {
+  const m = useMessages(lecturerActionsMessages)
   switch (lecturer.login_status) {
     case 'NONE':
       return (
-        <button type="button" className={ACTION_CLASS} aria-label={`Invite ${name} to log in`} disabled={isDisabled} onClick={() => onInvite(lecturer)}>
+        <button type="button" className={ACTION_CLASS} aria-label={m.inviteToLogIn({ name })} disabled={isDisabled} onClick={() => onInvite(lecturer)}>
           <MailPlus size={15} strokeWidth={2} aria-hidden="true" />
-          <span className="max-[640px]:sr-only">Invite to log in</span>
+          <span className="max-[640px]:sr-only">{m.inviteToLogIn2}</span>
         </button>
       )
     case 'INVITED':
       return (
         <>
-          <button type="button" className={ACTION_CLASS} aria-label={`Resend invitation to ${name}`} disabled={isDisabled} onClick={() => onChangeInvitation({ lecturer, action: 'RESEND' })}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.resendTo({ name })} disabled={isDisabled} onClick={() => onChangeInvitation({ lecturer, action: 'RESEND' })}>
             <Send size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Resend</span>
+            <span className="max-[640px]:sr-only">{m.resend}</span>
           </button>
-          <button type="button" className={ACTION_CLASS} aria-label={`Revoke invitation to ${name}`} disabled={isDisabled} onClick={onRevoke}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.revokeTo({ name })} disabled={isDisabled} onClick={onRevoke}>
             <MailX size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Revoke</span>
+            <span className="max-[640px]:sr-only">{m.revoke}</span>
           </button>
         </>
       )

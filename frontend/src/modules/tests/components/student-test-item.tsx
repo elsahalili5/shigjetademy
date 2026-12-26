@@ -9,6 +9,8 @@ import { getOnlineTestPhase } from '../utils/online-test-phase'
 import { getPointsLabel, getResultPointsLabel } from '../utils/points'
 import { OnlineTestWindow } from './online-test-window'
 import { TestBadge } from './test-badge'
+import { useMessages } from '#/lib/i18n'
+import { studentTestItemMessages } from './student-test-item.messages'
 
 const PHASE_TICK_MS = 5000
 
@@ -20,6 +22,7 @@ interface StudentTestItemProps {
 
 /** One test for its student: when it is held or open, its points, an online test's state, and their own result once it is recorded or released */
 export function StudentTestItem({ test, isPast }: StudentTestItemProps) {
+  const m = useMessages(studentTestItemMessages)
   const formatDateTime = useFormatDateTime()
   // A guardian reads a child's list and takes nothing
   const isChildView = !!useLearningChild()
@@ -55,7 +58,7 @@ export function StudentTestItem({ test, isPast }: StudentTestItemProps) {
         {test.description ? <p className="whitespace-pre-wrap break-words">{test.description}</p> : null}
         {test.result ? <StudentTestResult result={test.result} maxPoints={test.max_points} /> : null}
         {!test.result && isOnline ? <OnlineTestState test={test} canOpen={canOpen} /> : null}
-        {!test.result && !isOnline && isPast ? <p className="text-[0.93rem] text-ink-3">No result yet</p> : null}
+        {!test.result && !isOnline && isPast ? <p className="text-[0.93rem] text-ink-3">{m.noResultYet}</p> : null}
       </div>
     </li>
   )
@@ -68,14 +71,15 @@ interface OnlineTestStateProps {
 
 /** Where the student is with an online test before its result: start, continue, submitted or missed */
 function OnlineTestState({ test, canOpen }: OnlineTestStateProps) {
+  const m = useMessages(studentTestItemMessages)
   // Ticks, so Start shows once the test opens and Missed once it closes
   const now = new Date(useClock(PHASE_TICK_MS))
-  if (test.attempt?.status === 'SUBMITTED') return <StateLine badge={<TestBadge tone="green">Submitted</TestBadge>} text="Your result shows once your lecturer releases it." />
-  if (test.attempt?.status === 'IN_PROGRESS') return <OnlineTestLink testId={test.id} label="Continue test" canOpen={canOpen} fallback="In progress" />
+  if (test.attempt?.status === 'SUBMITTED') return <StateLine badge={<TestBadge tone="green">{m.submitted}</TestBadge>} text={m.yourResultShowsOnce} />
+  if (test.attempt?.status === 'IN_PROGRESS') return <OnlineTestLink testId={test.id} label={m.continueTest} canOpen={canOpen} fallback={m.inProgress} />
   const phase = getOnlineTestPhase({ test, now })
-  if (phase === 'CLOSED') return <StateLine badge={<TestBadge tone="kraft">Missed</TestBadge>} text="The test closed before it was started." />
+  if (phase === 'CLOSED') return <StateLine badge={<TestBadge tone="kraft">{m.missed}</TestBadge>} text={m.theTestClosedBefore} />
   if (phase === 'NOT_OPEN') return null
-  return <OnlineTestLink testId={test.id} label="Start test" canOpen={canOpen} fallback="Open now" />
+  return <OnlineTestLink testId={test.id} label={m.startTest} canOpen={canOpen} fallback={m.openNow} />
 }
 
 interface StateLineProps {
@@ -116,9 +120,10 @@ interface StudentTestResultProps {
 
 /** The student's own result: their points or that they were absent, and the note */
 function StudentTestResult({ result, maxPoints }: StudentTestResultProps) {
+  const m = useMessages(studentTestItemMessages)
   return (
     <div className="mt-1 grid gap-1 rounded-xl bg-mist px-3.5 py-3">
-      {result.is_absent ? <p className="font-semibold text-kraft-ink">Absent</p> : null}
+      {result.is_absent ? <p className="font-semibold text-kraft-ink">{m.absent}</p> : null}
       {result.points === null ? null : <p className="font-semibold">{getResultPointsLabel({ points: result.points, maxPoints })}</p>}
       {result.feedback ? <p className="whitespace-pre-wrap break-words">{result.feedback}</p> : null}
     </div>

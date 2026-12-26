@@ -9,8 +9,10 @@ import { getErrorMessage } from '#/lib/error-message'
 import { useFormatDateTime } from '#/lib/use-format-date'
 import { useRemoveAssignment } from '../hooks/use-remove-assignment'
 import { AssignmentEditDialog } from './assignment-edit-dialog'
-import { NO_LATE_HAND_INS_LABEL, getPointsLabel } from '../utils/points'
+import { getNoLateHandInsLabel, getPointsLabel } from '../utils/points'
 import { AssignmentFileDownload } from './assignment-file-download'
+import { useMessages } from '#/lib/i18n'
+import { assignmentItemMessages } from './assignment-item.messages'
 
 interface AssignmentItemProps {
   organizationId: string
@@ -20,6 +22,7 @@ interface AssignmentItemProps {
 
 /** One assignment for its setters: title, due moment, points, instructions and file, with edit and remove where the member may */
 export function AssignmentItem({ organizationId, assignment, timeZone }: AssignmentItemProps) {
+  const m = useMessages(assignmentItemMessages)
   const formatDateTime = useFormatDateTime()
   const removeAssignment = useRemoveAssignment({ organizationId, assignment })
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
@@ -41,23 +44,23 @@ export function AssignmentItem({ organizationId, assignment, timeZone }: Assignm
         </h3>
         <p className="flex flex-wrap gap-x-3 text-[0.93rem] text-ink-2">
           <span>
-            Due <time dateTime={assignment.due_at}>{formatDateTime(assignment.due_at)}</time>
+            {m.due} <time dateTime={assignment.due_at}>{formatDateTime(assignment.due_at)}</time>
           </span>
           <span>{getPointsLabel(assignment.max_points)}</span>
-          {assignment.accepts_late_hand_ins ? null : <span>{NO_LATE_HAND_INS_LABEL}</span>}
+          {assignment.accepts_late_hand_ins ? null : <span>{getNoLateHandInsLabel()}</span>}
         </p>
         <p className="whitespace-pre-wrap break-words">{assignment.instructions}</p>
         {assignment.file ? <AssignmentFileDownload organizationId={organizationId} target={{ kind: 'assignment', assignmentId: assignment.id }} file={assignment.file} /> : null}
         {isConfirmingRemove ? (
-          <ConfirmGroup label={`Remove ${assignment.title}`} question="Remove this assignment and its hand-ins?" confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
+          <ConfirmGroup label={m.removeTitle({ title: assignment.title })} question={m.removeThisAssignmentAnd} confirmLabel={m.remove} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
         ) : null}
         {removeAssignment.isError ? <FormAlert>{getErrorMessage(removeAssignment.error)}</FormAlert> : null}
       </div>
       {canAct ? (
         <ChatBubbleMenu
-          label={`Actions for ${assignment.title}`}
-          editLabel="Edit assignment"
-          removeLabel="Remove assignment"
+          label={m.actionsFor({ title: assignment.title })}
+          editLabel={m.editAssignment}
+          removeLabel={m.removeAssignment}
           canEdit={assignment.can_edit}
           canRemove={assignment.can_remove}
           isMine

@@ -10,6 +10,8 @@ import { getHomePath } from '../utils/session-user'
 import { AuthField } from './auth-field'
 import { SubmitButton } from './auth-form-parts'
 import { ResendVerificationButton } from './resend-verification-button'
+import { useMessages } from '#/lib/i18n'
+import { loginFormMessages } from './login-form.messages'
 
 interface LoginFormProps {
   /** Set when the user came from an invite link, which they return to after logging in */
@@ -17,6 +19,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ inviteToken }: LoginFormProps) {
+  const m = useMessages(loginFormMessages)
   const loginForm = useLoginForm()
   const login = useLogin()
   const navigate = useNavigate()
@@ -37,24 +40,24 @@ export function LoginForm({ inviteToken }: LoginFormProps) {
 
   return (
     <>
-      <h1>Welcome back</h1>
-      <p className="mt-2.5 text-ink-2">Log in to run your term in Shigjetademy.</p>
+      <h1>{m.welcome}</h1>
+      <p className="mt-2.5 text-ink-2">{m.intro}</p>
 
       <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit} onChange={handleEdit}>
         <AuthField
           id={ids.email}
-          label="Email"
+          label={m.email}
           type="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="you@school.edu"
+          placeholder={m.emailPlaceholder}
           disabled={login.isPending}
           error={getFieldError<LoginUserInput>({ fieldName: 'email', formErrors: errors, backendError: login.error })}
           {...loginForm.register('email')}
         />
         <AuthField
           id={ids.password}
-          label="Password"
+          label={m.password}
           type="password"
           autoComplete="current-password"
           disabled={login.isPending}
@@ -62,19 +65,19 @@ export function LoginForm({ inviteToken }: LoginFormProps) {
           {...loginForm.register('password')}
         />
         <Link to="/forgot-password" className="-mt-1 justify-self-end text-[0.95rem] font-[650] text-green-deep">
-          Forgot password?
+          {m.forgot}
         </Link>
 
         {login.isError ? <FormAlert>{getErrorMessage(login.error)}</FormAlert> : null}
         {isWaitingForEmail ? <ResendVerificationButton email={loginForm.getValues('email')} /> : null}
 
-        <SubmitButton isPending={login.isPending} label="Log in" pendingLabel="Logging in…" />
+        <SubmitButton isPending={login.isPending} label={m.logIn} pendingLabel={m.loggingIn} />
       </form>
 
       <p className="mt-6 text-center text-[1.065rem] text-ink-2">
-        New to Shigjetademy?{' '}
+        {m.new}{' '}
         <Link to="/signup" className="font-[650] text-green-deep">
-          Create an account
+          {m.create}
         </Link>
       </p>
     </>

@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check, Plus, Target, X } from 'lucide-react'
 import type { FocusGoal } from '../utils/focus-session'
+import { useMessages } from '#/lib/i18n'
+import { focusGoalCardMessages } from './focus-goal-card.messages'
 
 const GOAL_MAX_LENGTH = 140
 
@@ -14,6 +16,7 @@ interface FocusGoalCardProps {
 
 /** The student's goals for this sitting: add one, tick it off when reached, then add the next */
 export function FocusGoalCard({ goals, onAdd, onToggle, onRemove }: FocusGoalCardProps) {
+  const m = useMessages(focusGoalCardMessages)
   const inputId = useId()
   const [draft, setDraft] = useState('')
   const doneCount = goals.filter((goal) => goal.isDone).length
@@ -28,25 +31,25 @@ export function FocusGoalCard({ goals, onAdd, onToggle, onRemove }: FocusGoalCar
   }
 
   return (
-    <section aria-label="Your goals" className={`flex min-h-0 flex-col rounded-[28px] border p-6 transition-colors duration-300 ease-out ${isAllDone ? 'border-green/40 bg-green-wash/60' : 'border-rule bg-white shadow-card'}`}>
+    <section aria-label={m.yourGoals} className={`flex min-h-0 flex-col rounded-[28px] border p-6 transition-colors duration-300 ease-out ${isAllDone ? 'border-green/40 bg-green-wash/60' : 'border-rule bg-white shadow-card'}`}>
       <div className="flex items-center gap-3">
         <span className="grid size-11 flex-none place-items-center rounded-2xl bg-green-wash text-green-deep" aria-hidden="true">
           <Target size={21} strokeWidth={1.9} />
         </span>
         <div className="grid flex-1 leading-tight">
-          <h2 className="text-[1.15rem] font-[650]">Your goals</h2>
-          <span className="text-[0.92rem] text-ink-3">Small enough to finish, one at a time</span>
+          <h2 className="text-[1.15rem] font-[650]">{m.yourGoals}</h2>
+          <span className="text-[0.92rem] text-ink-3">{m.smallEnoughToFinish}</span>
         </div>
         {hasGoals ? (
           <span className="rounded-full bg-mist px-2.5 py-1 font-data text-[0.78rem] text-ink-2 tabular-nums">
-            {doneCount} of {goals.length} done
+            {m.doneOf({ done: doneCount, total: goals.length })}
           </span>
         ) : null}
       </div>
 
       <form onSubmit={handleSubmit} className="mt-5">
         <label htmlFor={inputId} className="block font-semibold">
-          What will you work on?
+          {m.whatWillYouWork}
         </label>
         <div className="mt-2 flex gap-2">
           <input
@@ -54,26 +57,26 @@ export function FocusGoalCard({ goals, onAdd, onToggle, onRemove }: FocusGoalCar
             type="text"
             value={draft}
             maxLength={GOAL_MAX_LENGTH}
-            placeholder={hasGoals ? 'Add the next goal' : 'Finish the maths homework, exercises 1 to 10'}
+            placeholder={hasGoals ? m.addTheNextGoal : m.finishTheMathsHomework}
             onChange={(event) => setDraft(event.target.value)}
             className="min-h-12 min-w-0 flex-1 rounded-2xl border border-rule-strong bg-white px-4 text-base transition-shadow duration-200 placeholder:text-ink-3 focus-visible:border-green-deep focus-visible:shadow-[0_0_0_4px_var(--green-wash)] focus-visible:outline-none"
           />
           <button type="submit" className="button button--primary min-h-12 px-4 text-base" disabled={!draft.trim()}>
             <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
-            Add goal
+            {m.addGoal}
           </button>
         </div>
       </form>
 
       {hasGoals ? (
-        <ul className="mt-4 grid max-h-72 content-start gap-2 overflow-y-auto overscroll-contain pr-1 min-[1080px]:max-h-none min-[1080px]:min-h-0 min-[1080px]:flex-1" aria-label="Goals">
+        <ul className="mt-4 grid max-h-72 content-start gap-2 overflow-y-auto overscroll-contain pr-1 min-[1080px]:max-h-none min-[1080px]:min-h-0 min-[1080px]:flex-1" aria-label={m.goals}>
           {goals.map((goal) => (
             <FocusGoalItem key={goal.id} goal={goal} onToggle={onToggle} onRemove={onRemove} />
           ))}
         </ul>
       ) : null}
 
-      {isAllDone ? <p className="mt-4 font-semibold text-green-deep">Every goal reached. Add another or take a break.</p> : null}
+      {isAllDone ? <p className="mt-4 font-semibold text-green-deep">{m.everyGoalReachedAdd}</p> : null}
     </section>
   )
 }
@@ -85,6 +88,7 @@ interface FocusGoalItemProps {
 }
 
 function FocusGoalItem({ goal, onToggle, onRemove }: FocusGoalItemProps) {
+  const m = useMessages(focusGoalCardMessages)
   return (
     <li className={`group flex items-center gap-2 rounded-2xl border px-3 py-2 transition-colors duration-200 ${goal.isDone ? 'border-transparent bg-white/70' : 'border-rule bg-white'}`}>
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green">
@@ -100,7 +104,7 @@ function FocusGoalItem({ goal, onToggle, onRemove }: FocusGoalItemProps) {
       <button
         type="button"
         onClick={() => onRemove(goal.id)}
-        aria-label={`Remove ${goal.text}`}
+        aria-label={m.removeGoal({ goal: goal.text })}
         className="grid size-8 flex-none place-items-center rounded-full text-ink-3 transition-colors duration-200 hover:bg-mist hover:text-ink focus-visible:outline-2 focus-visible:outline-green"
       >
         <X size={16} strokeWidth={2} aria-hidden="true" />

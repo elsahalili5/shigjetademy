@@ -14,6 +14,9 @@ import { useFormatDateTime } from '#/lib/use-format-date'
 import { RELATIONSHIP_LABELS } from '#/modules/guardians/utils/relationship-labels'
 import { useParentNoteThread } from '../hooks/use-parent-note-thread'
 import { useSendParentNote } from '../hooks/use-send-parent-note'
+import { useMessages } from '#/lib/i18n'
+import { parentNoteThreadMessages } from './parent-note-thread.messages'
+import { translateServerMessage } from '#/lib/server-messages'
 
 interface ParentNoteThreadProps {
   organizationId: string
@@ -23,17 +26,18 @@ interface ParentNoteThreadProps {
 
 /** One student's conversation: their guardians, every note sent with its date and time, and the note to write next */
 export function ParentNoteThread({ organizationId, studentId, onBack }: ParentNoteThreadProps) {
+  const m = useMessages(parentNoteThreadMessages)
   const thread = useParentNoteThread({ organizationId, studentId })
   if (thread.status === 'error') {
     return (
-      <SectionCard title="Conversation" action={<BackButton onBack={onBack} />}>
+      <SectionCard title={m.conversation} action={<BackButton onBack={onBack} />}>
         <LoadError what="conversation" onRetry={() => void thread.refetch()} />
       </SectionCard>
     )
   }
   if (!thread.data) {
     return (
-      <SectionCard title="Conversation" action={<BackButton onBack={onBack} />}>
+      <SectionCard title={m.conversation} action={<BackButton onBack={onBack} />}>
         <SkeletonRows />
       </SectionCard>
     )
@@ -52,15 +56,17 @@ interface BackButtonProps {
 }
 
 function BackButton({ onBack }: BackButtonProps) {
+  const m = useMessages(parentNoteThreadMessages)
   return (
     <button type="button" className="button button--ghost min-h-11 px-4" onClick={onBack}>
       <ArrowLeft size={17} strokeWidth={2.2} aria-hidden="true" />
-      Back
+      {m.back}
     </button>
   )
 }
 
 function ParentNoteThreadView({ organizationId, thread, onBack }: ParentNoteThreadViewProps) {
+  const m = useMessages(parentNoteThreadMessages)
   const { student, guardians, notes } = thread
   const formatDateTime = useFormatDateTime()
   const name = fullName(student)
@@ -68,8 +74,8 @@ function ParentNoteThreadView({ organizationId, thread, onBack }: ParentNoteThre
   return (
     <SectionCard title={name} action={<BackButton onBack={onBack} />}>
       <div className="grid gap-5 p-5">
-        <section aria-label="Parents and guardians" className="grid gap-2.5">
-          <h3 className="text-[0.95rem] font-[650] text-ink-2">Parents and guardians</h3>
+        <section aria-label={m.parentsAndGuardians} className="grid gap-2.5">
+          <h3 className="text-[0.95rem] font-[650] text-ink-2">{m.parentsAndGuardians}</h3>
           {guardians.length === 0 ? (
             <p className="text-ink-2">{name} has no parent or guardian on file yet, so notes can’t be sent.</p>
           ) : (
@@ -96,10 +102,10 @@ function ParentNoteThreadView({ organizationId, thread, onBack }: ParentNoteThre
           )}
         </section>
 
-        <section aria-label="Notes sent" className="grid gap-2.5">
-          <h3 className="text-[0.95rem] font-[650] text-ink-2">Notes sent</h3>
+        <section aria-label={m.notesSent} className="grid gap-2.5">
+          <h3 className="text-[0.95rem] font-[650] text-ink-2">{m.notesSent}</h3>
           {notes.length === 0 ? (
-            <EmptyMessage icon={Send} title="No notes yet" text={`Your first note to ${name}’s parents starts the conversation.`} />
+            <EmptyMessage icon={Send} title={m.noNotesYet} text={m.firstNote(name)} />
           ) : (
             <ul className="grid gap-3">
               {notes.map((note) => (
@@ -128,6 +134,7 @@ interface NoteComposerProps {
 }
 
 function NoteComposer({ organizationId, studentId, studentName, canSend }: NoteComposerProps) {
+  const m = useMessages(parentNoteThreadMessages)
   const sendNote = useSendParentNote({ organizationId, studentId })
   const [body, setBody] = useState('')
   const [validationError, setValidationError] = useState('')
@@ -137,7 +144,7 @@ function NoteComposer({ organizationId, studentId, studentName, canSend }: NoteC
     event.preventDefault()
     const parsed = parentNoteSchema.safeParse({ body })
     if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? 'Write a note first.')
+      setValidationError(translateServerMessage(parsed.error.issues[0]?.message ?? m.writeANoteFirst))
       return
     }
     setValidationError('')
@@ -149,7 +156,7 @@ function NoteComposer({ organizationId, studentId, studentName, canSend }: NoteC
   return (
     <form className="grid gap-2.5 border-t border-rule pt-5" noValidate onSubmit={handleSubmit}>
       <label htmlFor={textareaId} className="text-[0.987rem] font-[650]">
-        Note to {studentName}’s parents
+        {m.noteTo(studentName)}
       </label>
       <textarea
         id={textareaId}
@@ -157,14 +164,14 @@ function NoteComposer({ organizationId, studentId, studentName, canSend }: NoteC
         value={body}
         disabled={sendNote.isPending}
         onChange={(event) => setBody(event.target.value)}
-        placeholder="Write a note…"
+        placeholder={m.writeANote}
         className="min-h-28 w-full resize-y rounded-xl border border-rule-strong bg-white px-3.5 py-3 text-base transition-[border-color,box-shadow] duration-150 placeholder:text-ink-3 hover:border-ink-3 focus:border-green-deep focus:shadow-[0_0_0_3px_var(--green-wash)] focus:outline-none disabled:opacity-60"
       />
       {errorMessage ? <FormAlert>{errorMessage}</FormAlert> : null}
       <div className="flex justify-end">
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={sendNote.isPending || !canSend}>
           <Send size={16} strokeWidth={2} aria-hidden="true" />
-          Send
+          {m.send}
         </button>
       </div>
     </form>

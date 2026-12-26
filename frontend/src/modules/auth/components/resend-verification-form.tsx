@@ -6,9 +6,13 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { useResendVerification } from '../hooks/use-resend-verification'
 import { AuthField } from './auth-field'
 import { FormSuccess } from './form-success'
+import { useMessages } from '#/lib/i18n'
+import { resendFormMessages } from './resend-verification-form.messages'
+import { translateServerMessage } from '#/lib/server-messages'
 
 /** For a link that no longer works: asks for the email and sends a new link to it, which replaces any older one */
 export function ResendVerificationForm() {
+  const m = useMessages(resendFormMessages)
   const resend = useResendVerification()
   const [email, setEmail] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -18,7 +22,7 @@ export function ResendVerificationForm() {
     event.preventDefault()
     const parsed = resendVerificationSchema.safeParse({ email })
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Enter your email.')
+      setFormError(translateServerMessage(parsed.error.issues[0]?.message ?? m.enterEmail))
       return
     }
     setFormError(null)
@@ -26,23 +30,23 @@ export function ResendVerificationForm() {
   }
 
   return (
-    <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit} aria-label="Send a new link">
+    <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit} aria-label={m.formLabel}>
       <AuthField
         id={id}
-        label="Email"
+        label={m.email}
         type="email"
         autoComplete="email"
         inputMode="email"
-        placeholder="you@school.edu"
+        placeholder={m.emailPlaceholder}
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         disabled={resend.isPending}
         error={formError ?? getFieldError<{ email: string }>({ fieldName: 'email', formErrors: {}, backendError: resend.error })}
       />
       {resend.isError ? <FormAlert>{getErrorMessage(resend.error)}</FormAlert> : null}
-      {resend.isSuccess ? <FormSuccess>If that account is waiting for confirmation, a new link is on its way. Older links no longer work.</FormSuccess> : null}
+      {resend.isSuccess ? <FormSuccess>{m.sent}</FormSuccess> : null}
       <button type="submit" className="button button--ghost min-h-11 justify-self-start px-4 text-base" disabled={resend.isPending}>
-        {resend.isPending ? 'Sending…' : 'Resend verification email'}
+        {resend.isPending ? m.sending : m.resend}
       </button>
     </form>
   )

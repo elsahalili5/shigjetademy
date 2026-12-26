@@ -1,0 +1,38 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const locationDialogMessages = defineMessages({
+  en: {
+    addALocation: "Add a location",
+    aCampusOrBranch: "A campus or branch where your organization teaches.",
+    name: "Name",
+    mainCampus: "Main campus",
+    streetAddress: "Street address",
+    city: "City",
+    phone: "Phone",
+    mainLocation: "Main location",
+    cancel: "Cancel",
+    saveChanges: "Save changes",
+    addLocation: "Add location",
+    yourFirstLocationIs: "Your first location is always the main one.",
+    toChangeThisMake: "To change this, make another location the main one.",
+    theCurrentMainLocation: "The current main location stops being main.",
+    editName: ({ name }: { name: string | number }) => `Edit ${name}`,
+  },
+  sq: {
+    addALocation: "Shtoni një vendndodhje",
+    aCampusOrBranch: "Një kampus ose degë ku jep mësim organizata juaj.",
+    name: "Emri",
+    mainCampus: "Kampusi kryesor",
+    streetAddress: "Adresa",
+    city: "Qyteti",
+    phone: "Telefoni",
+    mainLocation: "Vendndodhja kryesore",
+    cancel: "Anulo",
+    saveChanges: "Ruaj ndryshimet",
+    addLocation: "Shto vendndodhje",
+    yourFirstLocationIs: "Vendndodhja juaj e parë është gjithmonë kryesorja.",
+    toChangeThisMake: "Për ta ndryshuar, bëni kryesore një vendndodhje tjetër.",
+    theCurrentMainLocation: "Vendndodhja kryesore aktuale nuk do të jetë më kryesore.",
+    editName: ({ name }: { name: string | number }) => `Ndrysho ${name}`,
+  },
+})

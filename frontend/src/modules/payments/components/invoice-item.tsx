@@ -6,6 +6,8 @@ import { useFormatDate, useFormatDay } from '#/lib/use-format-date'
 import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
 import { PayInvoiceButton } from './pay-invoice-button'
 import { ReceiptDialog } from './receipt-dialog'
+import { useMessages, localized } from '#/lib/i18n'
+import { invoiceItemMessages } from './invoice-item.messages'
 
 interface InvoiceItemProps {
   organizationId: string
@@ -18,15 +20,20 @@ const BADGE_GREEN = 'bg-green-wash text-green-deep'
 const BADGE_KRAFT = 'bg-kraft-wash text-kraft-ink'
 const BADGE_MUTED = 'bg-mist text-ink-2'
 
+const INVOICE_COPY = localized({
+  en: { paid: 'Paid', cancelled: 'Cancelled', started: 'Payment started', overdue: 'Overdue', due: 'Due', refundedFull: 'Refunded in full', refunded: (amount: string) => `${amount} refunded` },
+  sq: { paid: 'Paguar', cancelled: 'Anuluar', started: 'Pagesa nisi', overdue: 'Me vonesë', due: 'Në afat', refundedFull: 'Rimbursuar plotësisht', refunded: (amount: string) => `${amount} rimbursuar` },
+})
+
 const getBadge = (invoice: Invoice): InvoiceBadge => {
   switch (invoice.status) {
     case 'PAID':
-      return { label: 'Paid', className: BADGE_GREEN }
+      return { label: INVOICE_COPY.paid, className: BADGE_GREEN }
     case 'VOID':
-      return { label: 'Cancelled', className: BADGE_MUTED }
+      return { label: INVOICE_COPY.cancelled, className: BADGE_MUTED }
     case 'OPEN':
-      if (invoice.has_pending_payment) return { label: 'Payment started', className: BADGE_MUTED }
-      return invoice.is_overdue ? { label: 'Overdue', className: BADGE_KRAFT } : { label: 'Due', className: BADGE_MUTED }
+      if (invoice.has_pending_payment) return { label: INVOICE_COPY.started, className: BADGE_MUTED }
+      return invoice.is_overdue ? { label: INVOICE_COPY.overdue, className: BADGE_KRAFT } : { label: INVOICE_COPY.due, className: BADGE_MUTED }
     default: {
       const unhandled: never = invoice.status
       return unhandled
@@ -35,10 +42,11 @@ const getBadge = (invoice: Invoice): InvoiceBadge => {
 }
 
 const getRefundNote = (invoice: Invoice) =>
-  invoice.refunded_minor >= invoice.amount_minor ? 'Refunded in full' : `${formatMoney({ minor: invoice.refunded_minor, currency: invoice.currency })} refunded`
+  invoice.refunded_minor >= invoice.amount_minor ? INVOICE_COPY.refundedFull : INVOICE_COPY.refunded(formatMoney({ minor: invoice.refunded_minor, currency: invoice.currency }))
 
 /** One invoice: what it is for, the amount, when it falls due or was paid, and a way to pay while it is open */
 export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
+  const m = useMessages(invoiceItemMessages)
   const formatDay = useFormatDay()
   const formatDate = useFormatDate()
   const membership = useActiveMembership()
@@ -60,11 +68,11 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
           </span>
           {invoice.status === 'PAID' && invoice.paid_at ? (
             <span>
-              Paid <time dateTime={invoice.paid_at}>{formatDate(invoice.paid_at)}</time>
+              {m.paidOn} <time dateTime={invoice.paid_at}>{formatDate(invoice.paid_at)}</time>
             </span>
           ) : (
             <span>
-              Due <time dateTime={invoice.due_date}>{formatDay(invoice.due_date)}</time>
+              {m.dueOn} <time dateTime={invoice.due_date}>{formatDay(invoice.due_date)}</time>
             </span>
           )}
         </p>
@@ -74,8 +82,8 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
       <span className={`w-fit rounded-full px-2 py-0.5 text-[0.85rem] font-semibold ${badge.className}`}>{badge.label}</span>
       {invoice.status === 'PAID' ? (
         <>
-          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Receipt for ${invoice.description}`} onClick={() => receiptRef.current?.showModal()}>
-            Receipt
+          <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={m.receiptFor({ description: invoice.description })} onClick={() => receiptRef.current?.showModal()}>
+            {m.receipt}
           </button>
           <ReceiptDialog dialogRef={receiptRef} organizationName={membership?.organization.name ?? ''} invoice={invoice} />
         </>

@@ -3,6 +3,8 @@ import { getPointsCountLabel } from '../utils/points'
 import { QUESTION_KIND_LABELS } from '../utils/questions-form'
 import { OptionLetter } from './option-letter'
 import { TestBadge } from './test-badge'
+import { useMessages } from '#/lib/i18n'
+import { questionListMessages } from './question-list.messages'
 
 interface QuestionListProps {
   questions: TestQuestion[]
@@ -10,6 +12,7 @@ interface QuestionListProps {
 
 /** An online test's questions, read-only, with the correct options marked */
 export function QuestionList({ questions }: QuestionListProps) {
+  const m = useMessages(questionListMessages)
   return (
     <ol>
       {questions.map((question, index) => (
@@ -28,12 +31,12 @@ export function QuestionList({ questions }: QuestionListProps) {
                 <li key={option.id} className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${option.is_correct ? 'border-green-deep/40 bg-green-wash' : 'border-rule'}`}>
                   <OptionLetter index={optionIndex} tone={option.is_correct ? 'correct' : 'plain'} />
                   <span className="min-w-0 flex-1 break-words">{option.label}</span>
-                  {option.is_correct ? <span className="text-[0.85rem] font-semibold text-green-deep">Correct</span> : null}
+                  {option.is_correct ? <span className="text-[0.85rem] font-semibold text-green-deep">{m.correct}</span> : null}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="pl-11 text-[0.93rem] text-ink-3">Students write their answer; you mark it.</p>
+            <p className="pl-11 text-[0.93rem] text-ink-3">{m.studentsWriteTheirAnswer}</p>
           )}
         </li>
       ))}

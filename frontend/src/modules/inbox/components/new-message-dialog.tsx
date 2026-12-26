@@ -15,6 +15,8 @@ import { useInboxContacts } from '../hooks/use-inbox-contacts'
 import { useNewMessageForm } from '../hooks/use-new-message-form'
 import { useStartConversation } from '../hooks/use-start-conversation'
 import { groupContacts } from '../utils/group-contacts'
+import { localized, useMessages } from '#/lib/i18n'
+import { newMessageDialogMessages } from './new-message-dialog.messages'
 
 interface NewMessageDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -24,6 +26,7 @@ interface NewMessageDialogProps {
 
 /** Pick someone from the contacts the server allows, write the first message and send it */
 export function NewMessageDialog({ dialogRef, organizationId, onStarted }: NewMessageDialogProps) {
+  const m = useMessages(newMessageDialogMessages)
   const contacts = useInboxContacts(organizationId)
   const handleClose = () => dialogRef.current?.close()
 
@@ -33,23 +36,32 @@ export function NewMessageDialog({ dialogRef, organizationId, onStarted }: NewMe
   }
 
   return (
-    <FormDialog dialogRef={dialogRef} title="New message" subtitle="Choose who to write to. Only the two of you can read it." onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={m.newMessage} subtitle={m.chooseWhoToWrite} onClose={handleClose}>
       {contacts.status === 'error' ? <LoadError what="contacts" onRetry={() => void contacts.refetch()} /> : null}
-      {contacts.status === 'pending' ? <p className="px-6 py-8 text-ink-2">Loading contacts…</p> : null}
+      {contacts.status === 'pending' ? <p className="px-6 py-8 text-ink-2">{m.loadingContacts}</p> : null}
       {contacts.data ? <NewMessageForm organizationId={organizationId} contacts={contacts.data} onStarted={handleStarted} onCancel={handleClose} /> : null}
     </FormDialog>
   )
 }
 
-const EMPTY_TEXT = 'Who you can write to depends on your role and, for lecturers, guardians and students, on the groups you share.'
-const EMPTY_TEXT_STUDENT = 'You can write to the lecturers of your groups and to the school’s admins.'
-const EMPTY_TEXT_STUDENT_OFF = 'Messaging between students and the school’s teachers and admins is turned off.'
+const EMPTY_TEXTS = localized({
+  en: {
+    anyone: 'Who you can write to depends on your role and, for lecturers, guardians and students, on the groups you share.',
+    student: 'You can write to the lecturers of your groups and to the school’s admins.',
+    studentOff: 'Messaging between students and the school’s teachers and admins is turned off.',
+  },
+  sq: {
+    anyone: 'Kujt mund t’i shkruani varet nga roli juaj dhe, për ligjëruesit, kujdestarët dhe nxënësit, nga grupet që ndani.',
+    student: 'Mund t’u shkruani ligjëruesve të grupeve tuaja dhe administratorëve të shkollës.',
+    studentOff: 'Mesazhet mes nxënësve dhe mësuesve e administratorëve të shkollës janë çaktivizuar.',
+  },
+})
 
 type ActiveMembership = ReturnType<typeof useActiveMembership>
 
 const getEmptyText = (membership: ActiveMembership) => {
-  if (membership?.role !== 'STUDENT') return EMPTY_TEXT
-  return membership.organization.student_messaging_enabled ? EMPTY_TEXT_STUDENT : EMPTY_TEXT_STUDENT_OFF
+  if (membership?.role !== 'STUDENT') return EMPTY_TEXTS.anyone
+  return membership.organization.student_messaging_enabled ? EMPTY_TEXTS.student : EMPTY_TEXTS.studentOff
 }
 
 interface NewMessageFormProps {
@@ -60,6 +72,7 @@ interface NewMessageFormProps {
 }
 
 function NewMessageForm({ organizationId, contacts, onStarted, onCancel }: NewMessageFormProps) {
+  const m = useMessages(newMessageDialogMessages)
   const form = useNewMessageForm()
   const startConversation = useStartConversation(organizationId)
   const bodyId = useId()
@@ -71,10 +84,10 @@ function NewMessageForm({ organizationId, contacts, onStarted, onCancel }: NewMe
   if (contacts.length === 0) {
     return (
       <>
-        <EmptyMessage icon={Users} title="There is nobody you can message yet." text={getEmptyText(membership)} />
+        <EmptyMessage icon={Users} title={m.thereIsNobodyYou} text={getEmptyText(membership)} />
         <footer className="flex justify-end border-t border-rule px-6 py-4">
           <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-            Close
+            {m.close}
           </button>
         </footer>
       </>
@@ -102,7 +115,7 @@ function NewMessageForm({ organizationId, contacts, onStarted, onCancel }: NewMe
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-5 overflow-y-auto px-6 py-5">
         <fieldset className="grid gap-4" disabled={isPending} aria-describedby={recipientError ? 'recipient-error' : undefined}>
-          <legend className="mb-2 text-[0.987rem] font-[650]">To</legend>
+          <legend className="mb-2 text-[0.987rem] font-[650]">{m.to}</legend>
           {groupContacts(contacts).map((group) => (
             <div key={group.title} role="group" aria-label={group.title} className="grid gap-1">
               <p className="text-[0.82rem] font-semibold tracking-[0.04em] text-ink-3 uppercase">{group.title}</p>
@@ -122,7 +135,7 @@ function NewMessageForm({ organizationId, contacts, onStarted, onCancel }: NewMe
 
         <div className="grid gap-1.5">
           <label className="text-[0.987rem] font-[650]" htmlFor={bodyId}>
-            Message
+            {m.message}
           </label>
           <textarea id={bodyId} className={`${INPUT_CLASS} min-h-[110px] resize-y py-3`} aria-invalid={!!bodyError} disabled={isPending} {...form.register('body')} />
           {bodyError ? <FieldError id={`${bodyId}-error`}>{bodyError}</FieldError> : null}
@@ -133,10 +146,10 @@ function NewMessageForm({ organizationId, contacts, onStarted, onCancel }: NewMe
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {isPending ? 'Sending…' : 'Send message'}
+          {isPending ? m.sending : m.sendMessage}
         </button>
       </footer>
     </form>

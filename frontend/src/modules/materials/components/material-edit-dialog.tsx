@@ -7,6 +7,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { useMaterialDetailsForm } from '../hooks/use-material-details-form'
 import { useUpdateMaterial } from '../hooks/use-update-material'
 import { MaterialDetailsFields } from './material-form-parts'
+import { useMessages } from '#/lib/i18n'
+import { materialEditDialogMessages } from './material-edit-dialog.messages'
 
 interface MaterialEditDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -17,6 +19,7 @@ interface MaterialEditDialogProps {
 
 /** Change a material's title, description and section; what it holds stays */
 export function MaterialEditDialog({ dialogRef, organizationId, material, sectionNames }: MaterialEditDialogProps) {
+  const m = useMessages(materialEditDialogMessages)
   const form = useMaterialDetailsForm(material)
   const updateMaterial = useUpdateMaterial({ organizationId, materialId: material.id })
   const { errors } = form.formState
@@ -33,7 +36,7 @@ export function MaterialEditDialog({ dialogRef, organizationId, material, sectio
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title="Edit material" subtitle="Changes show to everyone in the group or course." onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={m.editMaterial} subtitle={m.changesShowToEveryone} onClose={handleClose}>
       <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
         <div className="grid gap-5 overflow-y-auto px-6 py-5">
           <MaterialDetailsFields
@@ -44,7 +47,7 @@ export function MaterialEditDialog({ dialogRef, organizationId, material, sectio
           />
           {updateMaterial.error ? <FormAlert>{getErrorMessage(updateMaterial.error)}</FormAlert> : null}
         </div>
-        <FormDialogFooter submitLabel="Save changes" isPending={updateMaterial.isPending} onCancel={handleClose} />
+        <FormDialogFooter submitLabel={m.saveChanges} isPending={updateMaterial.isPending} onCancel={handleClose} />
       </form>
     </FormDialog>
   )

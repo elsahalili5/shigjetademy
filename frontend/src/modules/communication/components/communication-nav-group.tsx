@@ -6,8 +6,11 @@ import { useSidebarRail } from '#/lib/sidebar-rail'
 import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
 import { useAnnouncementUnreadCount } from '#/modules/announcements/hooks/use-announcement-unread-count'
 import { useDiscussionUnreadCount } from '#/modules/discussions/hooks/use-discussion-unread-count'
+import { translateNav } from '#/lib/nav-labels'
 import { useInboxUnreadCount } from '#/modules/inbox/hooks/use-inbox-unread-count'
 import { getCommunicationLinks } from '../utils/communication-links'
+import { useMessages } from '#/lib/i18n'
+import { communicationNavGroupMessages } from './communication-nav-group.messages'
 
 const MAX_BADGE_COUNT = 99
 
@@ -39,6 +42,7 @@ type OpenOverride = {
 
 /** An expandable group: it opens by itself on a Communication page */
 function CommunicationLinks({ organizationId, role, linkClassName }: CommunicationLinksProps) {
+  const m = useMessages(communicationNavGroupMessages)
   const matchRoute = useMatchRoute()
   const unread = useInboxUnreadCount(organizationId)
   const announcementsUnread = useAnnouncementUnreadCount(organizationId)
@@ -67,18 +71,18 @@ function CommunicationLinks({ organizationId, role, linkClassName }: Communicati
   }
 
   return (
-    <div role="group" aria-label="Communication" className="flex flex-col gap-0.5">
+    <div role="group" aria-label={m.communication} className="flex flex-col gap-0.5">
       <button
         type="button"
         className={`${linkClassName} relative w-full text-left ${isOnRoute ? 'text-white' : ''}`}
         aria-expanded={isOpen}
         aria-controls={listId}
-        title={sidebar.isRail ? 'Communication' : undefined}
+        title={sidebar.isRail ? m.communication : undefined}
         onClick={handleToggle}
       >
         <MessageSquare size={18} strokeWidth={1.9} aria-hidden="true" />
-        <span className="rail:sr-only">Communication</span>
-        {!isOpen && totalUnreadCount > 0 ? <UnreadBadge count={totalUnreadCount} label={totalUnreadCount === unreadCount ? 'unread messages' : 'unread'} /> : null}
+        <span className="rail:sr-only">{m.communication}</span>
+        {!isOpen && totalUnreadCount > 0 ? <UnreadBadge count={totalUnreadCount} label={totalUnreadCount === unreadCount ? m.unreadMessages : 'unread'} /> : null}
         <ChevronDown
           className={`${totalUnreadCount > 0 && !isOpen ? '' : 'ml-auto'} transition-transform duration-[180ms] rail:hidden ${isOpen ? 'rotate-180' : ''}`}
           size={16}
@@ -91,10 +95,10 @@ function CommunicationLinks({ organizationId, role, linkClassName }: Communicati
           {links.map((link) => (
             <Link key={link.to} to={link.to} className={`${linkClassName} pl-10`}>
               <link.icon size={18} strokeWidth={1.9} aria-hidden="true" />
-              {link.label}
-              {link.to === '/dashboard/inbox' && unreadCount > 0 ? <UnreadBadge count={unreadCount} label="unread messages" /> : null}
-              {link.to === '/dashboard/announcements' && unreadAnnouncementCount > 0 ? <UnreadBadge count={unreadAnnouncementCount} label="unread announcements" /> : null}
-              {link.to === '/dashboard/discussions' && unreadDiscussionCount > 0 ? <UnreadBadge count={unreadDiscussionCount} label="unread topics" /> : null}
+              {translateNav(link.label)}
+              {link.to === '/dashboard/inbox' && unreadCount > 0 ? <UnreadBadge count={unreadCount} label={m.unreadMessages} /> : null}
+              {link.to === '/dashboard/announcements' && unreadAnnouncementCount > 0 ? <UnreadBadge count={unreadAnnouncementCount} label={m.unreadAnnouncements} /> : null}
+              {link.to === '/dashboard/discussions' && unreadDiscussionCount > 0 ? <UnreadBadge count={unreadDiscussionCount} label={m.unreadTopics} /> : null}
             </Link>
           ))}
         </div>

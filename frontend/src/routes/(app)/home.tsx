@@ -8,6 +8,8 @@ import { Testimonials } from "#/components/Testimonials";
 import { ClosingCta } from "#/components/ClosingCta";
 import { useTitle } from '#/lib/use-title'
 import { createFileRoute } from '@tanstack/react-router'
+import { useMessages } from '#/lib/i18n'
+import { homePageMessages } from './-home.messages'
 
 export const Route = createFileRoute('/(app)/home')({
   component: Home,
@@ -15,7 +17,8 @@ export const Route = createFileRoute('/(app)/home')({
 ;
 
 function Home() {
-  useTitle("Shigjetademy · Education management for schools and academies");
+  const m = useMessages(homePageMessages)
+  useTitle(m.title);
   return (
     <>
       <Hero />

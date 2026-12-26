@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 interface SubmitButtonProps {
   isPending: boolean
@@ -15,10 +15,7 @@ export function SubmitButton({ isPending, label, pendingLabel }: SubmitButtonPro
           {pendingLabel}
         </>
       ) : (
-        <>
-          {label}
-          <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
-        </>
+        label
       )}
     </button>
   )

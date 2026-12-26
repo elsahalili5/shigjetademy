@@ -20,6 +20,8 @@ import { getGradePoints, isBelowPassMark } from '#/modules/performance/utils/rep
 import { AttendanceSummary } from '#/modules/student-roster/components/student-detail-page'
 import { useMyAttendance } from '../hooks/use-my-attendance'
 import { getWorkSummary } from '../utils/work-summary'
+import { useMessages } from '#/lib/i18n'
+import { myProgressPageMessages } from './my-progress-page.messages'
 
 interface MyProgressPageProps {
   organizationId: string
@@ -28,6 +30,7 @@ interface MyProgressPageProps {
 
 /** A student's own progress: their average and marks over time, how each group is going, their assignments and their attendance; read-only */
 export function MyProgressPage({ organizationId, organizationName }: MyProgressPageProps) {
+  const m = useMessages(myProgressPageMessages)
   const grades = useMyGrades(organizationId)
   const assignments = useMyAssignments(organizationId)
   const attendance = useMyAttendance(organizationId)
@@ -42,10 +45,10 @@ export function MyProgressPage({ organizationId, organizationName }: MyProgressP
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={TrendingUp} title="My progress" subtitle={organizationName}>
+      <DashboardPageHeader icon={TrendingUp} title={m.myProgress} subtitle={organizationName}>
         <Link className="button button--ghost min-h-11 px-4 text-base" to="/dashboard/report-card">
           <FileText size={17} strokeWidth={2} aria-hidden="true" />
-          Report card
+          {m.reportCard}
         </Link>
       </DashboardPageHeader>
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
@@ -72,6 +75,7 @@ interface MyProgressContentProps {
 }
 
 function MyProgressContent({ grades, assignments, attendance, now, hasError, onRetry }: MyProgressContentProps) {
+  const m = useMessages(myProgressPageMessages)
   if (hasError) return <LoadError what="progress" onRetry={onRetry} />
   if (!grades || !assignments || !attendance) return <SkeletonRows />
 
@@ -79,13 +83,13 @@ function MyProgressContent({ grades, assignments, attendance, now, hasError, onR
     <>
       <OverallAverage groups={grades} />
       <GradeTrendChart points={getGradePoints(grades)} />
-      <SectionCard title="Your groups">
+      <SectionCard title={m.yourGroups}>
         <GroupAverages groups={grades} />
       </SectionCard>
-      <SectionCard title="Assignments">
+      <SectionCard title={m.assignments}>
         <AssignmentProgress assignments={assignments} now={now} />
       </SectionCard>
-      <SectionCard title="Attendance">
+      <SectionCard title={m.attendance}>
         <AttendanceSummary summary={attendance.summary} />
       </SectionCard>
     </>
@@ -97,7 +101,8 @@ interface GroupAveragesProps {
 }
 
 function GroupAverages({ groups }: GroupAveragesProps) {
-  if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">You aren’t in any group yet.</p>
+  const m = useMessages(myProgressPageMessages)
+  if (groups.length === 0) return <p className="px-5 py-4 text-ink-2">{m.youArenTIn}</p>
 
   return (
     <ul className="grid">
@@ -109,7 +114,7 @@ function GroupAverages({ groups }: GroupAveragesProps) {
             </span>
             <span className="flex items-center gap-2 font-semibold text-ink-2 tabular-nums">
               {average && isBelowPassMark(average) ? <BelowPassMarkFlag /> : null}
-              {average ? formatGradeAverage(average) : 'No average yet'}
+              {average ? formatGradeAverage(average) : m.noAverageYet}
             </span>
           </div>
           {average ? <AverageMeter average={average} size="card" /> : null}
@@ -126,21 +131,22 @@ interface AssignmentProgressProps {
 
 /** Where the student's assignments stand, in four counts; a guardian reads the same for a child */
 export function AssignmentProgress({ assignments, now }: AssignmentProgressProps) {
-  if (assignments.length === 0) return <p className="px-5 py-4 text-ink-2">No assignments yet.</p>
+  const m = useMessages(myProgressPageMessages)
+  if (assignments.length === 0) return <p className="px-5 py-4 text-ink-2">{m.noAssignmentsYet}</p>
   const summary = getWorkSummary({ assignments, now })
 
   return (
     <dl className="grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-4">
-      <Detail term="To do">
+      <Detail term={m.toDo}>
         <span className="tabular">{summary.toDo}</span>
       </Detail>
-      <Detail term="Overdue">
+      <Detail term={m.overdue}>
         <span className="tabular">{summary.overdue}</span>
       </Detail>
-      <Detail term="Waiting for a mark">
+      <Detail term={m.waitingMark}>
         <span className="tabular">{summary.handedIn}</span>
       </Detail>
-      <Detail term="Marked">
+      <Detail term={m.markedTerm}>
         <span className="tabular">{summary.marked}</span>
       </Detail>
     </dl>

@@ -8,6 +8,9 @@ import { useForgotPassword } from '../hooks/use-forgot-password'
 import { AuthField } from './auth-field'
 import { SubmitButton } from './auth-form-parts'
 import { FormSuccess } from './form-success'
+import { useMessages } from '#/lib/i18n'
+import { forgotPasswordMessages } from './forgot-password-form.messages'
+import { translateServerMessage } from '#/lib/server-messages'
 
 interface ForgotPasswordFormProps {
   /** Shown above the form when a reset link no longer works */
@@ -16,6 +19,7 @@ interface ForgotPasswordFormProps {
 
 /** Asks for the account's email and sends a reset link to it, which replaces any older one */
 export function ForgotPasswordForm({ notice }: ForgotPasswordFormProps) {
+  const m = useMessages(forgotPasswordMessages)
   const forgot = useForgotPassword()
   const [email, setEmail] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -25,7 +29,7 @@ export function ForgotPasswordForm({ notice }: ForgotPasswordFormProps) {
     event.preventDefault()
     const parsed = forgotPasswordSchema.safeParse({ email })
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Enter your email.')
+      setFormError(translateServerMessage(parsed.error.issues[0]?.message ?? m.enterEmail))
       return
     }
     setFormError(null)
@@ -39,14 +43,14 @@ export function ForgotPasswordForm({ notice }: ForgotPasswordFormProps) {
           <FormAlert>{notice}</FormAlert>
         </div>
       ) : null}
-      <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit} aria-label="Send a reset link">
+      <form className="mt-8 grid gap-4" noValidate onSubmit={handleSubmit} aria-label={m.formLabel}>
         <AuthField
           id={id}
-          label="Email"
+          label={m.email}
           type="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="you@school.edu"
+          placeholder={m.emailPlaceholder}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={forgot.isPending}
@@ -54,14 +58,14 @@ export function ForgotPasswordForm({ notice }: ForgotPasswordFormProps) {
         />
         {forgot.isError ? <FormAlert>{getErrorMessage(forgot.error)}</FormAlert> : null}
         {forgot.isSuccess ? (
-          <FormSuccess>If an account uses this email, a reset link is on its way. It works for 1 hour. Check your spam folder too.</FormSuccess>
+          <FormSuccess>{m.sent}</FormSuccess>
         ) : null}
-        <SubmitButton isPending={forgot.isPending} label="Send reset link" pendingLabel="Sending…" />
+        <SubmitButton isPending={forgot.isPending} label={m.send} pendingLabel={m.sending} />
       </form>
       <p className="mt-6 text-center text-[1.065rem] text-ink-2">
-        Remembered it?{' '}
+        {m.remembered}{' '}
         <Link to="/login" className="font-[650] text-green-deep">
-          Log in
+          {m.logIn}
         </Link>
       </p>
     </>

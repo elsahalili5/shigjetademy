@@ -13,8 +13,10 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { FieldError, INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import { useCreateOrganizationForm } from '../hooks/use-create-organization-form'
 import { currencyNames, regionNames } from '../utils/format'
-import { ORGANIZATION_SECTOR_HINTS, ORGANIZATION_SECTOR_LABELS } from '../utils/labels'
+import { ORGANIZATION_SECTOR_HINTS, ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_NAME_LABELS } from '../utils/labels'
 import { OrganizationPreview } from './organization-preview'
+import { useMessages } from '#/lib/i18n'
+import { createOrganizationMessages } from './create-organization.messages'
 
 const TYPE_DETAILS = {
   School: { icon: School, hint: 'Classes, terms and report cards' },
@@ -50,6 +52,7 @@ interface CreateOrganizationProps {
 
 /** Where an owner names a new organization: form on the left, a live workspace preview on the right. */
 export function CreateOrganization({ variant, onCreate, onEdit, isPending, backendError }: CreateOrganizationProps) {
+  const m = useMessages(createOrganizationMessages)
   const createOrganizationForm = useCreateOrganizationForm({ onSubmit: onCreate })
   const { form } = createOrganizationForm
   const { errors } = form.formState
@@ -65,7 +68,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
   return (
     <div className="grid h-svh grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-(--frame) bg-haze p-(--frame) max-[960px]:h-auto max-[960px]:min-h-svh max-[960px]:grid-cols-1">
       <main className="min-h-0 overflow-y-auto px-[clamp(20px,5vw,72px)] py-[clamp(20px,3vw,36px)]">
-        <Link className="inline-flex no-underline" to="/home" aria-label="Shigjetademy home">
+        <Link className="inline-flex no-underline" to="/home" aria-label={m.shigjetademyHome}>
           <img src={wordmark} alt="Shigjetademy" width={152} height={38} />
         </Link>
 
@@ -73,7 +76,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
           {variant === 'another' ? (
             <Link className="mb-6 inline-flex items-center gap-1.5 font-semibold text-ink-2 no-underline hover:text-ink" to="/dashboard">
               <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-              Back to your dashboard
+              {m.backToYourDashboard}
             </Link>
           ) : null}
           <p className="font-data text-[0.807rem] tracking-[0.06em] text-ink-3 uppercase">{copy.eyebrow}</p>
@@ -81,14 +84,14 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
           <p className="mt-2.5 text-ink-2">{copy.intro}</p>
 
           <form className="mt-9 grid gap-7" noValidate onSubmit={createOrganizationForm.handleSubmit} onChange={onEdit}>
-            <Field label="Organization name" htmlFor={ids.name} error={fieldError('name')}>
+            <Field label={m.organizationName} htmlFor={ids.name} error={fieldError('name')}>
               <input
                 id={ids.name}
                 className={INPUT_CLASS}
                 type="text"
                 autoComplete="organization"
                 maxLength={ORGANIZATION_NAME_MAX}
-                placeholder="Oxford Academy"
+                placeholder={m.oxfordAcademy}
                 disabled={isPending}
                 aria-invalid={!!fieldError('name')}
                 aria-describedby={fieldError('name') ? `${ids.name}-error` : undefined}
@@ -97,7 +100,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
             </Field>
 
             <fieldset className="grid min-w-0 gap-2.5" aria-describedby={fieldError('type') ? ids.type : undefined}>
-              <legend className="mb-2.5 text-[0.987rem] font-[650]">What kind of organization is it?</legend>
+              <legend className="mb-2.5 text-[0.987rem] font-[650]">{m.whatKindOfOrganization}</legend>
               <div className="grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1">
                 {ORGANIZATION_TYPES.map((option) => {
                   const { icon: Icon, hint } = TYPE_DETAILS[option]
@@ -111,7 +114,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
                         <Icon size={18} strokeWidth={1.9} />
                       </span>
                       <span className="grid min-w-0 leading-snug">
-                        <span className="font-semibold">{option}</span>
+                        <span className="font-semibold">{ORGANIZATION_TYPE_NAME_LABELS[option]}</span>
                         <span className="text-[0.93rem] text-ink-3">{hint}</span>
                       </span>
                     </label>
@@ -122,7 +125,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
             </fieldset>
 
             <fieldset className="grid min-w-0 gap-2.5" aria-describedby={fieldError('sector') ? ids.sector : undefined}>
-              <legend className="mb-2.5 text-[0.987rem] font-[650]">Is it public or private?</legend>
+              <legend className="mb-2.5 text-[0.987rem] font-[650]">{m.isItPublicOr}</legend>
               <div className="grid grid-cols-2 gap-2.5 max-[520px]:grid-cols-1">
                 {ORGANIZATION_SECTORS.map((option) => (
                   <label
@@ -139,7 +142,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
             </fieldset>
 
             <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 max-[520px]:grid-cols-1">
-              <Field label="Country" htmlFor={ids.country} error={fieldError('country')}>
+              <Field label={m.country} htmlFor={ids.country} error={fieldError('country')}>
                 <SelectFrame>
                   <select id={ids.country} className={`${INPUT_CLASS} appearance-none pr-10`} disabled={isPending} {...createOrganizationForm.countryField}>
                     {COUNTRIES.map((entry) => (
@@ -151,7 +154,7 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
                 </SelectFrame>
               </Field>
 
-              <Field label="Currency" htmlFor={ids.currency} error={fieldError('currency')}>
+              <Field label={m.currency} htmlFor={ids.currency} error={fieldError('currency')}>
                 <SelectFrame>
                   <select id={ids.currency} className={`${INPUT_CLASS} appearance-none pr-10`} disabled={isPending} {...form.register('currency')}>
                     {CURRENCIES.map((code) => (
@@ -164,10 +167,10 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
               </Field>
             </div>
 
-            <Field label="How many students do you have?" hint="Optional" htmlFor={ids.size}>
+            <Field label={m.howManyStudentsDo} hint={m.optional} htmlFor={ids.size}>
               <SelectFrame>
                 <select id={ids.size} className={`${INPUT_CLASS} appearance-none pr-10`} disabled={isPending} defaultValue="" {...createOrganizationForm.sizeField}>
-                  <option value="">Choose a range</option>
+                  <option value="">{m.chooseARange}</option>
                   {STUDENT_COUNTS.map((count) => (
                     <option key={count} value={count}>
                       {count}
@@ -183,11 +186,11 @@ export function CreateOrganization({ variant, onCreate, onEdit, isPending, backe
               {isPending ? (
                 <>
                   <Loader2 className="animate-[spin_700ms_linear_infinite] motion-reduce:animate-[spin_1600ms_linear_infinite]" size={18} strokeWidth={2.2} aria-hidden="true" />
-                  Creating your organization…
+                  {m.creatingYourOrganization}
                 </>
               ) : (
                 <>
-                  Create organization
+                  {m.createOrganization}
                   <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
                 </>
               )}

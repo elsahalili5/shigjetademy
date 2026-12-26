@@ -33,11 +33,13 @@ import { GroupLecturersDialog } from './group-lecturers-dialog'
 import type { GroupLecturersDialogMode } from './group-lecturers-dialog'
 import { GroupTable } from './group-table'
 import { TableAddButton } from '#/components/TableToolbar'
+import { localized, useMessages } from '#/lib/i18n'
+import { groupsPageMessages } from './groups-page.messages'
 
-const STATUS_TAB_LABELS = {
-  ACTIVE: 'Active',
-  ARCHIVED: 'Archived',
-} as const satisfies Record<GroupStatus, string>
+const STATUS_TAB_LABELS = localized({
+  en: { ACTIVE: 'Active', ARCHIVED: 'Archived' } satisfies Record<GroupStatus, string>,
+  sq: { ACTIVE: 'Aktive', ARCHIVED: 'Arkivuar' },
+})
 
 const NO_FILTERS: GroupListFilters = { courseId: '', yearId: '' }
 
@@ -50,6 +52,7 @@ interface GroupsPageProps {
 
 /** The organization's groups: filters, active and archived tabs, and adding, editing and archiving, once it has a school year and a course; read-only for timetable admins */
 export function GroupsPage({ organizationId, organizationName, timeZone }: GroupsPageProps) {
+  const m = useMessages(groupsPageMessages)
   const membership = useActiveMembership()
   const canManage = isCoursesManager(membership)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -86,14 +89,14 @@ export function GroupsPage({ organizationId, organizationName, timeZone }: Group
   }
 
   const handleSaved = (saved: Group) => {
-    setNotice({ tone: 'success', text: dialogMode.kind === 'add' ? `Added ${saved.name}.` : `Saved ${saved.name}.` })
+    setNotice({ tone: 'success', text: dialogMode.kind === 'add' ? m.addedName({ name: saved.name }) : m.savedName({ name: saved.name }) })
   }
 
   const handleSetStatus = ({ group, status: nextStatus }: GroupStatusChange) => {
     setGroupStatus.mutate(
       { groupId: group.id, status: nextStatus },
       {
-        onSuccess: () => setNotice({ tone: 'success', text: nextStatus === 'ARCHIVED' ? `Archived ${group.name}.` : `Restored ${group.name}.` }),
+        onSuccess: () => setNotice({ tone: 'success', text: nextStatus === 'ARCHIVED' ? m.archivedName({ name: group.name }) : m.restoredName({ name: group.name }) }),
         onError: showErrorToast,
       },
     )
@@ -108,16 +111,16 @@ export function GroupsPage({ organizationId, organizationName, timeZone }: Group
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={UsersRound} title="Groups" subtitle={`${organizationName} · the classes you run`} />
+      <DashboardPageHeader icon={UsersRound} title={m.groups} subtitle={`${organizationName} · ${m.subtitle}`} />
 
       <div className="grid min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
-        <StatusTabs label="Group status" statuses={GROUP_STATUSES} labels={STATUS_TAB_LABELS} counts={groups.data?.counts} current={status} onChange={setStatus} />
+        <StatusTabs label={m.groupStatus} statuses={GROUP_STATUSES} labels={STATUS_TAB_LABELS} counts={groups.data?.counts} current={status} onChange={setStatus} />
 
         <GroupFilters filters={listFilters} courses={formOptions.courses} years={formOptions.years} onChange={setListFilters} />
 
-        {canManage && setup === 'READY' ? <TableAddButton label="Add group" onClick={handleAdd} /> : null}
+        {canManage && setup === 'READY' ? <TableAddButton label={m.addGroup} onClick={handleAdd} /> : null}
         <section className="rounded-card border border-rule" role="tabpanel" aria-label={STATUS_TAB_LABELS[status]}>
           <GroupList
             isFailed={isListFailed}
@@ -162,6 +165,7 @@ interface GroupListProps {
 }
 
 function GroupList({ isFailed, data, setup, listStatus, isFiltered, hasNextPage, isLoadingMore, onRetry, onLoadMore, onAdd, renderActions }: GroupListProps) {
+  const m = useMessages(groupsPageMessages)
   if (isFailed) return <LoadError what="groups" onRetry={onRetry} />
   if (!data || setup === 'LOADING') return <SkeletonRows />
   if (data.groups.length === 0) return <EmptyGroups setup={setup} listStatus={listStatus} isFiltered={isFiltered} onAdd={onAdd} />
@@ -171,7 +175,7 @@ function GroupList({ isFailed, data, setup, listStatus, isFiltered, hasNextPage,
       <GroupTable groups={data.groups} renderActions={renderActions} />
       {hasNextPage ? (
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onLoadMore} disabled={isLoadingMore}>
-          {isLoadingMore ? 'Loading…' : 'Load more'}
+          {isLoadingMore ? m.loading : m.loadMore}
         </button>
       ) : null}
     </div>
@@ -186,38 +190,39 @@ interface EmptyGroupsProps {
 }
 
 function EmptyGroups({ setup, listStatus, isFiltered, onAdd }: EmptyGroupsProps) {
+  const m = useMessages(groupsPageMessages)
   if (isFiltered) {
-    return <EmptyMessage icon={UsersRound} title="No groups match." text="Try another course or school year." />
+    return <EmptyMessage icon={UsersRound} title={m.noGroupsMatch} text={m.tryAnotherCourseOr} />
   }
   if (listStatus === 'ARCHIVED') {
-    return <EmptyMessage icon={UsersRound} title="No archived groups." text="Groups you archive show here." />
+    return <EmptyMessage icon={UsersRound} title={m.noArchivedGroups} text={m.groupsYouArchiveShow} />
   }
   switch (setup) {
     case 'NEEDS_YEAR':
-      if (!onAdd) return <EmptyMessage icon={UsersRound} title="No groups yet." text="Groups show here once the school sets them up." />
+      if (!onAdd) return <EmptyMessage icon={UsersRound} title={m.noGroupsYet} text={m.groupsShowHereOnce} />
       return (
-        <EmptyMessage icon={UsersRound} title="Add a school year first." text="Every group runs in a school year.">
+        <EmptyMessage icon={UsersRound} title={m.addASchoolYear} text={m.everyGroupRunsIn}>
           <Link className="button button--primary min-h-11 px-4 text-base" to="/dashboard/academic-periods">
-            Go to Academic periods
+            {m.goToAcademicPeriods}
           </Link>
         </EmptyMessage>
       )
     case 'NEEDS_COURSE':
-      if (!onAdd) return <EmptyMessage icon={UsersRound} title="No groups yet." text="Groups show here once the school sets them up." />
+      if (!onAdd) return <EmptyMessage icon={UsersRound} title={m.noGroupsYet} text={m.groupsShowHereOnce} />
       return (
-        <EmptyMessage icon={UsersRound} title="Add a course first." text="Every group belongs to an active course.">
+        <EmptyMessage icon={UsersRound} title={m.addACourseFirst} text={m.everyGroupBelongsTo}>
           <Link className="button button--primary min-h-11 px-4 text-base" to="/dashboard/courses">
-            Go to Courses
+            {m.goToCourses}
           </Link>
         </EmptyMessage>
       )
     case 'READY':
-      if (!onAdd) return <EmptyMessage icon={UsersRound} title="No groups yet." text="Groups show here once the school sets them up." />
+      if (!onAdd) return <EmptyMessage icon={UsersRound} title={m.noGroupsYet} text={m.groupsShowHereOnce} />
       return (
-        <EmptyMessage icon={UsersRound} title="No groups yet." text="Add your first group to a course for a school year.">
+        <EmptyMessage icon={UsersRound} title={m.noGroupsYet} text={m.addYourFirstGroup}>
           <button type="button" className="button button--primary min-h-11 px-4 text-base" onClick={onAdd}>
             <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
-            Add group
+            {m.addGroup}
           </button>
         </EmptyMessage>
       )

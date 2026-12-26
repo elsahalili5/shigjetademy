@@ -1,0 +1,36 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const studentActionsMessages = defineMessages({
+  en: {
+    theLinkStopsWorking: "The link stops working.",
+    revoke: "Revoke",
+    edit: "Edit",
+    inviteToLogIn2: "Invite to log in",
+    resend: "Resend",
+    restore: 'Restore',
+    archive: 'Archive',
+    backToActive: 'Back to the active list?',
+    recordStays: 'Their record stays.',
+    revokeTo: ({ name }: { name: string | number }) => `Revoke invitation to ${name}`,
+    actionsFor: ({ name }: { name: string | number }) => `Actions for ${name}`,
+    editName: ({ name }: { name: string | number }) => `Edit ${name}`,
+    inviteToLogIn: ({ name }: { name: string | number }) => `Invite ${name} to log in`,
+    resendTo: ({ name }: { name: string | number }) => `Resend invitation to ${name}`,
+  },
+  sq: {
+    theLinkStopsWorking: "Lidhja nuk funksionon më.",
+    revoke: "Anulo ftesën",
+    edit: "Ndrysho",
+    inviteToLogIn2: "Fto të hyjë",
+    resend: "Ridërgo",
+    restore: 'Rikthe',
+    archive: 'Arkivo',
+    backToActive: 'Ta kthej në listën aktive?',
+    recordStays: 'Kartela e tyre mbetet.',
+    revokeTo: ({ name }: { name: string | number }) => `Anulo ftesën për ${name}`,
+    actionsFor: ({ name }: { name: string | number }) => `Veprimet për ${name}`,
+    editName: ({ name }: { name: string | number }) => `Ndrysho ${name}`,
+    inviteToLogIn: ({ name }: { name: string | number }) => `Fto ${name} të hyjë`,
+    resendTo: ({ name }: { name: string | number }) => `Ridërgo ftesën për ${name}`,
+  },
+})

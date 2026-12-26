@@ -8,6 +8,8 @@ import { useMyInvoices } from '../hooks/use-my-invoices'
 import { splitInvoices } from '../utils/invoice-sections'
 import { InvoiceItem } from './invoice-item'
 import { PaymentAccessNotice } from './payment-access-notice'
+import { useMessages } from '#/lib/i18n'
+import { myInvoicesMessages } from './my-invoices.messages'
 
 interface MyInvoicesProps {
   organizationId: string
@@ -15,17 +17,18 @@ interface MyInvoicesProps {
 
 /** A student's invoices, or a linked child's inside the learning provider: To pay first and the history under it */
 export function MyInvoices({ organizationId }: MyInvoicesProps) {
+  const m = useMessages(myInvoicesMessages)
   const invoices = useMyInvoices(organizationId)
 
   if (invoices.status === 'error') return <LoadError what="payments" onRetry={() => void invoices.refetch()} />
   if (!invoices.data) return <SkeletonRows />
-  if (invoices.data.length === 0) return <EmptyMessage icon={Receipt} title="No payments yet." text="Invoices for courses that cost money show here." />
+  if (invoices.data.length === 0) return <EmptyMessage icon={Receipt} title={m.noPaymentsYet} text={m.invoicesForCoursesThat} />
   const { toPay, history } = splitInvoices(invoices.data)
   return (
     <div className="grid gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
       <PaymentAccessNotice organizationId={organizationId} isConfirming={invoices.data.some((invoice) => invoice.has_pending_payment)} />
-      <InvoiceSection organizationId={organizationId} title="To pay" emptyText="Nothing to pay right now." invoices={toPay} />
-      <InvoiceSection organizationId={organizationId} title="History" emptyText="No payments made yet." invoices={history} />
+      <InvoiceSection organizationId={organizationId} title={m.toPay} emptyText={m.nothingToPayRight} invoices={toPay} />
+      <InvoiceSection organizationId={organizationId} title={m.history} emptyText={m.noPaymentsMadeYet} invoices={history} />
     </div>
   )
 }

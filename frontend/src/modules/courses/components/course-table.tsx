@@ -2,6 +2,8 @@ import type { MouseEvent, ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { Course } from '@shigjetademy/shared/courses'
 import { CLICKABLE_ROW_CLASS, ROW_ACTIONS_ATTRIBUTE, ROW_LINK_CLASS, isRowClickIgnored } from '#/lib/row-click'
+import { useMessages } from '#/lib/i18n'
+import { courseTableMessages } from './course-table.messages'
 
 const HEADER_CELL_CLASS = 'px-5 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
@@ -21,23 +23,24 @@ interface CourseTableProps {
 }
 
 export function CourseTable({ courses, renderActions }: CourseTableProps) {
+  const m = useMessages(courseTableMessages)
   return (
     // Scrolls sideways on narrow screens, so the row actions never wrap
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse" aria-label="Courses">
+      <table className="w-full border-collapse" aria-label={m.courses}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Name
+              {m.name}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Level
+              {m.level}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Department
+              {m.department}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{m.actions}</span>
             </th>
           </tr>
         </thead>

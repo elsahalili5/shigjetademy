@@ -5,6 +5,8 @@ import { isBelowPassMark } from '../utils/report-charts'
 import { toReportSearch } from '../utils/report-search'
 import { AverageMeter } from './average-meter'
 import { BelowPassMarkFlag } from './below-pass-mark-flag'
+import { useMessages } from '#/lib/i18n'
+import { groupReportTableMessages } from './group-report-table.messages'
 
 // Tighter below sm, so the table fits a 375px screen without scrolling sideways
 const HEADER_CELL_CLASS = 'px-2.5 sm:px-4 py-3 text-left align-bottom text-[0.87rem] font-[650] text-ink-3'
@@ -17,22 +19,23 @@ interface GroupReportTableProps {
 
 /** One row per student, opening their report for the same term: the average over their marked work, flagged under the pass mark, and how much of their work is marked or missing */
 export function GroupReportTable({ report }: GroupReportTableProps) {
+  const m = useMessages(groupReportTableMessages)
   return (
     <div className="w-full overflow-x-auto rounded-card border border-rule">
-      <table className="w-full border-collapse" aria-label={`Students in ${report.group.name}`}>
+      <table className="w-full border-collapse" aria-label={m.studentsIn({ group: report.group.name })}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Student
+              {m.student}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Average
+              {m.average}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Marked
+              {m.marked}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Missing<span className="max-sm:sr-only"> assignments</span>
+              {m.missing}<span className="max-sm:sr-only">{m.assignmentsSuffix}</span>
             </th>
           </tr>
         </thead>

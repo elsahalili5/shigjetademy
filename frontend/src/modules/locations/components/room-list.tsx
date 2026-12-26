@@ -3,8 +3,15 @@ import { DoorOpen, Plus } from 'lucide-react'
 import type { OrganizationRoom } from '@shigjetademy/shared/rooms'
 import { LoadError } from '#/components/LoadError'
 import { RowAction, RowActions } from './row-actions'
+import { useMessages, localized } from '#/lib/i18n'
+import { roomListMessages } from './room-list.messages'
 
-const getSeats = (capacity: number) => (capacity === 1 ? '1 seat' : `${capacity} seats`)
+const SEATS = localized({
+  en: { count: (capacity: number) => (capacity === 1 ? '1 seat' : `${capacity} seats`) },
+  sq: { count: (capacity: number) => (capacity === 1 ? '1 vend' : `${capacity} vende`) },
+})
+
+const getSeats = (capacity: number) => SEATS.count(capacity)
 
 interface RoomListProps {
   status: 'pending' | 'error' | 'success'
@@ -18,14 +25,15 @@ interface RoomListProps {
 
 /** A location's own rooms, shown under it; owners add, edit and remove them */
 export function RoomList({ status, rooms, isOwner, onRetry, onAdd, onEdit, onRemove }: RoomListProps) {
+  const m = useMessages(roomListMessages)
   return (
     <div className="grid w-full gap-2 border-t border-rule px-5 py-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.87rem] font-[650] text-ink-3">Rooms</span>
+        <span className="text-[0.87rem] font-[650] text-ink-3">{m.rooms}</span>
         {isOwner ? (
           <button type="button" className="button button--ghost min-h-8 px-2.5 text-[0.87rem]" onClick={onAdd}>
             <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-            Add room
+            {m.addRoom}
           </button>
         ) : null}
       </div>
@@ -44,12 +52,13 @@ interface RoomListBodyProps {
 }
 
 function RoomListBody({ status, rooms, isOwner, onRetry, onEdit, onRemove }: RoomListBodyProps) {
+  const m = useMessages(roomListMessages)
   if (status === 'error') return <LoadError what="rooms" onRetry={onRetry} />
-  if (!rooms) return <p className="text-[0.88rem] text-ink-3">Loading…</p>
-  if (rooms.length === 0) return <p className="text-[0.88rem] text-ink-3">No rooms yet.</p>
+  if (!rooms) return <p className="text-[0.88rem] text-ink-3">{m.loading}</p>
+  if (rooms.length === 0) return <p className="text-[0.88rem] text-ink-3">{m.noRoomsYet}</p>
 
   return (
-    <ul aria-label="Rooms" className="grid gap-1.5">
+    <ul aria-label={m.rooms} className="grid gap-1.5">
       {rooms.map((room) => (
         <RoomRow key={room.id} room={room} isOwner={isOwner} onEdit={onEdit} onRemove={onRemove} />
       ))}
@@ -83,6 +92,7 @@ type RoomActionsProps = Omit<RoomRowProps, 'isOwner'>
 
 /** Edit and remove; removing asks once */
 function RoomActions({ room, onEdit, onRemove }: RoomActionsProps) {
+  const m = useMessages(roomListMessages)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
 
   const handleConfirmRemove = () => {
@@ -94,10 +104,10 @@ function RoomActions({ room, onEdit, onRemove }: RoomActionsProps) {
     return <RowActions onEdit={() => onEdit(room)} onRemove={() => setIsConfirmingRemove(true)} />
   }
   return (
-    <span className="flex flex-wrap items-center gap-2" role="group" aria-label={`Remove ${room.name}`}>
-      <span className="text-[0.93rem] text-ink-2">This can’t be undone.</span>
-      <RowAction label="Remove" tone="confirm" onClick={handleConfirmRemove} />
-      <RowAction label="Keep" tone="ghost" onClick={() => setIsConfirmingRemove(false)} />
+    <span className="flex flex-wrap items-center gap-2" role="group" aria-label={m.removeName({ name: room.name })}>
+      <span className="text-[0.93rem] text-ink-2">{m.thisCanTBe}</span>
+      <RowAction label={m.remove} tone="confirm" onClick={handleConfirmRemove} />
+      <RowAction label={m.keep} tone="ghost" onClick={() => setIsConfirmingRemove(false)} />
     </span>
   )
 }

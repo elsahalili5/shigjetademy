@@ -4,6 +4,8 @@ import { MATERIAL_DESCRIPTION_MAX_LENGTH, MATERIAL_SECTION_MAX_LENGTH, MATERIAL_
 import { FormField } from '#/components/FormField'
 import { fieldProps } from '#/lib/field-props'
 import { INPUT_CLASS } from '#/modules/auth/components/auth-field'
+import { useMessages } from '#/lib/i18n'
+import { materialFormPartsMessages } from './material-form-parts.messages'
 
 type DetailsField = 'title' | 'description' | 'section'
 
@@ -17,18 +19,19 @@ interface MaterialDetailsFieldsProps {
 
 /** What every material has and what can change later: a title, and an optional description and section */
 export function MaterialDetailsFields({ fields, errors, sectionNames, isPending }: MaterialDetailsFieldsProps) {
+  const m = useMessages(materialFormPartsMessages)
   const ids = { title: useId(), description: useId(), section: useId(), sections: useId() }
   return (
     <>
-      <FormField id={ids.title} label="Title" error={errors.title}>
+      <FormField id={ids.title} label={m.title} error={errors.title}>
         <input id={ids.title} className={INPUT_CLASS} maxLength={MATERIAL_TITLE_MAX_LENGTH} {...fieldProps({ id: ids.title, error: errors.title, isPending })} {...fields.title} />
       </FormField>
 
-      <FormField id={ids.description} label="Description" hint="Optional" error={errors.description}>
+      <FormField id={ids.description} label={m.description} hint={m.optional} error={errors.description}>
         <textarea id={ids.description} className={`${INPUT_CLASS} min-h-[84px] resize-y py-3`} maxLength={MATERIAL_DESCRIPTION_MAX_LENGTH} {...fieldProps({ id: ids.description, error: errors.description, isPending })} {...fields.description} />
       </FormField>
 
-      <FormField id={ids.section} label="Section" hint="Optional, like Week 3" error={errors.section}>
+      <FormField id={ids.section} label={m.section} hint={m.optionalLikeWeek3} error={errors.section}>
         <input id={ids.section} list={ids.sections} className={INPUT_CLASS} maxLength={MATERIAL_SECTION_MAX_LENGTH} {...fieldProps({ id: ids.section, error: errors.section, isPending })} {...fields.section} />
         <datalist id={ids.sections}>
           {sectionNames.map((name) => (

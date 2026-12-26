@@ -15,6 +15,8 @@ import { useAttendanceSessions } from '../hooks/use-attendance-sessions'
 import { getAttendanceSessionKey, getAttendanceSessionLabel } from '../utils/session-label'
 import { AttendanceHistory } from './attendance-history'
 import { AttendanceRegister } from './attendance-register'
+import { useMessages } from '#/lib/i18n'
+import { attendancePageMessages } from './attendance-page.messages'
 
 interface AttendancePageProps {
   organizationId: string
@@ -24,6 +26,7 @@ interface AttendancePageProps {
 
 /** Pick a day, then one of its lesson sessions, then take that session's register */
 export function AttendancePage({ organizationId, timeZone }: AttendancePageProps) {
+  const m = useMessages(attendancePageMessages)
   const dateId = useId()
   const [date, setDate] = useState(() => todayIn(timeZone))
   const [session, setSession] = useState<AttendanceSession | null>(null)
@@ -41,18 +44,18 @@ export function AttendancePage({ organizationId, timeZone }: AttendancePageProps
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={ClipboardCheck} title="Attendance" subtitle="Take the register for a group’s lesson." />
+      <DashboardPageHeader icon={ClipboardCheck} title={m.attendance} subtitle={m.takeTheRegisterFor} />
 
       <div className="grid min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
-        <SectionCard title="Lesson">
+        <SectionCard title={m.lesson}>
           <div className="grid gap-4 px-5 py-4">
             <div className="max-w-xs">
-              <AuthField id={dateId} label="Date" type="date" value={date} onChange={handleDateChange} />
+              <AuthField id={dateId} label={m.date} type="date" value={date} onChange={handleDateChange} />
             </div>
             <AttendanceSessionPicker organizationId={organizationId} date={date} session={session} onChange={setSession} />
           </div>
         </SectionCard>
-        <SectionCard title="Attendance history">
+        <SectionCard title={m.attendanceHistory}>
           <AttendanceHistory organizationId={organizationId} onSelect={handleSelectHistory} />
         </SectionCard>
         {date && session ? <AttendanceRegister organizationId={organizationId} groupId={session.group_id} date={date} startTime={session.start_time} timeZone={timeZone} /> : null}
@@ -70,6 +73,7 @@ interface AttendanceSessionPickerProps {
 
 /** The day's sessions to choose from, one per group and start time, or why there are none */
 function AttendanceSessionPicker({ organizationId, date, session, onChange }: AttendanceSessionPickerProps) {
+  const m = useMessages(attendancePageMessages)
   const pickerId = useId()
   const sessions = useAttendanceSessions({ organizationId, date })
   const formatLessonSlot = useFormatLessonSlot()
@@ -84,15 +88,15 @@ function AttendanceSessionPicker({ organizationId, date, session, onChange }: At
   if (!date) return null
   if (sessions.status === 'error') return <LoadError what="groups" onRetry={() => void sessions.refetch()} />
   if (!sessions.data) return <SkeletonRows />
-  if (sessions.data.length === 0) return <EmptyMessage icon={CalendarX} title="No lessons on this day" text="Pick another date to take a register." />
+  if (sessions.data.length === 0) return <EmptyMessage icon={CalendarX} title={m.noLessonsOnThis} text={m.pickAnotherDateTo} />
 
   return (
-    <SelectField id={pickerId} label="Group" value={session ? getAttendanceSessionKey(session) : ''} onChange={handleChange}>
-      <option value="">Choose a group</option>
+    <SelectField id={pickerId} label={m.group} value={session ? getAttendanceSessionKey(session) : ''} onChange={handleChange}>
+      <option value="">{m.chooseAGroup}</option>
       {sessions.data.map((item) => (
         <option key={getAttendanceSessionKey(item)} value={getAttendanceSessionKey(item)}>
           {getAttendanceSessionLabel(item)}
-          {item.rescheduled_from ? ` · Rescheduled from ${formatLessonSlot({ day: item.rescheduled_from.date, time: item.rescheduled_from.start_time })}` : null}
+          {item.rescheduled_from ? m.rescheduledFrom(formatLessonSlot({ day: item.rescheduled_from.date, time: item.rescheduled_from.start_time })) : null}
         </option>
       ))}
     </SelectField>

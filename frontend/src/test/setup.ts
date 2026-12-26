@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { toast } from 'react-hot-toast'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { server } from './server'
+import { DEFAULT_LOCALE, setLocale } from '#/lib/i18n'
 
 // jsdom has no scrolling; the router's scroll restoration calls it
 window.scrollTo = vi.fn()
@@ -34,5 +35,6 @@ afterEach(() => {
   toast.remove()
   server.resetHandlers()
   localStorage.clear()
+  setLocale(DEFAULT_LOCALE)
 })
 afterAll(() => server.close())

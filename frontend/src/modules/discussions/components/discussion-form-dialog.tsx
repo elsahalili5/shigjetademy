@@ -10,6 +10,8 @@ import { useDiscussionSpaces } from '../hooks/use-discussion-spaces'
 import { useUpdateDiscussion } from '../hooks/use-update-discussion'
 import { toCreateInput, toFormValues } from '../utils/discussion-form'
 import { DiscussionFormFields } from './discussion-form-fields'
+import { useMessages } from '#/lib/i18n'
+import { discussionFormDialogMessages } from './discussion-form-dialog.messages'
 
 interface DiscussionFormDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -21,6 +23,7 @@ interface DiscussionFormDialogProps {
 
 /** Start a new topic in one of the member's groups or courses, or change the member's own topic */
 export function DiscussionFormDialog({ dialogRef, organizationId, topic, onSaved }: DiscussionFormDialogProps) {
+  const m = useMessages(discussionFormDialogMessages)
   const handleClose = () => dialogRef.current?.close()
 
   const handleSaved = (topicId: string) => {
@@ -31,8 +34,8 @@ export function DiscussionFormDialog({ dialogRef, organizationId, topic, onSaved
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={topic ? 'Edit topic' : 'New topic'}
-      subtitle={topic ? 'Changes show to everyone in the group or course.' : 'Start a conversation with the people of one of your groups or courses.'}
+      title={topic ? m.editTopic : m.newTopic}
+      subtitle={topic ? m.changesShowToEveryone : m.startAConversationWith}
       onClose={handleClose}
     >
       {topic ? <EditTopicForm organizationId={organizationId} topic={topic} onSaved={handleSaved} onCancel={handleClose} /> : <NewTopicBody organizationId={organizationId} onSaved={handleSaved} onCancel={handleClose} />}
@@ -47,18 +50,19 @@ interface NewTopicBodyProps {
 }
 
 function NewTopicBody({ organizationId, onSaved, onCancel }: NewTopicBodyProps) {
+  const m = useMessages(discussionFormDialogMessages)
   const spaces = useDiscussionSpaces(organizationId)
 
-  if (spaces.status === 'error') return <LoadError what="groups and courses" onRetry={() => void spaces.refetch()} />
-  if (!spaces.data) return <p className="px-6 py-8 text-ink-2">Loading…</p>
+  if (spaces.status === 'error') return <LoadError what={m.groupsAndCourses} onRetry={() => void spaces.refetch()} />
+  if (!spaces.data) return <p className="px-6 py-8 text-ink-2">{m.loading}</p>
   const postable = spaces.data.filter((space) => space.can_post)
   if (postable.length === 0) {
     return (
       <>
-        <EmptyMessage icon={Users} title="There is nowhere you can post yet." text="You can start topics in the groups and courses you are in, unless they are archived." />
+        <EmptyMessage icon={Users} title={m.thereIsNowhereYou} text={m.youCanStartTopics} />
         <footer className="flex justify-end border-t border-rule px-6 py-4">
           <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-            Close
+            {m.close}
           </button>
         </footer>
       </>
@@ -75,6 +79,7 @@ interface NewTopicFormProps {
 }
 
 function NewTopicForm({ organizationId, spaces, onSaved, onCancel }: NewTopicFormProps) {
+  const m = useMessages(discussionFormDialogMessages)
   const form = useDiscussionForm({ defaultValues: toFormValues({ topic: null, spaces }) })
   const createDiscussion = useCreateDiscussion(organizationId)
 
@@ -89,7 +94,7 @@ function NewTopicForm({ organizationId, spaces, onSaved, onCancel }: NewTopicFor
     })
   })
 
-  return <DiscussionFormFields form={form} spaces={spaces} submitLabel="Post topic" isPending={createDiscussion.isPending} error={createDiscussion.error} onSubmit={handleSubmit} onCancel={onCancel} />
+  return <DiscussionFormFields form={form} spaces={spaces} submitLabel={m.postTopic} isPending={createDiscussion.isPending} error={createDiscussion.error} onSubmit={handleSubmit} onCancel={onCancel} />
 }
 
 interface EditTopicFormProps {
@@ -100,6 +105,7 @@ interface EditTopicFormProps {
 }
 
 function EditTopicForm({ organizationId, topic, onSaved, onCancel }: EditTopicFormProps) {
+  const m = useMessages(discussionFormDialogMessages)
   const form = useDiscussionForm({ defaultValues: toFormValues({ topic, spaces: [] }) })
   const updateDiscussion = useUpdateDiscussion({ organizationId, topicId: topic.id })
 
@@ -115,5 +121,5 @@ function EditTopicForm({ organizationId, topic, onSaved, onCancel }: EditTopicFo
     ),
   )
 
-  return <DiscussionFormFields form={form} submitLabel="Save changes" isPending={updateDiscussion.isPending} error={updateDiscussion.error} onSubmit={handleSubmit} onCancel={onCancel} />
+  return <DiscussionFormFields form={form} submitLabel={m.saveChanges} isPending={updateDiscussion.isPending} error={updateDiscussion.error} onSubmit={handleSubmit} onCancel={onCancel} />
 }

@@ -13,6 +13,8 @@ import { useRemoveDiscussionReply } from '../hooks/use-remove-discussion-reply'
 import { useUpdateDiscussionReply } from '../hooks/use-update-discussion-reply'
 import { getRemovedLabel } from '../utils/removed-label'
 import { DiscussionBubble } from './discussion-bubble'
+import { useMessages } from '#/lib/i18n'
+import { discussionReplyItemMessages } from './discussion-reply-item.messages'
 
 interface DiscussionReplyItemProps {
   organizationId: string
@@ -31,6 +33,7 @@ const scrollIntoViewOnMount = (node: HTMLElement | null) => node?.scrollIntoView
 
 /** One reply as a chat bubble: its words (or that it was removed), when it was sent, and edit and remove where the member may */
 export function DiscussionReplyItem({ organizationId, topicId, reply, isMine, isFirstInRun, isLastInRun, isLatest }: DiscussionReplyItemProps) {
+  const m = useMessages(discussionReplyItemMessages)
   const formatTime = useFormatTime()
   const removeReply = useRemoveDiscussionReply({ organizationId, topicId })
   const [isEditing, setIsEditing] = useState(false)
@@ -53,11 +56,11 @@ export function DiscussionReplyItem({ organizationId, topicId, reply, isMine, is
             <time dateTime={reply.created_at}>{formatTime(reply.created_at)}</time>
           </>
         }
-        menu={canAct ? <ChatBubbleMenu label="Reply actions" editLabel="Edit reply" removeLabel="Remove reply" canEdit={reply.can_edit} canRemove={reply.can_remove} isMine={isMine} onEdit={() => setIsEditing(true)} onRemove={() => setIsConfirmingRemove(true)} /> : null}
+        menu={canAct ? <ChatBubbleMenu label={m.replyActions} editLabel={m.editReply} removeLabel={m.removeReply} canEdit={reply.can_edit} canRemove={reply.can_remove} isMine={isMine} onEdit={() => setIsEditing(true)} onRemove={() => setIsConfirmingRemove(true)} /> : null}
         actions={
           <>
             {removeReply.isError ? <FormAlert>{getErrorMessage(removeReply.error)}</FormAlert> : null}
-            {isConfirmingRemove ? <ConfirmGroup label="Remove this reply" question="Remove this reply?" confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} /> : null}
+            {isConfirmingRemove ? <ConfirmGroup label={m.removeThisReply} question={m.removeThisReply2} confirmLabel={m.remove} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} /> : null}
           </>
         }
       >
@@ -91,6 +94,7 @@ interface EditReplyFormProps {
 }
 
 function EditReplyForm({ organizationId, topicId, reply, onDone }: EditReplyFormProps) {
+  const m = useMessages(discussionReplyItemMessages)
   const [text, setText] = useState(reply.body)
   const updateReply = useUpdateDiscussionReply({ organizationId, topicId })
   const inputId = useId()
@@ -105,16 +109,16 @@ function EditReplyForm({ organizationId, topicId, reply, onDone }: EditReplyForm
   return (
     <form className="grid gap-2 text-ink" noValidate onSubmit={handleSubmit}>
       <label className="sr-only" htmlFor={inputId}>
-        Edit reply
+        {m.editReply}
       </label>
       <textarea id={inputId} className={`${INPUT_CLASS} min-h-[84px] resize-y py-3`} maxLength={DISCUSSION_REPLY_MAX_LENGTH} value={text} disabled={updateReply.isPending} onChange={(event) => setText(event.target.value)} />
       {updateReply.isError ? <FormAlert>{getErrorMessage(updateReply.error)}</FormAlert> : null}
       <div className="flex items-center justify-end gap-2">
         <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" onClick={onDone}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-9 px-3.5 text-[0.95rem]" disabled={updateReply.isPending || !body}>
-          {updateReply.isPending ? 'Saving…' : 'Save reply'}
+          {updateReply.isPending ? m.saving : m.saveReply}
         </button>
       </div>
     </form>

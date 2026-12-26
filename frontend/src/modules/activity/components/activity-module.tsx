@@ -7,12 +7,15 @@ import { useClients } from '#/modules/organization/hooks/use-clients'
 import { useActivity } from '../hooks/use-activity'
 import { ACTIVITY_ACTION_LABELS } from '../utils/labels'
 import { ActivityRow, ActivityRowSkeleton } from './activity-row'
+import { useMessages } from '#/lib/i18n'
+import { activityModuleMessages } from './activity-module.messages'
 
 const SKELETON_ROWS = 6
 
 const isActivityAction = (value: string): value is ActivityAction => value in ACTIVITY_ACTION_LABELS
 
 export function ActivityModule() {
+  const m = useMessages(activityModuleMessages)
   const clients = useClients()
   const [organizationId, setOrganizationId] = useState('')
   const [action, setAction] = useState<ActivityAction | ''>('')
@@ -31,11 +34,11 @@ export function ActivityModule() {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={History} title="Activity" subtitle="Who did what on Shigjetademy, and when" />
+      <DashboardPageHeader icon={History} title={m.activity} subtitle={m.whoDidWhatOn} />
 
       <div className="flex flex-wrap items-center gap-3 px-[clamp(20px,3.4vw,44px)] pb-5">
-        <FilterSelect label="Filter by client" value={organizationId} onChange={setOrganizationId}>
-          <option value="">All clients</option>
+        <FilterSelect label={m.filterByClient} value={organizationId} onChange={setOrganizationId}>
+          <option value="">{m.allClients}</option>
           {(clients.data ?? []).map((client) => (
             <option key={client.id} value={client.id}>
               {client.name}
@@ -43,8 +46,8 @@ export function ActivityModule() {
           ))}
         </FilterSelect>
 
-        <FilterSelect label="Filter by action" value={action} onChange={handleActionChange}>
-          <option value="">All actions</option>
+        <FilterSelect label={m.filterByAction} value={action} onChange={handleActionChange}>
+          <option value="">{m.allActions}</option>
           {Object.entries(ACTIVITY_ACTION_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -103,14 +106,15 @@ interface ActivityListProps {
 }
 
 function ActivityList({ status, entries, hasFilters, hasNextPage, isLoadingMore, onRetry, onLoadMore, onClearFilters }: ActivityListProps) {
+  const m = useMessages(activityModuleMessages)
   if (status === 'error') {
     return (
       <div className="grid justify-items-center gap-3 py-16 text-center" role="alert">
         <AlertCircle className="text-coral-deep" size={28} strokeWidth={1.8} aria-hidden="true" />
-        <p className="font-semibold">We couldn’t load the activity.</p>
+        <p className="font-semibold">{m.weCouldnTLoad}</p>
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onRetry}>
           <RotateCw size={16} strokeWidth={2} aria-hidden="true" />
-          Try again
+          {m.tryAgain}
         </button>
       </div>
     )
@@ -120,10 +124,10 @@ function ActivityList({ status, entries, hasFilters, hasNextPage, isLoadingMore,
     return (
       <div className="grid justify-items-center gap-3 py-16 text-center">
         <History className="text-ink-3" size={28} strokeWidth={1.6} aria-hidden="true" />
-        <p className="font-semibold">{hasFilters ? 'No activity matches these filters.' : 'No activity yet.'}</p>
+        <p className="font-semibold">{hasFilters ? m.noActivityMatchesThese : m.noActivityYet}</p>
         {hasFilters ? (
           <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onClearFilters}>
-            Clear filters
+            {m.clearFilters}
           </button>
         ) : null}
       </div>
@@ -132,14 +136,14 @@ function ActivityList({ status, entries, hasFilters, hasNextPage, isLoadingMore,
 
   return (
     <div className="grid justify-items-center gap-6">
-      <ol className="w-full" aria-label="Activity" aria-busy={status === 'pending'}>
+      <ol className="w-full" aria-label={m.activity} aria-busy={status === 'pending'}>
         {status === 'pending'
           ? Array.from({ length: SKELETON_ROWS }, (_, index) => <ActivityRowSkeleton key={index} />)
           : entries.map((entry) => <ActivityRow key={entry.id} entry={entry} shouldLinkOrganization />)}
       </ol>
       {hasNextPage ? (
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onLoadMore} disabled={isLoadingMore}>
-          {isLoadingMore ? 'Loading…' : 'Load more'}
+          {isLoadingMore ? m.loading : m.loadMore}
         </button>
       ) : null}
     </div>

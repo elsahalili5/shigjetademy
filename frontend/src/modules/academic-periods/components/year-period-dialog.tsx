@@ -10,11 +10,24 @@ import { useSaveYearPeriod } from '../hooks/use-save-year-period'
 import { useYearPeriodForm } from '../hooks/use-year-period-form'
 import { formatDayRange } from '../utils/format'
 import type { YearPeriod, YearPeriodInput, YearPeriodKind } from '../utils/year-periods'
+import { useMessages, localized } from '#/lib/i18n'
+import { yearPeriodDialogMessages } from './year-period-dialog.messages'
 
-const COPY = {
-  term: { addTitle: 'Add a term to', addButton: 'Add term', placeholder: 'Autumn term', hint: '' },
-  holiday: { addTitle: 'Add a holiday to', addButton: 'Add holiday', placeholder: 'Winter break', hint: ' For one day, end it on the day it starts.' },
-} as const satisfies Record<YearPeriodKind, { addTitle: string; addButton: string; placeholder: string; hint: string }>
+const COPY = localized({
+  en: {
+    term: { addTitle: 'Add a term to', addButton: 'Add term', placeholder: 'Autumn term', hint: '' },
+    holiday: { addTitle: 'Add a holiday to', addButton: 'Add holiday', placeholder: 'Winter break', hint: ' For one day, end it on the day it starts.' },
+  } satisfies Record<YearPeriodKind, { addTitle: string; addButton: string; placeholder: string; hint: string }>,
+  sq: {
+    term: { addTitle: 'Shtoni një semestër te', addButton: 'Shto semestër', placeholder: 'Semestri i vjeshtës', hint: '' },
+    holiday: { addTitle: 'Shtoni një pushim te', addButton: 'Shto pushim', placeholder: 'Pushimet e dimrit', hint: ' Për një ditë, mbarojeni në ditën që fillon.' },
+  },
+})
+
+const DIALOG_COPY = localized({
+  en: { edit: (name: string) => `Edit ${name}`, inside: ({ name, range }: { name: string; range: string }) => `Inside ${name}: ${range}.` },
+  sq: { edit: (name: string) => `Ndrysho ${name}`, inside: ({ name, range }: { name: string; range: string }) => `Brenda ${name}: ${range}.` },
+})
 
 export type YearPeriodDialogMode = { periodKind: YearPeriodKind; year: AcademicYear } & ({ action: 'add' } | { action: 'edit'; period: YearPeriod })
 
@@ -28,14 +41,14 @@ interface YearPeriodDialogProps {
   onSaved: (saved: YearPeriod) => void
 }
 
-const getTitle = (mode: YearPeriodDialogMode) => (mode.action === 'edit' ? `Edit ${mode.period.name}` : `${COPY[mode.periodKind].addTitle} ${mode.year.name}`)
+const getTitle = (mode: YearPeriodDialogMode) => (mode.action === 'edit' ? DIALOG_COPY.edit(mode.period.name) : `${COPY[mode.periodKind].addTitle} ${mode.year.name}`)
 
 type GetSubtitleParams = {
   mode: YearPeriodDialogMode
   formatDay: (day: string) => string
 }
 
-const getSubtitle = ({ mode, formatDay }: GetSubtitleParams) => `Inside ${mode.year.name}: ${formatDayRange({ range: mode.year, formatDay })}.${COPY[mode.periodKind].hint}`
+const getSubtitle = ({ mode, formatDay }: GetSubtitleParams) => `${DIALOG_COPY.inside({ name: mode.year.name, range: formatDayRange({ range: mode.year, formatDay }) })}${COPY[mode.periodKind].hint}`
 
 /** Adds or edits a term or a holiday inside its year */
 export function YearPeriodDialog({ dialogRef, organizationId, mode, formSession, onSaved }: YearPeriodDialogProps) {
@@ -63,6 +76,7 @@ interface YearPeriodFormProps {
 }
 
 function YearPeriodForm({ organizationId, mode, onSaved, onCancel }: YearPeriodFormProps) {
+  const m = useMessages(yearPeriodDialogMessages)
   const period = mode.action === 'edit' ? mode.period : undefined
   const form = useYearPeriodForm({ periodKind: mode.periodKind, period })
   const savePeriod = useSaveYearPeriod({ organizationId, yearId: mode.year.id, periodKind: mode.periodKind })
@@ -79,11 +93,11 @@ function YearPeriodForm({ organizationId, mode, onSaved, onCancel }: YearPeriodF
   return (
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
-        <AuthField id={ids.name} label="Name" autoComplete="off" placeholder={copy.placeholder} disabled={isPending} error={fieldError('name')} {...form.register('name')} />
+        <AuthField id={ids.name} label={m.name} autoComplete="off" placeholder={copy.placeholder} disabled={isPending} error={fieldError('name')} {...form.register('name')} />
         <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
           <AuthField
             id={ids.start}
-            label="Starts"
+            label={m.starts}
             type="date"
             min={mode.year.start_date}
             max={mode.year.end_date}
@@ -93,7 +107,7 @@ function YearPeriodForm({ organizationId, mode, onSaved, onCancel }: YearPeriodF
           />
           <AuthField
             id={ids.end}
-            label="Ends"
+            label={m.ends}
             type="date"
             min={mode.year.start_date}
             max={mode.year.end_date}
@@ -108,10 +122,10 @@ function YearPeriodForm({ organizationId, mode, onSaved, onCancel }: YearPeriodF
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-          {period ? 'Save changes' : copy.addButton}
+          {period ? m.saveChanges : copy.addButton}
         </button>
       </footer>
     </form>

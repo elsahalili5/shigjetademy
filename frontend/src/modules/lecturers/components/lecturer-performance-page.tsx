@@ -8,6 +8,8 @@ import { LoadError } from '#/components/LoadError'
 import { SkeletonRows } from '#/components/SkeletonRows'
 import { useLecturerPerformance } from '../hooks/use-lecturer-performance'
 import { LecturerPerformanceReport } from './lecturer-performance-report'
+import { useMessages } from '#/lib/i18n'
+import { lecturerPerformancePageMessages } from './lecturer-performance-page.messages'
 
 // A malformed id is refused as invalid; to the member it is a lecturer that doesn't exist
 const NOT_FOUND_STATUSES = [400, 404]
@@ -19,6 +21,7 @@ interface LecturerPerformancePageProps {
 
 /** One lecturer's teaching for staff: sessions, registers, marking and their groups' outcomes in a term */
 export function LecturerPerformancePage({ organizationId, lecturerId }: LecturerPerformancePageProps) {
+  const m = useMessages(lecturerPerformancePageMessages)
   const [termId, setTermId] = useState<string | null>(null)
   const performance = useLecturerPerformance({ organizationId, lecturerId, termId })
   const isNotFound = isApiError(performance.error) && NOT_FOUND_STATUSES.includes(performance.error.response?.status ?? 0)
@@ -27,9 +30,9 @@ export function LecturerPerformancePage({ organizationId, lecturerId }: Lecturer
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
       <DashboardPageHeader
         icon={UserRound}
-        title={performance.data ? getLecturerName(performance.data.lecturer) : 'Lecturer'}
-        subtitle="Teaching, registers, marking and how their groups are doing"
-        backTo={{ to: '/dashboard/lecturers', label: 'Back to Lecturers' }}
+        title={performance.data ? getLecturerName(performance.data.lecturer) : m.lecturer}
+        subtitle={m.teachingRegistersMarkingAnd}
+        backTo={{ to: '/dashboard/lecturers', label: m.backToLecturers }}
       />
       <div className="grid max-w-[1040px] min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10 *:min-w-0">
         <LecturerPerformanceContent performance={performance} termId={termId} onTermPick={setTermId} isNotFound={isNotFound} />
@@ -46,9 +49,10 @@ interface LecturerPerformanceContentProps {
 }
 
 function LecturerPerformanceContent({ performance, termId, onTermPick, isNotFound }: LecturerPerformanceContentProps) {
+  const m = useMessages(lecturerPerformancePageMessages)
   if (!performance.data) {
-    if (isNotFound) return <EmptyMessage icon={UserRound} title="Lecturer not found." text="They may have been removed, or the link is old." />
-    if (performance.status === 'error') return <LoadError what="lecturer’s performance" onRetry={() => void performance.refetch()} />
+    if (isNotFound) return <EmptyMessage icon={UserRound} title={m.lecturerNotFound} text={m.theyMayHaveBeen} />
+    if (performance.status === 'error') return <LoadError what={m.lecturerSPerformance} onRetry={() => void performance.refetch()} />
     return <SkeletonRows />
   }
   return <LecturerPerformanceReport performance={performance.data} pickedTermId={termId} onTermPick={onTermPick} subject="they" />

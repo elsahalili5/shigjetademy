@@ -1,6 +1,8 @@
 import { PERMISSIONS } from '@shigjetademy/shared/auth'
 import type { Permission } from '@shigjetademy/shared/auth'
-import { PERMISSION_GROUPS } from '../utils/permission-labels'
+import { getPermissionGroups } from '../utils/permission-labels'
+import { useMessages } from '#/lib/i18n'
+import { permissionPickerMessages } from './permission-picker.messages'
 
 interface PermissionPickerProps {
   value: Permission[]
@@ -10,6 +12,7 @@ interface PermissionPickerProps {
 
 /** Checkboxes for what a School Admin may do, in groups, with one switch for all of them */
 export function PermissionPicker({ value, onChange, error }: PermissionPickerProps) {
+  const m = useMessages(permissionPickerMessages)
   const isAllSelected = value.length === PERMISSIONS.length
 
   const handleToggle = (permission: Permission) => {
@@ -23,13 +26,13 @@ export function PermissionPicker({ value, onChange, error }: PermissionPickerPro
   return (
     <fieldset className="grid min-w-0 gap-4" aria-describedby={error ? 'permission-picker-error' : undefined}>
       <div className="flex items-baseline justify-between gap-3">
-        <legend className="text-[0.987rem] font-[650]">What can they manage?</legend>
+        <legend className="text-[0.987rem] font-[650]">{m.whatCanTheyManage}</legend>
         <button type="button" className="text-[0.93rem] font-semibold text-green-deep hover:underline" onClick={handleToggleAll}>
-          {isAllSelected ? 'Clear all' : 'Select all'}
+          {isAllSelected ? m.clearAll : m.selectAll}
         </button>
       </div>
 
-      {PERMISSION_GROUPS.map((group) => (
+      {getPermissionGroups().map((group) => (
         <div key={group.title} className="grid gap-2">
           <p className="font-data text-[0.78rem] tracking-[0.06em] text-ink-3 uppercase">{group.title}</p>
           <div className="grid grid-cols-2 gap-2 max-[560px]:grid-cols-1">

@@ -12,6 +12,8 @@ import { INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import { MATERIAL_FORM_KINDS, MATERIAL_KIND_LABELS } from '../utils/material-form'
 import type { MaterialFormValues } from '../utils/material-form'
 import { MaterialDetailsFields } from './material-form-parts'
+import { useMessages } from '#/lib/i18n'
+import { materialFormFieldsMessages } from './material-form-fields.messages'
 
 interface MaterialFormFieldsProps {
   form: UseFormReturn<MaterialFormValues>
@@ -25,6 +27,7 @@ interface MaterialFormFieldsProps {
 
 /** The add form: what kind of material, the file, link or note itself, a title, and an optional description and section */
 export function MaterialFormFields({ form, sectionNames, isPending, error, onSubmit, onCancel }: MaterialFormFieldsProps) {
+  const m = useMessages(materialFormFieldsMessages)
   const ids = { file: useId(), url: useId(), body: useId() }
   const kind = useWatch({ control: form.control, name: 'kind' })
   const { errors } = form.formState
@@ -36,7 +39,7 @@ export function MaterialFormFields({ form, sectionNames, isPending, error, onSub
     <form className="flex min-h-0 flex-col" noValidate onSubmit={onSubmit}>
       <div className="grid gap-5 overflow-y-auto px-6 py-5">
         <fieldset className="grid gap-2" disabled={isPending}>
-          <legend className="mb-1 text-[0.987rem] font-[650]">Type</legend>
+          <legend className="mb-1 text-[0.987rem] font-[650]">{m.type}</legend>
           <div className="flex flex-wrap gap-2">
             {MATERIAL_FORM_KINDS.map((item) => (
               <label key={item} className="flex items-center gap-3 rounded-xl border border-rule px-3 py-2 hover:bg-mist has-checked:border-green-deep has-checked:bg-green-wash">
@@ -48,7 +51,7 @@ export function MaterialFormFields({ form, sectionNames, isPending, error, onSub
         </fieldset>
 
         {kind === 'FILE' ? (
-          <FormField id={ids.file} label="File" hint="PDF, Word, PowerPoint, Excel, image or text, up to 20 MB" error={fieldError('file')}>
+          <FormField id={ids.file} label={m.file} hint={m.pdfWordPowerpointExcel} error={fieldError('file')}>
             <input
               id={ids.file}
               type="file"
@@ -61,13 +64,13 @@ export function MaterialFormFields({ form, sectionNames, isPending, error, onSub
         ) : null}
 
         {kind === 'LINK' ? (
-          <FormField id={ids.url} label="Web address" error={fieldError('url')}>
+          <FormField id={ids.url} label={m.webAddress} error={fieldError('url')}>
             <input id={ids.url} type="url" inputMode="url" placeholder="https://" className={INPUT_CLASS} maxLength={MATERIAL_URL_MAX_LENGTH} {...fieldProps({ id: ids.url, error: fieldError('url'), isPending })} {...form.register('url')} />
           </FormField>
         ) : null}
 
         {kind === 'NOTE' ? (
-          <FormField id={ids.body} label="Note" error={fieldError('body')}>
+          <FormField id={ids.body} label={m.note} error={fieldError('body')}>
             <textarea id={ids.body} className={`${INPUT_CLASS} min-h-[160px] resize-y py-3`} maxLength={MATERIAL_NOTE_MAX_LENGTH} {...fieldProps({ id: ids.body, error: fieldError('body'), isPending })} {...form.register('body')} />
           </FormField>
         ) : null}
@@ -82,7 +85,7 @@ export function MaterialFormFields({ form, sectionNames, isPending, error, onSub
         {error ? <FormAlert>{getErrorMessage(error)}</FormAlert> : null}
       </div>
 
-      <FormDialogFooter submitLabel="Share" isPending={isPending} onCancel={onCancel} />
+      <FormDialogFooter submitLabel={m.share} isPending={isPending} onCancel={onCancel} />
     </form>
   )
 }

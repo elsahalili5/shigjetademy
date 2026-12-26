@@ -1,11 +1,20 @@
 import type { AnnouncementStatus } from '@shigjetademy/shared/announcements'
+import { localized } from '#/lib/i18n'
 
-const CHIP_LABELS = {
-  DRAFT: 'Draft',
-  SCHEDULED: 'Scheduled',
-  PUBLISHED: 'Published',
-  ARCHIVED: 'Archived',
-} as const satisfies Record<AnnouncementStatus, string>
+const CHIP_LABELS = localized({
+  en: {
+    DRAFT: 'Draft',
+    SCHEDULED: 'Scheduled',
+    PUBLISHED: 'Published',
+    ARCHIVED: 'Archived',
+  } satisfies Record<AnnouncementStatus, string>,
+  sq: {
+    DRAFT: "Draft",
+    SCHEDULED: "I planifikuar",
+    PUBLISHED: "I publikuar",
+    ARCHIVED: "Arkivuar",
+  },
+})
 
 interface AnnouncementStatusChipProps {
   status: AnnouncementStatus

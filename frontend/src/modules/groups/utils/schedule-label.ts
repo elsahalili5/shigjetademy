@@ -1,14 +1,26 @@
 import type { GroupScheduleEntry, Weekday } from '@shigjetademy/shared/groups'
+import { localized } from '#/lib/i18n'
 
-export const WEEKDAY_LABELS = {
-  MONDAY: 'Monday',
-  TUESDAY: 'Tuesday',
-  WEDNESDAY: 'Wednesday',
-  THURSDAY: 'Thursday',
-  FRIDAY: 'Friday',
-  SATURDAY: 'Saturday',
-  SUNDAY: 'Sunday',
-} as const satisfies Record<Weekday, string>
+export const WEEKDAY_LABELS = localized({
+  en: {
+    MONDAY: 'Monday',
+    TUESDAY: 'Tuesday',
+    WEDNESDAY: 'Wednesday',
+    THURSDAY: 'Thursday',
+    FRIDAY: 'Friday',
+    SATURDAY: 'Saturday',
+    SUNDAY: 'Sunday',
+  } satisfies Record<Weekday, string>,
+  sq: {
+    MONDAY: "E hënë",
+    TUESDAY: "E martë",
+    WEDNESDAY: "E mërkurë",
+    THURSDAY: "E enjte",
+    FRIDAY: "E premte",
+    SATURDAY: "E shtunë",
+    SUNDAY: "E diel",
+  },
+})
 
 const WEEKDAY_SHORT_LABELS = {
   MONDAY: 'Mon',

@@ -14,6 +14,8 @@ import { AuthField } from '#/modules/auth/components/auth-field'
 import { useOrganizationMembers } from '#/modules/members/hooks/use-organization-members'
 import { useTransferOwnership } from '../hooks/use-transfer-ownership'
 import { useTransferOwnershipForm } from '../hooks/use-transfer-ownership-form'
+import { useMessages } from '#/lib/i18n'
+import { transferOwnershipSectionMessages } from './transfer-ownership-section.messages'
 
 interface TransferOwnershipSectionProps {
   organizationId: string
@@ -22,6 +24,7 @@ interface TransferOwnershipSectionProps {
 
 /** Hands the organization to one of its school admins; the owner stays on as a school admin who may do everything */
 export function TransferOwnershipSection({ organizationId, organizationName }: TransferOwnershipSectionProps) {
+  const m = useMessages(transferOwnershipSectionMessages)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const members = useOrganizationMembers(organizationId)
   const [formKey, setFormKey] = useState(0)
@@ -36,11 +39,10 @@ export function TransferOwnershipSection({ organizationId, organizationName }: T
   const admins = members.data?.filter((member) => member.role === 'ADMIN') ?? []
 
   return (
-    <SectionCard title="Transfer ownership">
+    <SectionCard title={m.transferOwnership}>
       <div className="grid gap-4 px-5 py-5">
         <p className="text-ink-2">
-          Make one of your school admins the owner of {organizationName}. You stay on as a school admin who can do everything, but you lose the owner’s pages,
-          including these settings.
+          {m.intro(organizationName)}
         </p>
         <TransferOwnershipAction status={members.status} adminCount={admins.length} onOpen={handleOpen} onRetry={() => void members.refetch()} />
       </div>
@@ -64,14 +66,15 @@ interface TransferOwnershipActionProps {
 }
 
 function TransferOwnershipAction({ status, adminCount, onOpen, onRetry }: TransferOwnershipActionProps) {
-  if (status === 'pending') return <span className="h-11 w-52 animate-pulse rounded-full bg-mist" aria-busy="true" aria-label="Loading" />
-  if (status === 'error') return <LoadError what="school admins" onRetry={onRetry} />
+  const m = useMessages(transferOwnershipSectionMessages)
+  if (status === 'pending') return <span className="h-11 w-52 animate-pulse rounded-full bg-mist" aria-busy="true" aria-label={m.loading} />
+  if (status === 'error') return <LoadError what={m.schoolAdmins} onRetry={onRetry} />
   if (adminCount === 0) {
     return (
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
-        Ownership can only go to a school admin. Invite one first.
+        {m.ownershipCanOnlyGo}
         <Link to="/dashboard/members" className="font-semibold text-green-deep hover:underline">
-          Go to Members
+          {m.goToMembers}
         </Link>
       </p>
     )
@@ -79,7 +82,7 @@ function TransferOwnershipAction({ status, adminCount, onOpen, onRetry }: Transf
   return (
     <div>
       <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onOpen}>
-        Transfer ownership…
+        {m.transferOwnership2}
       </button>
     </div>
   )
@@ -96,8 +99,9 @@ interface TransferOwnershipDialogProps {
 }
 
 function TransferOwnershipDialog({ dialogRef, formKey, organizationId, organizationName, admins, onClose }: TransferOwnershipDialogProps) {
+  const m = useMessages(transferOwnershipSectionMessages)
   return (
-    <FormDialog dialogRef={dialogRef} title="Transfer ownership" subtitle={`The person you choose becomes the owner of ${organizationName}.`} onClose={onClose}>
+    <FormDialog dialogRef={dialogRef} title={m.transferOwnership} subtitle={m.becomesOwner({ name: organizationName })} onClose={onClose}>
       <TransferOwnershipForm key={formKey} organizationId={organizationId} admins={admins} onClose={onClose} />
     </FormDialog>
   )
@@ -110,6 +114,7 @@ interface TransferOwnershipFormProps {
 }
 
 function TransferOwnershipForm({ organizationId, admins, onClose }: TransferOwnershipFormProps) {
+  const m = useMessages(transferOwnershipSectionMessages)
   const navigate = useNavigate()
   const form = useTransferOwnershipForm()
   const transferOwnership = useTransferOwnership(organizationId)
@@ -127,8 +132,8 @@ function TransferOwnershipForm({ organizationId, admins, onClose }: TransferOwne
   return (
     <form className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
         <div className="grid gap-4 overflow-y-auto px-6 py-5">
-          <SelectField id={ids.member} label="New owner" disabled={isPending} error={fieldError('membership_id')} {...form.register('membership_id')}>
-            <option value="">Choose a school admin</option>
+          <SelectField id={ids.member} label={m.newOwner} disabled={isPending} error={fieldError('membership_id')} {...form.register('membership_id')}>
+            <option value="">{m.chooseASchoolAdmin}</option>
             {admins.map((admin) => (
               <option key={admin.membership_id} value={admin.membership_id}>
                 {fullName(admin)} · {admin.email}
@@ -137,7 +142,7 @@ function TransferOwnershipForm({ organizationId, admins, onClose }: TransferOwne
           </SelectField>
           <AuthField
             id={ids.password}
-            label="Your password"
+            label={m.yourPassword}
             type="password"
             autoComplete="current-password"
             disabled={isPending}
@@ -148,10 +153,10 @@ function TransferOwnershipForm({ organizationId, admins, onClose }: TransferOwne
         </div>
         <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
           <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onClose}>
-            Cancel
+            {m.cancel}
           </button>
           <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
-            {isPending ? 'Transferring…' : 'Transfer ownership'}
+            {isPending ? m.transferring : m.transferOwnership}
           </button>
         </footer>
     </form>

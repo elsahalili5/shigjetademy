@@ -3,6 +3,8 @@ import type { KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import { normalizeSubjects, tidySubject } from '@shigjetademy/shared/lecturers'
 import { FieldError } from '#/modules/auth/components/auth-field'
+import { useMessages } from '#/lib/i18n'
+import { subjectInputMessages } from './subject-input.messages'
 
 /** Suggestions shown at once, so the list stays short */
 const SUGGESTIONS_MAX = 6
@@ -35,6 +37,7 @@ interface SubjectInputProps {
 
 /** A text input that turns what is typed into subject tags: Enter or a comma adds one, Backspace on an empty input removes the last, and known subjects are suggested */
 export function SubjectInput({ id, value, suggestions, isDisabled, error, onChange }: SubjectInputProps) {
+  const m = useMessages(subjectInputMessages)
   const [text, setText] = useState('')
   const [activeIndex, setActiveIndex] = useState(NO_ACTIVE_OPTION)
   const listboxId = useId()
@@ -101,19 +104,19 @@ export function SubjectInput({ id, value, suggestions, isDisabled, error, onChan
   return (
     <div className="grid min-w-0 gap-1.5">
       <label className="text-[0.987rem] font-[650]" htmlFor={id}>
-        Subjects
+        {m.subjects}
       </label>
       <div className="relative">
         <div className="flex min-h-[50px] flex-wrap items-center gap-1.5 rounded-xl border border-rule-strong bg-white px-2.5 py-2 transition-[border-color,box-shadow] duration-150 focus-within:border-green-deep focus-within:shadow-[0_0_0_3px_var(--green-wash)] hover:border-ink-3">
           {value.length > 0 ? (
-            <ul className="contents" aria-label="Chosen subjects">
+            <ul className="contents" aria-label={m.chosenSubjects}>
               {value.map((subject) => (
                 <li key={subject} className="inline-flex items-center gap-1 rounded-full bg-green-wash py-0.5 pr-1 pl-2.5 text-[0.93rem] font-semibold text-green-deep">
                   {subject}
                   <button
                     type="button"
                     className="grid size-6 place-items-center rounded-full hover:bg-white"
-                    aria-label={`Remove ${subject}`}
+                    aria-label={m.removeSubject({ subject })}
                     disabled={isDisabled}
                     onClick={() => remove(subject)}
                   >
@@ -129,7 +132,7 @@ export function SubjectInput({ id, value, suggestions, isDisabled, error, onChan
             role="combobox"
             autoComplete="off"
             className="min-h-8 min-w-[10ch] flex-1 bg-transparent px-1 text-base placeholder:text-ink-3 focus:outline-none"
-            placeholder={value.length > 0 ? 'Add another' : 'Like Mathematics or English'}
+            placeholder={value.length > 0 ? m.addAnother : m.likeMathematicsOrEnglish}
             aria-autocomplete="list"
             aria-expanded={isExpanded}
             aria-controls={listboxId}
@@ -146,7 +149,7 @@ export function SubjectInput({ id, value, suggestions, isDisabled, error, onChan
         <ul
           id={listboxId}
           role="listbox"
-          aria-label="Subject suggestions"
+          aria-label={m.subjectSuggestions}
           className="absolute inset-x-0 top-full z-10 mt-1 grid gap-0.5 rounded-xl border border-rule bg-white p-1 shadow-card empty:hidden"
         >
           {options.map((option, index) => (
@@ -168,7 +171,7 @@ export function SubjectInput({ id, value, suggestions, isDisabled, error, onChan
         </ul>
       </div>
       <p id={hintId} className="text-[0.93rem] text-ink-3">
-        Press Enter or a comma to add a subject.
+        {m.pressEnterOrA}
       </p>
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>

@@ -13,6 +13,8 @@ import { useMaterials } from '../hooks/use-materials'
 import { getSectionNames } from '../utils/sections'
 import { MaterialFormDialog } from './material-form-dialog'
 import { MaterialList } from './material-list'
+import { useMessages } from '#/lib/i18n'
+import { materialsPageMessages } from './materials-page.messages'
 
 interface MaterialsPageProps {
   organizationId: string
@@ -21,9 +23,10 @@ interface MaterialsPageProps {
 
 /** Files, links and notes shared with the member's groups and courses, one group or course at a time */
 export function MaterialsPage({ organizationId, organizationName }: MaterialsPageProps) {
+  const m = useMessages(materialsPageMessages)
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={BookOpen} title="Learning materials" subtitle={`${organizationName} · files, links and notes for your groups and courses`} />
+      <DashboardPageHeader icon={BookOpen} title={m.learningMaterials} subtitle={`${organizationName} · ${m.subtitle}`} />
       <MaterialsBrowser organizationId={organizationId} />
     </div>
   )
@@ -47,9 +50,10 @@ interface MaterialsBodyProps {
 }
 
 function MaterialsBody({ organizationId, status, spaces, onRetry }: MaterialsBodyProps) {
-  if (status === 'error') return <LoadError what="groups and courses" onRetry={onRetry} />
+  const m = useMessages(materialsPageMessages)
+  if (status === 'error') return <LoadError what={m.groupsAndCourses} onRetry={onRetry} />
   if (!spaces) return <SkeletonRows />
-  if (spaces.length === 0) return <EmptyMessage icon={BookOpen} title="You are not in a group or course yet." text="Materials show for the groups and courses you belong to." />
+  if (spaces.length === 0) return <EmptyMessage icon={BookOpen} title={m.youAreNotIn} text={m.materialsShowForThe} />
   return <SpaceMaterials organizationId={organizationId} spaces={spaces} />
 }
 
@@ -60,6 +64,7 @@ interface SpaceMaterialsProps {
 
 /** The space picker and add button in one row, and the chosen space's materials under them */
 function SpaceMaterials({ organizationId, spaces }: SpaceMaterialsProps) {
+  const m = useMessages(materialsPageMessages)
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const space = spaces.find((item) => getSpaceKey(item) === pickedKey) ?? spaces[0]
@@ -69,11 +74,11 @@ function SpaceMaterials({ organizationId, spaces }: SpaceMaterialsProps) {
     <>
       <div className="px-[clamp(20px,3.4vw,44px)] pb-5">
         <TableToolbar
-          addLabel="Add material"
+          addLabel={m.addMaterial}
           onAdd={space.can_post ? () => dialogRef.current?.showModal() : undefined}
           search={
             <div className="w-[min(100%,320px)]">
-              <SelectField id="material-space-picker" label="Group or course" value={getSpaceKey(space)} onChange={(event) => setPickedKey(event.target.value)}>
+              <SelectField id="material-space-picker" label={m.groupOrCourse} value={getSpaceKey(space)} onChange={(event) => setPickedKey(event.target.value)}>
                 {spaces.map((item) => (
                   <option key={getSpaceKey(item)} value={getSpaceKey(item)}>
                     {item.is_archived ? `${getSpaceLabel(item)} (archived)` : getSpaceLabel(item)}
@@ -88,7 +93,7 @@ function SpaceMaterials({ organizationId, spaces }: SpaceMaterialsProps) {
         {space.is_archived ? (
           <p className="flex items-center gap-2 rounded-xl bg-kraft-wash px-4 py-3 font-[550] text-kraft-ink">
             <Archive size={17} strokeWidth={2} aria-hidden="true" />
-            {`This ${space.kind === 'GROUP' ? 'group' : 'course'} is archived. Its materials stay readable, and nothing new can be added.`}
+            {m.archived(space.kind)}
           </p>
         ) : null}
         <MaterialList organizationId={organizationId} status={materials.status} materials={materials.data} onRetry={() => void materials.refetch()} />

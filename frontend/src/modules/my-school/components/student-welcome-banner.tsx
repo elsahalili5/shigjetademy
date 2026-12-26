@@ -4,14 +4,15 @@ import { useNow } from '#/modules/my-teaching/hooks/use-now'
 import { getOrganizationClock } from '#/modules/my-teaching/utils/organization-clock'
 import { getPartOfDay } from '#/modules/my-teaching/utils/part-of-day'
 import type { PartOfDay } from '#/modules/my-teaching/utils/part-of-day'
+import { useMessages, localized } from '#/lib/i18n'
+import { studentWelcomeBannerMessages } from './student-welcome-banner.messages'
 
-const GREETINGS = {
-  MORNING: 'Good morning',
-  AFTERNOON: 'Good afternoon',
-  EVENING: 'Good evening',
-} as const satisfies Record<PartOfDay, string>
+const GREETINGS = localized({
+  en: { MORNING: 'Good morning', AFTERNOON: 'Good afternoon', EVENING: 'Good evening' } satisfies Record<PartOfDay, string>,
+  sq: { MORNING: 'Mirëmëngjes', AFTERNOON: 'Mirëdita', EVENING: 'Mirëmbrëma' },
+})
 
-const TAGLINE = 'Learn today. Lead tomorrow.'
+const BANNER_COPY = localized({ en: { tagline: 'Learn today. Lead tomorrow.' }, sq: { tagline: 'Mëso sot. Udhëhiq nesër.' } })
 
 interface StudentWelcomeBannerProps {
   firstName: string
@@ -22,12 +23,13 @@ interface StudentWelcomeBannerProps {
 
 /** The head of My school: who and where, and the tagline */
 export function StudentWelcomeBanner({ firstName, organizationName, timeZone }: StudentWelcomeBannerProps) {
+  const m = useMessages(studentWelcomeBannerMessages)
   const now = useNow()
   const clock = getOrganizationClock({ now, timeZone })
 
   return (
     <section
-      aria-label="Welcome"
+      aria-label={m.welcome}
       className="relative isolate overflow-hidden bg-navy bg-[radial-gradient(60%_90%_at_88%_0%,rgba(31,176,139,0.22),transparent_70%),radial-gradient(45%_70%_at_0%_100%,rgba(220,181,127,0.14),transparent_70%)] text-white [--arc-green:rgba(31,176,139,0.45)] [--arc-knot:rgba(220,181,127,0.5)] [--arc:rgba(255,255,255,0.06)]"
     >
       <Arcs className="-top-[18%] right-[-6%] -z-10 w-[min(640px,58vw)] max-[760px]:right-[-30%] max-[760px]:w-[420px]" />
@@ -35,10 +37,10 @@ export function StudentWelcomeBanner({ firstName, organizationName, timeZone }: 
       <div className="grid gap-5 px-[clamp(20px,3.4vw,44px)] pt-[clamp(32px,4.4vw,56px)] pb-[clamp(64px,8vw,104px)] min-[760px]:pr-[clamp(300px,34vw,440px)]">
         <div className="grid gap-2">
           <h2 className="font-display text-[clamp(2.1rem,3.8vw,3.2rem)] leading-[1.02] font-[720] tracking-[-0.03em] text-balance">{GREETINGS[getPartOfDay(clock.hour)]}, {firstName}!</h2>
-          <p className="text-[1.02rem] text-on-navy-2">{organizationName} · Student</p>
+          <p className="text-[1.02rem] text-on-navy-2">{organizationName} · {m.roleStudent}</p>
         </div>
 
-        <p className="font-display text-[clamp(1.2rem,1.8vw,1.5rem)] leading-snug font-[650] tracking-[-0.015em] text-kraft">{TAGLINE}</p>
+        <p className="font-display text-[clamp(1.2rem,1.8vw,1.5rem)] leading-snug font-[650] tracking-[-0.015em] text-kraft">{BANNER_COPY.tagline}</p>
       </div>
 
       <img

@@ -1,15 +1,19 @@
 import { ArrowRight, BookOpen, FileQuestion, MessageSquare } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import art from '#/assets/illustrations/online-learning.png'
+import { useMessages } from '#/lib/i18n'
+import { anywhereMessages } from './Anywhere.messages'
 
-const POINTS = [
-  { icon: BookOpen, title: 'Learning materials', text: 'Notes and files ready whenever students study.', href: '/platform/materials' },
-  { icon: FileQuestion, title: 'Tests', text: 'Results recorded straight into the gradebook.', href: '/platform/tests' },
-  { icon: MessageSquare, title: 'Messages', text: 'Families and teachers in touch between lessons.', href: '/platform/messages' },
+const POINT_LINKS = [
+  { icon: BookOpen, href: '/platform/materials' },
+  { icon: FileQuestion, href: '/platform/tests' },
+  { icon: MessageSquare, href: '/platform/messages' },
 ]
 
 /** Learning beyond the classroom: what reaches students and families between lessons. */
 export function Anywhere() {
+  const m = useMessages(anywhereMessages)
+  const POINTS = POINT_LINKS.map((link, n) => ({ ...link, title: m.points[n]?.title ?? '', text: m.points[n]?.text ?? '' }))
   return (
     <section className="band-white section" aria-labelledby="anywhere-title">
       <div className="shell">
@@ -19,17 +23,16 @@ export function Anywhere() {
               id="anywhere-title"
               className="text-[clamp(2rem,4vw,3.6rem)] font-[680] leading-[1.04] tracking-[-0.032em] text-balance"
             >
-              Teaching doesn’t stop at the <em className="not-italic text-green-deep">classroom door.</em>
+              {m.titleStart} <em className="not-italic text-green-deep">{m.titleEnd}</em>
             </h2>
             <p className="mt-5 max-w-[42ch] text-[1.234rem] text-ink-2">
-              Between lessons, students study, families check in and teachers follow up. Shigjetademy keeps all of it
-              tied to the same classes.
+              {m.intro}
             </p>
             <Link
               className="group/more mt-7 inline-flex items-center gap-2 font-[650] text-green-deep no-underline"
               to="/platform"
             >
-              See every module
+              {m.see}
               <ArrowRight
                 className="transition-transform duration-200 ease-out group-hover/more:translate-x-[3px]"
                 size={16}
@@ -43,7 +46,7 @@ export function Anywhere() {
           <img
             className="block h-auto w-full max-[900px]:-order-1"
             src={art}
-            alt="A teacher giving a video lesson while a student reads on a laptop."
+            alt={m.alt}
             width={1200}
             height={896}
             decoding="async"

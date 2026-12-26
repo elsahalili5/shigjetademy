@@ -2,10 +2,12 @@
 // changed straight back tells nobody. Each absence is claimed in the database before anyone is told, so a second run or a second server tells nobody twice.
 import type { Prisma } from '@generated/prisma/client.ts'
 import { addDays, toClock, toDate, toDay } from '@lib/calendar-day.ts'
-import { sendAbsenceAlertEmail } from '@lib/mailer.ts'
+import { EMAIL_INTL_LOCALES, sendAbsenceAlertEmail } from '@lib/mailer.ts'
 import { prisma } from '@lib/prisma.ts'
 import { createNotifications } from '@modules/notifications/create-notifications.ts'
 import type { NewNotification } from '@modules/notifications/create-notifications.ts'
+import { DEFAULT_LOCALE } from '@shigjetademy/shared/auth'
+import type { Locale } from '@shigjetademy/shared/auth'
 
 /** How long a mark stays absent before parents hear, so a mis-tap can be put right */
 export const ABSENCE_ALERT_DELAY_MS = 10 * 60 * 1000
@@ -33,7 +35,7 @@ const absenceSelect = {
       guardians: {
         select: {
           guardian: {
-            select: { organization_id: true, first_name: true, email: true, user: { select: { email: true, memberships: { where: { status: 'ACTIVE' }, select: { id: true, organization_id: true } } } } },
+            select: { organization_id: true, first_name: true, email: true, user: { select: { email: true, locale: true, memberships: { where: { status: 'ACTIVE' }, select: { id: true, organization_id: true } } } } },
           },
         },
       },
@@ -44,7 +46,7 @@ const absenceSelect = {
 
 type Absence = Prisma.AttendanceRecordGetPayload<{ select: typeof absenceSelect }>
 
-type Parent = { email: string | null; firstName: string; membershipId: string | null }
+type Parent = { email: string | null; locale: Locale; firstName: string; membershipId: string | null }
 
 /** The student's parents in the absence's organization: their email, and their membership there for the bell */
 const getParents = (absence: Absence): Parent[] => {
@@ -57,18 +59,20 @@ const getParents = (absence: Absence): Parent[] => {
     const key = email ?? membershipId
     if (!key || seen.has(key)) return []
     seen.add(key)
-    return [{ email, firstName: guardian.first_name, membershipId }]
+    return [{ email, locale: guardian.user?.locale ?? DEFAULT_LOCALE, firstName: guardian.first_name, membershipId }]
   })
 }
 
-const formatDay = (date: Date) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+// The bell's copy is stored in English and translated on screen; each email is written in its reader's language
+const formatDay = ({ date, locale }: { date: Date; locale: Locale }) =>
+  new Intl.DateTimeFormat(EMAIL_INTL_LOCALES[locale], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
 
 /** Claims the absence and puts it in the parents' bells in one transaction, then emails them. Returns whether it was claimed. */
 const alertParents = async (absence: Absence) => {
   const parents = getParents(absence)
   const organizationId = absence.group.organization_id
   const lesson = `${absence.group.name} · ${absence.group.course.name}`
-  const day = formatDay(absence.date)
+  const day = formatDay({ date: absence.date, locale: DEFAULT_LOCALE })
   const time = toClock(absence.start_time)
   const isClaimed = await prisma.$transaction(async (tx) => {
     const { count } = await tx.attendanceRecord.updateMany({ where: { id: absence.id, status: 'ABSENT', absence_alerted_at: null }, data: { absence_alerted_at: new Date() } })
@@ -98,12 +102,13 @@ const alertParents = async (absence: Absence) => {
     try {
       await sendAbsenceAlertEmail({
         to: parent.email,
+        locale: parent.locale,
         guardianFirstName: parent.firstName,
         studentFirstName: absence.student.first_name,
         organizationName: absence.group.organization.name,
         replyTo: absence.group.organization.email ?? (process.env.MAIL_FROM || DEFAULT_MAIL_FROM),
         lesson,
-        day,
+        day: formatDay({ date: absence.date, locale: parent.locale }),
         time,
         link: `${appUrl()}${childAttendanceLink(absence.student.id)}`,
       })

@@ -1,3 +1,4 @@
+import { localized } from '#/lib/i18n'
 import { getLecturerName } from '@shigjetademy/shared/lecturers'
 import type { Group, GroupLecturer, GroupLecturerOption } from '@shigjetademy/shared/groups'
 
@@ -5,7 +6,9 @@ import type { Group, GroupLecturer, GroupLecturerOption } from '@shigjetademy/sh
 const getLecturerOptionLabel = (option: GroupLecturerOption) => [getLecturerName(option), option.subjects.join(', ')].filter(Boolean).join(' · ')
 
 /** "Arben Hoxha", or "Arben Hoxha (archived)" */
-export const getGroupLecturerName = (lecturer: GroupLecturer) => (lecturer.status === 'ARCHIVED' ? `${getLecturerName(lecturer)} (archived)` : getLecturerName(lecturer))
+const ARCHIVED = localized({ en: { suffix: ' (archived)' }, sq: { suffix: ' (arkivuar)' } })
+
+export const getGroupLecturerName = (lecturer: GroupLecturer) => (lecturer.status === 'ARCHIVED' ? `${getLecturerName(lecturer)}${ARCHIVED.suffix}` : getLecturerName(lecturer))
 
 /** Who the group is heading to: the change to come when there is one, else the current lecturer */
 export const getPlannedLecturer = (group: Group) => (group.lecturer_change ? group.lecturer_change.lecturer : group.lecturer)

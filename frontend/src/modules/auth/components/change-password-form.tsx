@@ -6,8 +6,11 @@ import { useChangePasswordForm } from '../hooks/use-change-password-form'
 import type { ChangePasswordFormValues } from '../hooks/use-change-password-form'
 import { AuthField } from './auth-field'
 import { FormSuccess } from './form-success'
+import { useMessages } from '#/lib/i18n'
+import { changePasswordFormMessages } from './change-password-form.messages'
 
 export function ChangePasswordForm() {
+  const m = useMessages(changePasswordFormMessages)
   const changePasswordForm = useChangePasswordForm()
   const changePassword = useChangePassword()
   const ids = { current: useId(), next: useId(), confirm: useId() }
@@ -26,7 +29,7 @@ export function ChangePasswordForm() {
     <form className="grid gap-4" noValidate onSubmit={handleSubmit} onChange={handleEdit} aria-labelledby="change-password-title">
       <AuthField
         id={ids.current}
-        label="Current password"
+        label={m.currentPassword}
         type="password"
         autoComplete="current-password"
         disabled={changePassword.isPending}
@@ -36,17 +39,17 @@ export function ChangePasswordForm() {
       <div className="grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
         <AuthField
           id={ids.next}
-          label="New password"
+          label={m.newPassword}
           type="password"
           autoComplete="new-password"
-          placeholder="At least 8 characters"
+          placeholder={m.atLeast8Characters}
           disabled={changePassword.isPending}
           error={getFieldError<ChangePasswordFormValues>({ fieldName: 'new_password', formErrors: errors, backendError: changePassword.error })}
           {...changePasswordForm.register('new_password')}
         />
         <AuthField
           id={ids.confirm}
-          label="Repeat new password"
+          label={m.repeatNewPassword}
           type="password"
           autoComplete="new-password"
           disabled={changePassword.isPending}
@@ -59,9 +62,9 @@ export function ChangePasswordForm() {
 
       <div className="flex flex-wrap items-center gap-4">
         <button className="button button--primary min-h-11 px-5 text-base" type="submit" disabled={changePassword.isPending}>
-          {changePassword.isPending ? 'Changing…' : 'Change password'}
+          {changePassword.isPending ? m.changing : m.changePassword}
         </button>
-        {changePassword.isSuccess ? <FormSuccess>Password changed. Other devices are logged out.</FormSuccess> : null}
+        {changePassword.isSuccess ? <FormSuccess>{m.passwordChangedOtherDevices}</FormSuccess> : null}
       </div>
     </form>
   )

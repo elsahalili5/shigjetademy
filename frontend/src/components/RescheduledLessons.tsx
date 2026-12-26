@@ -1,5 +1,7 @@
 import type { RescheduledLesson } from '@shigjetademy/shared/groups'
 import { useFormatLessonSlot } from '#/lib/use-format-date'
+import { useMessages } from '#/lib/i18n'
+import { rescheduledLessonsMessages } from './RescheduledLessons.messages'
 
 /** A moved lesson; My teaching also says whether the lecturer takes it on its new date */
 type ShownLesson = RescheduledLesson & {
@@ -12,7 +14,8 @@ interface RescheduledLessonsProps {
 
 /** Upcoming lessons moved to another date and time, with both slots, for My school and My teaching; read-only */
 export function RescheduledLessons({ lessons }: RescheduledLessonsProps) {
-  if (lessons.length === 0) return <p className="px-5 py-4 text-ink-2">No lessons moved.</p>
+  const m = useMessages(rescheduledLessonsMessages)
+  if (lessons.length === 0) return <p className="px-5 py-4 text-ink-2">{m.noLessonsMoved}</p>
   return (
     <ul className="grid">
       {lessons.map((lesson) => (
@@ -27,6 +30,7 @@ interface RescheduledLessonRowProps {
 }
 
 function RescheduledLessonRow({ lesson }: RescheduledLessonRowProps) {
+  const m = useMessages(rescheduledLessonsMessages)
   const formatLessonSlot = useFormatLessonSlot()
   const original = formatLessonSlot({ day: lesson.original_date, time: lesson.original_start_time })
   const moved = formatLessonSlot({ day: lesson.new_date, time: lesson.new_start_time })
@@ -41,14 +45,14 @@ function RescheduledLessonRow({ lesson }: RescheduledLessonRowProps) {
           <span className="tabular text-[0.93rem] text-ink-2">
             {original} · Moved to {moved}
           </span>
-          <span className="text-[0.93rem] text-ink-2">Another lecturer takes it on the new date.</span>
+          <span className="text-[0.93rem] text-ink-2">{m.anotherLecturerTakesIt}</span>
         </>
       ) : (
         <>
           <span className="tabular text-[0.93rem] text-ink-2">
-            Moved from {original} to {moved}–{lesson.new_end_time}
+            {m.movedFrom({ from: original, to: `${moved}–${lesson.new_end_time}` })}
           </span>
-          {lesson.is_teaching ? <span className="text-[0.93rem] text-ink-2">You take this lesson.</span> : null}
+          {lesson.is_teaching ? <span className="text-[0.93rem] text-ink-2">{m.youTakeThisLesson}</span> : null}
         </>
       )}
     </li>

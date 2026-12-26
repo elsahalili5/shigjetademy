@@ -14,6 +14,8 @@ import { useHandIn } from '../hooks/use-hand-in'
 import { useHandInForm } from '../hooks/use-hand-in-form'
 import { toHandInFields, toHandInFormValues } from '../utils/hand-in-form'
 import type { HandInFormValues } from '../utils/hand-in-form'
+import { useMessages } from '#/lib/i18n'
+import { handInDialogMessages } from './hand-in-dialog.messages'
 
 interface HandInDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -23,6 +25,7 @@ interface HandInDialogProps {
 
 /** Hand in an answer, a file or both; handing in again replaces it until it is marked */
 export function HandInDialog({ dialogRef, organizationId, assignment }: HandInDialogProps) {
+  const m = useMessages(handInDialogMessages)
   const ids = { text: useId(), file: useId(), keepFile: useId() }
   const form = useHandInForm(toHandInFormValues(assignment.hand_in))
   const handIn = useHandIn({ organizationId, assignmentId: assignment.id })
@@ -48,14 +51,14 @@ export function HandInDialog({ dialogRef, organizationId, assignment }: HandInDi
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title={assignment.hand_in ? 'Replace hand-in' : 'Hand in'} subtitle={`${assignment.title}. You can hand in again until it is marked.`} onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={assignment.hand_in ? m.replaceHandIn : m.handIn} subtitle={`${assignment.title}. You can hand in again until it is marked.`} onClose={handleClose}>
       <form key={formKey} className="flex min-h-0 flex-col" noValidate onSubmit={handleSubmit}>
         <div className="grid gap-5 overflow-y-auto px-6 py-5">
-          <FormField id={ids.text} label="Your answer" error={fieldError('text')}>
+          <FormField id={ids.text} label={m.yourAnswer} error={fieldError('text')}>
             <textarea id={ids.text} className={`${INPUT_CLASS} min-h-[160px] resize-y py-3`} maxLength={HAND_IN_TEXT_MAX_LENGTH} {...fieldProps({ id: ids.text, error: fieldError('text'), isPending })} {...form.register('text')} />
           </FormField>
 
-          <FormField id={ids.file} label="File" hint={savedFile ? 'Optional, replaces the file you handed in' : 'Optional, up to 20 MB'} error={fieldError('file')}>
+          <FormField id={ids.file} label={m.file} hint={savedFile ? m.optionalReplacesTheFile : m.optionalUpTo20} error={fieldError('file')}>
             <input
               id={ids.file}
               type="file"
@@ -69,13 +72,13 @@ export function HandInDialog({ dialogRef, organizationId, assignment }: HandInDi
           {savedFile ? (
             <label htmlFor={ids.keepFile} className="flex items-center gap-3">
               <input id={ids.keepFile} type="checkbox" className="size-4 accent-green-deep" disabled={isPending} {...form.register('keep_file')} />
-              <span>Keep {savedFile.name}</span>
+              <span>{m.keep(savedFile.name)}</span>
             </label>
           ) : null}
 
           {handIn.error ? <FormAlert>{getErrorMessage(handIn.error)}</FormAlert> : null}
         </div>
-        <FormDialogFooter submitLabel="Hand in" isPending={isPending} onCancel={handleClose} />
+        <FormDialogFooter submitLabel={m.handIn} isPending={isPending} onCancel={handleClose} />
       </form>
     </FormDialog>
   )

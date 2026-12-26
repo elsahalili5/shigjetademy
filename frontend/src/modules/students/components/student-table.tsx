@@ -8,6 +8,8 @@ import { useFormatDay } from '#/lib/use-format-date'
 import { getAge } from '../utils/age'
 import { StudentLoginStatus } from './student-login-status'
 import type { Age } from '../utils/age'
+import { useMessages } from '#/lib/i18n'
+import { studentTableMessages } from './student-table.messages'
 
 const AGE_FORMATTERS = {
   year: new Intl.NumberFormat(undefined, { style: 'unit', unit: 'year', unitDisplay: 'long' }),
@@ -32,30 +34,31 @@ interface StudentTableProps {
 }
 
 export function StudentTable({ students, renderActions }: StudentTableProps) {
+  const m = useMessages(studentTableMessages)
   const formatDay = useFormatDay()
   return (
     // Scrolls sideways on narrow screens, so the row actions never wrap
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse" aria-label="Students">
+      <table className="w-full border-collapse" aria-label={m.students}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Name
+              {m.name}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Student number
+              {m.studentNumber}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Age
+              {m.age}
             </th>
             <th scope="col" className={`${HEADER_CELL_CLASS} ${WIDE_ONLY_CLASS}`}>
-              Enrolled on
+              {m.enrolledOn}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Login
+              {m.login}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{m.actions}</span>
             </th>
           </tr>
         </thead>
@@ -71,7 +74,7 @@ export function StudentTable({ students, renderActions }: StudentTableProps) {
                 </span>
               </td>
               <td className={`${CELL_CLASS} tabular ${WIDE_ONLY_CLASS}`}>{student.student_number}</td>
-              <td className={`${CELL_CLASS} ${WIDE_ONLY_CLASS}`}>{student.date_of_birth ? formatAge(student.date_of_birth) : <span className="text-ink-3">Not recorded</span>}</td>
+              <td className={`${CELL_CLASS} ${WIDE_ONLY_CLASS}`}>{student.date_of_birth ? formatAge(student.date_of_birth) : <span className="text-ink-3">{m.notRecorded}</span>}</td>
               <td className={`${CELL_CLASS} tabular ${WIDE_ONLY_CLASS}`}>{formatDay(student.enrolled_on)}</td>
               <td className={CELL_CLASS}>
                 <StudentLoginStatus student={student} />

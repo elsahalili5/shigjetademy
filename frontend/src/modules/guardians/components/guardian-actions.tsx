@@ -4,6 +4,8 @@ import { getGuardianName } from '@shigjetademy/shared/guardians'
 import type { StudentGuardian } from '@shigjetademy/shared/guardians'
 import { ConfirmGroup } from '#/components/ConfirmGroup'
 import type { GuardianInvitationAction } from '../hooks/use-guardian-invitation-action'
+import { useMessages } from '#/lib/i18n'
+import { guardianActionsMessages } from './guardian-actions.messages'
 
 const ACTION_CLASS =
   'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.93rem] font-semibold text-ink-2 transition-colors duration-150 hover:bg-mist hover:text-ink disabled:opacity-50'
@@ -27,6 +29,7 @@ interface GuardianActionsProps {
 
 /** Edit, the login invitation, and unlink from this student; unlinking and revoking ask once first */
 export function GuardianActions({ guardian, isChangingInvitation, onEdit, onUnlink, onChangeInvitation }: GuardianActionsProps) {
+  const m = useMessages(guardianActionsMessages)
   const [confirming, setConfirming] = useState<Confirming>('NONE')
   const name = getGuardianName(guardian)
 
@@ -42,20 +45,20 @@ export function GuardianActions({ guardian, isChangingInvitation, onEdit, onUnli
 
   switch (confirming) {
     case 'REVOKE':
-      return <ConfirmGroup label={`Revoke invitation to ${name}`} question="The link stops working." confirmLabel="Revoke" onConfirm={handleConfirmRevoke} onCancel={() => setConfirming('NONE')} />
+      return <ConfirmGroup label={m.revokeInvitationTo({ name })} question={m.theLinkStopsWorking} confirmLabel={m.revoke} onConfirm={handleConfirmRevoke} onCancel={() => setConfirming('NONE')} />
     case 'UNLINK':
-      return <ConfirmGroup label={`Unlink ${name}`} question="Their record and other children stay." confirmLabel="Unlink" onConfirm={handleConfirmUnlink} onCancel={() => setConfirming('NONE')} />
+      return <ConfirmGroup label={m.unlinkName({ name })} question={m.theirRecordAndOther} confirmLabel={m.unlink} onConfirm={handleConfirmUnlink} onCancel={() => setConfirming('NONE')} />
     case 'NONE':
       return (
-        <span className="inline-flex flex-wrap items-center justify-end gap-1.5" role="group" aria-label={`Actions for ${name}`}>
-          <button type="button" className={ACTION_CLASS} aria-label={`Edit ${name}`} onClick={() => onEdit(guardian)}>
+        <span className="inline-flex flex-wrap items-center justify-end gap-1.5" role="group" aria-label={m.actionsFor({ name })}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.editName({ name })} onClick={() => onEdit(guardian)}>
             <Pencil size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Edit</span>
+            <span className="max-[640px]:sr-only">{m.edit}</span>
           </button>
           <LoginActions guardian={guardian} name={name} isDisabled={isChangingInvitation} onChangeInvitation={onChangeInvitation} onRevoke={() => setConfirming('REVOKE')} />
-          <button type="button" className={ACTION_CLASS} aria-label={`Unlink ${name}`} onClick={() => setConfirming('UNLINK')}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.unlinkName({ name })} onClick={() => setConfirming('UNLINK')}>
             <Unlink size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Unlink</span>
+            <span className="max-[640px]:sr-only">{m.unlink}</span>
           </button>
         </span>
       )
@@ -75,30 +78,31 @@ interface LoginActionsProps {
 }
 
 function LoginActions({ guardian, name, isDisabled, onChangeInvitation, onRevoke }: LoginActionsProps) {
+  const m = useMessages(guardianActionsMessages)
   switch (guardian.login_status) {
     case 'NONE':
       return (
         <button
           type="button"
           className={ACTION_CLASS}
-          aria-label={`Invite ${name} to log in`}
+          aria-label={m.inviteToLogIn({ name })}
           disabled={isDisabled || !guardian.email}
           onClick={() => onChangeInvitation({ guardian, action: 'INVITE' })}
         >
           <MailPlus size={15} strokeWidth={2} aria-hidden="true" />
-          <span className="max-[640px]:sr-only">Invite to log in</span>
+          <span className="max-[640px]:sr-only">{m.inviteToLogIn2}</span>
         </button>
       )
     case 'INVITED':
       return (
         <>
-          <button type="button" className={ACTION_CLASS} aria-label={`Resend invitation to ${name}`} disabled={isDisabled} onClick={() => onChangeInvitation({ guardian, action: 'RESEND' })}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.resendTo({ name })} disabled={isDisabled} onClick={() => onChangeInvitation({ guardian, action: 'RESEND' })}>
             <Send size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Resend</span>
+            <span className="max-[640px]:sr-only">{m.resend}</span>
           </button>
-          <button type="button" className={ACTION_CLASS} aria-label={`Revoke invitation to ${name}`} disabled={isDisabled} onClick={onRevoke}>
+          <button type="button" className={ACTION_CLASS} aria-label={m.revokeInvitationTo({ name })} disabled={isDisabled} onClick={onRevoke}>
             <MailX size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="max-[640px]:sr-only">Revoke</span>
+            <span className="max-[640px]:sr-only">{m.revoke}</span>
           </button>
         </>
       )

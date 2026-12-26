@@ -2,6 +2,8 @@ import type { GradeOverview } from '@shigjetademy/shared/grades'
 import { formatCount, formatPercent } from '#/lib/format-number'
 import { PASS_MARK_PERCENT } from '@shigjetademy/shared/grades'
 import { getOverviewStats } from '../utils/report-charts'
+import { useMessages } from '#/lib/i18n'
+import { overviewStatsMessages } from './overview-stats.messages'
 
 interface OverviewStatsProps {
   overview: GradeOverview
@@ -9,13 +11,14 @@ interface OverviewStatsProps {
 
 /** The term at a glance: the average over every group's marked work, the groups, students under the pass mark and missing assignments */
 export function OverviewStats({ overview }: OverviewStatsProps) {
+  const m = useMessages(overviewStatsMessages)
   const stats = getOverviewStats(overview)
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <StatTile label="Average" value={stats.average ? formatPercent(stats.average.percent) : '—'} />
-      <StatTile label="Groups" value={formatCount(stats.groupCount)} />
-      <StatTile label={`Students below ${formatPercent(PASS_MARK_PERCENT)}`} value={formatCount(stats.belowPassCount)} />
-      <StatTile label="Missing assignments" value={formatCount(stats.missingCount)} />
+      <StatTile label={m.average} value={stats.average ? formatPercent(stats.average.percent) : '—'} />
+      <StatTile label={m.groups} value={formatCount(stats.groupCount)} />
+      <StatTile label={m.studentsBelow({ percent: formatPercent(PASS_MARK_PERCENT) })} value={formatCount(stats.belowPassCount)} />
+      <StatTile label={m.missingAssignments} value={formatCount(stats.missingCount)} />
     </dl>
   )
 }

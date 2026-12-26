@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import type { CurrentPeriod } from '@shigjetademy/shared/academic-periods'
 import { SectionCard } from '#/components/SectionCard'
 import { useFormatDay } from '#/lib/use-format-date'
+import { useMessages } from '#/lib/i18n'
+import { homeDetailsMessages } from './HomeDetails.messages'
 
 // The read-only pieces a student's and a lecturer's home pages share
 
@@ -55,11 +57,12 @@ interface SchoolYearCardProps {
 
 /** The current school year and the term today falls in */
 export function SchoolYearCard({ academicYear, term }: SchoolYearCardProps) {
+  const m = useMessages(homeDetailsMessages)
   return (
-    <SectionCard title="This school year">
+    <SectionCard title={m.thisYear}>
       <dl className="grid grid-cols-2 gap-4 px-5 py-4 max-[560px]:grid-cols-1">
-        <PeriodDetail term="School year" period={academicYear} emptyText="No school year set yet" />
-        <PeriodDetail term="Term" period={term} emptyText="No term right now" />
+        <PeriodDetail term={m.schoolYear} period={academicYear} emptyText={m.noYear} />
+        <PeriodDetail term={m.term} period={term} emptyText={m.noTerm} />
       </dl>
     </SectionCard>
   )
@@ -67,8 +70,9 @@ export function SchoolYearCard({ academicYear, term }: SchoolYearCardProps) {
 
 /** Two cards of placeholder lines while a home page loads */
 export function HomeSkeleton() {
+  const m = useMessages(homeDetailsMessages)
   return (
-    <div className="grid gap-5" aria-busy="true" aria-label="Loading">
+    <div className="grid gap-5" aria-busy="true" aria-label={m.loading}>
       {[0, 1].map((section) => (
         <div key={section} className="grid gap-3 rounded-card border border-rule px-5 py-4" aria-hidden="true">
           <span className="h-4 w-36 animate-pulse rounded bg-mist" />

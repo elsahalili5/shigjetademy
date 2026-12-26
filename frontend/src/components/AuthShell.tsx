@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import wordmark from '#/assets/brand/shigjetademy-wordmark.png'
 import { Arcs } from '#/components/Arcs'
+import { LanguageSwitch } from '#/components/LanguageSwitch'
+import { useMessages } from '#/lib/i18n'
+import { authShellMessages } from './AuthShell.messages'
 
 interface AuthShellProps {
   children: ReactNode
@@ -9,6 +12,7 @@ interface AuthShellProps {
 
 /** The sign-in frame: the page's content on the left, a quiet navy brand panel on the right */
 export function AuthShell({ children }: AuthShellProps) {
+  const m = useMessages(authShellMessages)
   return (
     // Locked to one screen on desktop; phones keep scrolling so the form is never cut off
     <div className="grid h-svh grid-cols-2 gap-(--frame) overflow-hidden bg-haze p-(--frame) max-[900px]:h-auto max-[900px]:min-h-svh max-[900px]:grid-cols-1 max-[900px]:overflow-visible">
@@ -18,7 +22,7 @@ export function AuthShell({ children }: AuthShellProps) {
           <Link
             className="group flex items-center rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green"
             to="/home"
-            aria-label="Shigjetademy home"
+            aria-label={m.home}
           >
             <img
               className="origin-left transition-[transform,filter] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-[1.04] group-hover:drop-shadow-[0_6px_14px_rgba(31,176,139,0.28)] group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100"
@@ -28,6 +32,7 @@ export function AuthShell({ children }: AuthShellProps) {
               height={38}
             />
           </Link>
+          <LanguageSwitch />
         </div>
 
         {/* data-flush-end opts out of the marketing pages' bottom padding on main's last child, which would push the form up */}
@@ -43,7 +48,7 @@ export function AuthShell({ children }: AuthShellProps) {
       >
         <Arcs className="-top-[30%] -left-[10%] -z-10 w-[140%]" />
         <p className="max-w-[10ch] font-display text-[clamp(2.2rem,4vw,3.6rem)] leading-none font-bold tracking-[-0.036em] text-white [&_em]:text-kraft [&_em]:not-italic">
-          Every class, <em>one place.</em>
+          {m.every} <em>{m.one}</em>
         </p>
       </aside>
     </div>

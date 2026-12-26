@@ -15,6 +15,8 @@ import { useInviteAdmin } from '../hooks/use-invite-admin'
 import { useInviteAdminForm } from '../hooks/use-invite-admin-form'
 import { useUpdateMember } from '../hooks/use-update-member'
 import { PermissionPicker } from './permission-picker'
+import { useMessages } from '#/lib/i18n'
+import { adminAccessDialogMessages } from './admin-access-dialog.messages'
 
 export type AdminAccessDialogMode = { kind: 'invite' } | { kind: 'edit'; member: OrganizationMember }
 
@@ -71,12 +73,13 @@ interface AdminAccessDialogBodyProps {
 }
 
 function AdminAccessDialogBody({ mode, organizationId, onInvited, onSaved, onCancel }: AdminAccessDialogBodyProps) {
+  const m = useMessages(adminAccessDialogMessages)
   switch (mode.kind) {
     case 'invite':
       return (
         <>
-          <DialogHeader title="Invite a school admin" onClose={onCancel}>
-            They get an email with a link that works for {INVITATION_VALID_DAYS} days, and join with exactly the access you choose here.
+          <DialogHeader title={m.inviteASchoolAdmin} onClose={onCancel}>
+            {m.inviteHint(INVITATION_VALID_DAYS)}
           </DialogHeader>
           <InviteAdminForm organizationId={organizationId} onInvited={onInvited} onCancel={onCancel} />
         </>
@@ -84,7 +87,7 @@ function AdminAccessDialogBody({ mode, organizationId, onInvited, onSaved, onCan
     case 'edit':
       return (
         <>
-          <DialogHeader title={`Edit ${mode.member.first_name} ${mode.member.last_name}’s access`} onClose={onCancel}>
+          <DialogHeader title={m.editAccess({ first: mode.member.first_name, last: mode.member.last_name })} onClose={onCancel}>
             {mode.member.email} · changes apply the next time they open Shigjetademy.
           </DialogHeader>
           <AdminAccessForm member={mode.member} organizationId={organizationId} onSaved={onSaved} onCancel={onCancel} />
@@ -104,6 +107,7 @@ interface DialogHeaderProps {
 }
 
 function DialogHeader({ title, onClose, children }: DialogHeaderProps) {
+  const m = useMessages(adminAccessDialogMessages)
   return (
     <header className="flex items-start justify-between gap-4 border-b border-rule px-6 pt-6 pb-4">
       <div>
@@ -112,7 +116,7 @@ function DialogHeader({ title, onClose, children }: DialogHeaderProps) {
         </h2>
         <p className="mt-1 text-[0.95rem] text-ink-2">{children}</p>
       </div>
-      <button type="button" className="grid size-10 flex-none place-items-center rounded-full text-ink-3 hover:bg-mist hover:text-ink" onClick={onClose} aria-label="Close">
+      <button type="button" className="grid size-10 flex-none place-items-center rounded-full text-ink-3 hover:bg-mist hover:text-ink" onClick={onClose} aria-label={m.close}>
         <X size={20} strokeWidth={2} aria-hidden="true" />
       </button>
     </header>
@@ -127,6 +131,7 @@ interface InviteAdminFormProps {
 
 // The dialog stays open until the invitation is sent; a refusal shows here and keeps the owner's choices
 function InviteAdminForm({ organizationId, onInvited, onCancel }: InviteAdminFormProps) {
+  const m = useMessages(adminAccessDialogMessages)
   const inviteForm = useInviteAdminForm()
   const inviteAdmin = useInviteAdmin(organizationId)
   const emailId = useId()
@@ -144,7 +149,7 @@ function InviteAdminForm({ organizationId, onInvited, onCancel }: InviteAdminFor
       <div className="grid gap-6 overflow-y-auto px-6 py-5">
         <AuthField
           id={emailId}
-          label="Email"
+          label={m.email}
           type="email"
           autoComplete="off"
           inputMode="email"
@@ -162,7 +167,7 @@ function InviteAdminForm({ organizationId, onInvited, onCancel }: InviteAdminFor
       </div>
       <DialogFooter
         permissions={inviteForm.watch('permissions')}
-        submitLabel={inviteAdmin.isPending ? 'Sending…' : 'Send invitation'}
+        submitLabel={inviteAdmin.isPending ? m.sending : m.sendInvitation}
         isPending={inviteAdmin.isPending}
         onCancel={onCancel}
       />
@@ -179,6 +184,7 @@ interface AdminAccessFormProps {
 
 // The dialog stays open until the save succeeds; a failure shows here and keeps the owner's choices
 function AdminAccessForm({ member, organizationId, onSaved, onCancel }: AdminAccessFormProps) {
+  const m = useMessages(adminAccessDialogMessages)
   const accessForm = useAdminAccessForm(member.permissions)
   const updateMember = useUpdateMember(organizationId)
   const { errors } = accessForm.formState
@@ -209,7 +215,7 @@ function AdminAccessForm({ member, organizationId, onSaved, onCancel }: AdminAcc
         />
         {updateMember.isError ? <FormAlert>{getErrorMessage(updateMember.error)}</FormAlert> : null}
       </div>
-      <DialogFooter permissions={accessForm.watch('permissions')} submitLabel={updateMember.isPending ? 'Saving…' : 'Save changes'} isPending={updateMember.isPending} onCancel={onCancel} />
+      <DialogFooter permissions={accessForm.watch('permissions')} submitLabel={updateMember.isPending ? m.saving : m.saveChanges} isPending={updateMember.isPending} onCancel={onCancel} />
     </form>
   )
 }
@@ -222,13 +228,14 @@ interface DialogFooterProps {
 }
 
 function DialogFooter({ permissions, submitLabel, isPending = false, onCancel }: DialogFooterProps) {
+  const m = useMessages(adminAccessDialogMessages)
   return (
     <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
       <span className="mr-auto text-[0.93rem] text-ink-3">
-        {permissions.length} of {PERMISSIONS.length} selected
+        {m.selectedOf({ selected: permissions.length, total: PERMISSIONS.length })}
       </span>
       <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-        Cancel
+        {m.cancel}
       </button>
       <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={isPending}>
         {submitLabel}

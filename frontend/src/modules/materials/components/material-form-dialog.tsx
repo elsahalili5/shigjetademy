@@ -7,6 +7,8 @@ import { useShareMaterial } from '../hooks/use-share-material'
 import { EMPTY_MATERIAL_FORM, toMaterialRequest } from '../utils/material-form'
 import type { MaterialFormValues } from '../utils/material-form'
 import { MaterialFormFields } from './material-form-fields'
+import { useMessages } from '#/lib/i18n'
+import { materialFormDialogMessages } from './material-form-dialog.messages'
 
 interface MaterialFormDialogProps {
   dialogRef: RefObject<HTMLDialogElement | null>
@@ -18,6 +20,7 @@ interface MaterialFormDialogProps {
 
 /** Share a file, a link or a note with the chosen group or course */
 export function MaterialFormDialog({ dialogRef, organizationId, space, sectionNames }: MaterialFormDialogProps) {
+  const m = useMessages(materialFormDialogMessages)
   const form = useMaterialForm()
   const shareMaterial = useShareMaterial(organizationId)
 
@@ -35,7 +38,7 @@ export function MaterialFormDialog({ dialogRef, organizationId, space, sectionNa
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => void form.handleSubmit(handleValid)(event)
 
   return (
-    <FormDialog dialogRef={dialogRef} title="Add material" subtitle={`Shared with ${getSpaceLabel(space)}.`} onClose={handleClose}>
+    <FormDialog dialogRef={dialogRef} title={m.addMaterial} subtitle={m.sharedWith({ space: getSpaceLabel(space) })} onClose={handleClose}>
       <MaterialFormFields form={form} sectionNames={sectionNames} isPending={shareMaterial.isPending} error={shareMaterial.error} onSubmit={handleSubmit} onCancel={handleClose} />
     </FormDialog>
   )

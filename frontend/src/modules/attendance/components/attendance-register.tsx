@@ -16,7 +16,9 @@ import type { RegisterParams } from '../api/attendance-api'
 import { useAttendanceRegister } from '../hooks/use-attendance-register'
 import { useSaveAttendance } from '../hooks/use-save-attendance'
 import type { PendingMarks } from '../hooks/use-save-attendance'
-import { ATTENDANCE_STATUS_LABELS, NOT_MARKED_LABEL } from '../utils/status-labels'
+import { ATTENDANCE_STATUS_LABELS, NOT_MARKED } from '../utils/status-labels'
+import { localized, useMessages } from '#/lib/i18n'
+import { attendanceRegisterMessages } from './attendance-register.messages'
 
 const STATUS_BUTTON_CLASS =
   'inline-flex min-h-9 items-center rounded-full px-3.5 text-[0.93rem] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink aria-disabled:opacity-60 aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-card'
@@ -25,6 +27,8 @@ const STATUS_BUTTON_CLASS =
 const STATUS_BUTTON_PENDING_CLASS =
   'inline-flex min-h-9 items-center rounded-full px-3.5 text-[0.93rem] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink aria-disabled:opacity-60 aria-pressed:border aria-pressed:border-ink aria-pressed:bg-transparent aria-pressed:text-ink'
 
+const STATUS_HINTS = localized({ en: { unsaved: 'Unsaved' }, sq: { unsaved: 'Pa ruajtur' } })
+
 type GetStatusHintParams = {
   displayedStatus: AttendanceStatus | null
   isUnsavedPending: boolean
@@ -32,8 +36,8 @@ type GetStatusHintParams = {
 
 /** What to say beside a student's marking buttons: that they're unmarked, that their mark isn't saved yet, or nothing */
 const getStatusHint = ({ displayedStatus, isUnsavedPending }: GetStatusHintParams) => {
-  if (!displayedStatus) return NOT_MARKED_LABEL
-  if (isUnsavedPending) return 'Unsaved'
+  if (!displayedStatus) return NOT_MARKED.label
+  if (isUnsavedPending) return STATUS_HINTS.unsaved
   return null
 }
 
@@ -62,6 +66,7 @@ interface RegisterSectionProps {
 }
 
 function RegisterSection({ params, register }: RegisterSectionProps) {
+  const m = useMessages(attendanceRegisterMessages)
   const formatDay = useFormatDay()
   const formatLessonSlot = useFormatLessonSlot()
   const saveAttendance = useSaveAttendance(params)
@@ -71,7 +76,7 @@ function RegisterSection({ params, register }: RegisterSectionProps) {
   const canMarkAllPresent = register.students.some((student) => !student.status && !(student.id in pendingMarks))
   const pendingEntries = Object.entries(pendingMarks)
   const isOverwritingSaved = pendingEntries.some(([studentId]) => register.students.find((student) => student.id === studentId)?.status != null)
-  const saveLabel = isOverwritingSaved ? 'Save Changes' : 'Save Attendance'
+  const saveLabel = isOverwritingSaved ? m.saveChanges : m.saveAttendance
   const isSaving = saveAttendance.isPending
 
   const handleToggleEditing = () => setIsEditingSaved((current) => !current)
@@ -105,7 +110,7 @@ function RegisterSection({ params, register }: RegisterSectionProps) {
         })
         const failed = outcomes.filter((outcome) => outcome.outcome === 'failed')
         setSaveErrors(Object.fromEntries(failed.map((outcome) => [outcome.studentId, outcome.error])))
-        if (failed.length === 0) toast.success('Attendance saved.')
+        if (failed.length === 0) toast.success(m.attendanceSaved)
       },
     })
   }
@@ -117,10 +122,10 @@ function RegisterSection({ params, register }: RegisterSectionProps) {
         register.can_edit ? (
           <span className="flex flex-wrap items-center gap-2">
             <button type="button" className="button button--ghost min-h-10 px-4 text-base" aria-pressed={isEditingSaved} disabled={isSaving} onClick={handleToggleEditing}>
-              Edit Attendance
+              {m.editAttendance}
             </button>
             <button type="button" className="button button--ghost min-h-10 px-4 text-base" disabled={!canMarkAllPresent || isSaving} onClick={handleMarkAllPresent}>
-              Mark all present
+              {m.markAllPresent}
             </button>
             {pendingEntries.length > 0 ? (
               <button type="button" className="button min-h-10 px-4 text-base" disabled={isSaving} onClick={handleSave}>
@@ -135,7 +140,7 @@ function RegisterSection({ params, register }: RegisterSectionProps) {
         <p className="tabular text-ink-2">
           {register.group.course} · {formatDay(register.date)} · {register.start_time}–{register.end_time}
         </p>
-        {register.rescheduled_from ? <p className="tabular text-ink-2">Rescheduled from {formatLessonSlot({ day: register.rescheduled_from.date, time: register.rescheduled_from.start_time })}</p> : null}
+        {register.rescheduled_from ? <p className="tabular text-ink-2">{m.rescheduledFrom(formatLessonSlot({ day: register.rescheduled_from.date, time: register.rescheduled_from.start_time }))}</p> : null}
         <RegisterNotice register={register} />
         <RegisterStudents register={register} pendingMarks={pendingMarks} saveErrors={saveErrors} isEditingSaved={isEditingSaved} isSaving={isSaving} onStage={handleStage} />
       </div>
@@ -149,17 +154,18 @@ interface RegisterNoticeProps {
 
 /** Why the register can't be marked right now, or that changes after the lock are corrections */
 function RegisterNotice({ register }: RegisterNoticeProps) {
-  if (register.group.status === 'ARCHIVED') return <p className="text-ink-2">This group is archived, so its register is read-only.</p>
+  const m = useMessages(attendanceRegisterMessages)
+  if (register.group.status === 'ARCHIVED') return <p className="text-ink-2">{m.thisGroupIsArchived}</p>
   switch (register.window) {
     case 'UPCOMING':
-      return <p className="font-semibold text-ink-2">Opens at {register.start_time}</p>
+      return <p className="font-semibold text-ink-2">{m.opensAt(register.start_time)}</p>
     case 'OPEN':
       return !register.can_edit && register.substitute ? <p className="text-ink-2">{getLecturerName(register.substitute)} is covering this lesson, so it’s read-only for you.</p> : null
     case 'LOCKED':
       return register.can_edit ? (
-        <p className="text-ink-2">Locked at {register.end_time}. Changes now are logged as corrections.</p>
+        <p className="text-ink-2">{m.lockedCorrections(register.end_time)}</p>
       ) : (
-        <p className="text-ink-2">Locked at {register.end_time}. A school admin can still correct it.</p>
+        <p className="text-ink-2">{m.lockedAdmin(register.end_time)}</p>
       )
     default: {
       const unknown: never = register.window
@@ -178,9 +184,10 @@ interface RegisterStudentsProps {
 }
 
 function RegisterStudents({ register, pendingMarks, saveErrors, isEditingSaved, isSaving, onStage }: RegisterStudentsProps) {
-  if (register.students.length === 0) return <EmptyMessage icon={UsersRound} title="No students on this day" text="Students enrolled in the group on this date show here." />
+  const m = useMessages(attendanceRegisterMessages)
+  if (register.students.length === 0) return <EmptyMessage icon={UsersRound} title={m.noStudentsOnThis} text={m.studentsEnrolledInThe} />
   return (
-    <ul className="grid" aria-label="Students">
+    <ul className="grid" aria-label={m.students}>
       {register.students.map((student) => (
         <RegisterRow
           key={student.id}
@@ -208,6 +215,7 @@ interface RegisterRowProps {
 }
 
 function RegisterRow({ student, canEditRegister, isEditingSaved, isSaving, pendingStatus, saveError, onStage }: RegisterRowProps) {
+  const m = useMessages(attendanceRegisterMessages)
   const name = getStudentName(student)
   const isUnsavedPending = pendingStatus !== undefined
   const displayedStatus = pendingStatus ?? student.status
@@ -226,12 +234,12 @@ function RegisterRow({ student, canEditRegister, isEditingSaved, isSaving, pendi
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="font-semibold">
           {name}
-          {student.is_archived ? ' (archived)' : null}
+          {student.is_archived ? m.archived : null}
         </span>
         {isRowEditable ? (
           <span className="flex flex-wrap items-center gap-3">
             <span className="text-[0.93rem] font-semibold text-ink-3">{statusHint}</span>
-            <span role="group" aria-label={`Attendance for ${name}`} className="flex w-fit gap-1 rounded-full bg-mist p-1">
+            <span role="group" aria-label={m.attendanceFor(name)} className="flex w-fit gap-1 rounded-full bg-mist p-1">
               {ATTENDANCE_STATUSES.map((status) => (
                 <button
                   key={status}
@@ -247,7 +255,7 @@ function RegisterRow({ student, canEditRegister, isEditingSaved, isSaving, pendi
             </span>
           </span>
         ) : (
-          <span className="text-[0.93rem] text-ink-2">{displayedStatus ? ATTENDANCE_STATUS_LABELS[displayedStatus] : NOT_MARKED_LABEL}</span>
+          <span className="text-[0.93rem] text-ink-2">{displayedStatus ? ATTENDANCE_STATUS_LABELS[displayedStatus] : NOT_MARKED.label}</span>
         )}
       </span>
       {saveError ? <FormAlert>{getErrorMessage(saveError)}</FormAlert> : null}

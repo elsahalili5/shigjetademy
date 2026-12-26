@@ -3,6 +3,8 @@ import type { RecordEntry } from '@shigjetademy/shared/financial-records'
 import { formatMoney } from '#/lib/payment-terms'
 import { useFormatDay } from '#/lib/use-format-date'
 import { EXPENSE_CATEGORY_LABELS } from '../utils/expense-form'
+import { useMessages, localized } from '#/lib/i18n'
+import { recordsTableMessages } from './records-table.messages'
 
 const HEADER_CELL_CLASS = 'px-5 py-3 text-left text-[0.87rem] font-[650] text-ink-3'
 
@@ -12,7 +14,7 @@ const CELL_CLASS = 'px-5 py-3.5 align-middle'
 
 const NUMBER_CELL_CLASS = 'tabular px-5 py-3.5 text-right align-middle'
 
-const KIND_LABELS = { PAYMENT: 'Payment', REFUND: 'Refund', EXPENSE: 'Expense' } as const
+const KIND_LABELS = localized({ en: { PAYMENT: 'Payment', REFUND: 'Refund', EXPENSE: 'Expense' }, sq: { PAYMENT: 'Pagesë', REFUND: 'Rimbursim', EXPENSE: 'Shpenzim' } })
 
 interface RecordsTableProps {
   entries: RecordEntry[]
@@ -22,32 +24,33 @@ interface RecordsTableProps {
 
 /** Every payment, refund and expense in the dates, newest first; a voided expense stays, struck through */
 export function RecordsTable({ entries, renderActions }: RecordsTableProps) {
+  const m = useMessages(recordsTableMessages)
   const formatDay = useFormatDay()
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse" aria-label="Records">
+      <table className="w-full border-collapse" aria-label={m.records}>
         <thead className="border-b border-rule">
           <tr>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Date
+              {m.date}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Type
+              {m.type}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              Description
+              {m.description}
             </th>
             <th scope="col" className={NUMBER_HEADER_CLASS}>
-              Amount
+              {m.amount}
             </th>
             <th scope="col" className={NUMBER_HEADER_CLASS}>
-              Fee
+              {m.fee}
             </th>
             <th scope="col" className={NUMBER_HEADER_CLASS}>
-              Net
+              {m.net}
             </th>
             <th scope="col" className={HEADER_CELL_CLASS}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{m.actions}</span>
             </th>
           </tr>
         </thead>
@@ -59,7 +62,7 @@ export function RecordsTable({ entries, renderActions }: RecordsTableProps) {
               </td>
               <td className={CELL_CLASS}>
                 {KIND_LABELS[entry.kind]}
-                {entry.is_voided ? <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-[0.85rem] font-semibold text-ink-2">Void</span> : null}
+                {entry.is_voided ? <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-[0.85rem] font-semibold text-ink-2">{m.void}</span> : null}
               </td>
               <td className={CELL_CLASS}>
                 <span className={entry.is_voided ? 'line-through' : ''}>{entry.description}</span>

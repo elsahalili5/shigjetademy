@@ -2,11 +2,12 @@ import { z } from 'zod'
 import { MATERIAL_FILE_MAX_BYTES, MATERIAL_FILE_SIZE_MESSAGE, MATERIAL_FILE_TYPE_MESSAGE, isAllowedMaterialFile, materialDetailsSchema, materialNoteSchema, materialUrlSchema } from '@shigjetademy/shared/materials'
 import type { CreateMaterialInput, MaterialFileFieldsInput, MaterialKind } from '@shigjetademy/shared/materials'
 import type { SpaceRef } from '@shigjetademy/shared/spaces'
+import { localized } from '#/lib/i18n'
 
 /** The kinds the add form offers, in the order it shows them */
 export const MATERIAL_FORM_KINDS = ['FILE', 'LINK', 'NOTE'] as const satisfies readonly MaterialKind[]
 
-export const MATERIAL_KIND_LABELS: Record<MaterialKind, string> = { FILE: 'File', LINK: 'Link', NOTE: 'Note' }
+export const MATERIAL_KIND_LABELS = localized({ en: { FILE: 'File', LINK: 'Link', NOTE: 'Note' } satisfies Record<MaterialKind, string>, sq: { FILE: 'Skedar', LINK: 'Lidhje', NOTE: 'Shënim' } })
 
 /** The file checks the server makes too, so a wrong file is refused before it is sent */
 const fileSchema = z

@@ -13,6 +13,8 @@ import { useFormatDate } from '#/lib/use-format-date'
 import { useDownloadMaterial } from '../hooks/use-download-material'
 import { useRemoveMaterial } from '../hooks/use-remove-material'
 import { MaterialEditDialog } from './material-edit-dialog'
+import { useMessages } from '#/lib/i18n'
+import { materialItemMessages } from './material-item.messages'
 
 const KIND_ICONS: Record<MaterialKind, LucideIcon> = { FILE: FileText, LINK: Link2, NOTE: StickyNote }
 
@@ -28,6 +30,7 @@ interface MaterialItemProps extends MaterialContentProps {
 
 /** One material: its kind, title, description, the file, link or note itself, who shared it when, and edit and remove where the member may */
 export function MaterialItem({ organizationId, material, sectionNames }: MaterialItemProps) {
+  const m = useMessages(materialItemMessages)
   const formatDate = useFormatDate()
   const removeMaterial = useRemoveMaterial({ organizationId, material })
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
@@ -50,15 +53,15 @@ export function MaterialItem({ organizationId, material, sectionNames }: Materia
           {fullName(material.author)} · <time dateTime={material.created_at}>{formatDate(material.created_at)}</time>
         </p>
         {isConfirmingRemove ? (
-          <ConfirmGroup label={`Remove ${material.title}`} question={material.kind === 'FILE' ? 'Remove this material and its file?' : 'Remove this material?'} confirmLabel="Remove" onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
+          <ConfirmGroup label={m.removeTitle({ title: material.title })} question={material.kind === 'FILE' ? m.removeThisMaterialAnd : m.removeThisMaterial} confirmLabel={m.remove} onConfirm={handleRemove} onCancel={() => setIsConfirmingRemove(false)} />
         ) : null}
         {removeMaterial.isError ? <FormAlert>{getErrorMessage(removeMaterial.error)}</FormAlert> : null}
       </div>
       {canAct ? (
         <ChatBubbleMenu
-          label={`Actions for ${material.title}`}
-          editLabel="Edit material"
-          removeLabel="Remove material"
+          label={m.actionsFor({ title: material.title })}
+          editLabel={m.editMaterial}
+          removeLabel={m.removeMaterial}
           canEdit={material.can_edit}
           canRemove={material.can_remove}
           isMine
@@ -74,13 +77,14 @@ export function MaterialItem({ organizationId, material, sectionNames }: Materia
 
 /** What the material holds: a file to download, a link to open or the note's words */
 function MaterialContent({ organizationId, material }: MaterialContentProps) {
+  const m = useMessages(materialItemMessages)
   switch (material.kind) {
     case 'LINK':
       return material.url ? (
         <a className="inline-flex w-fit items-center gap-1.5 font-semibold text-green-deep" href={material.url} target="_blank" rel="noopener noreferrer">
-          Open link
+          {m.openLink}
           <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-          <span className="sr-only">(opens in a new tab)</span>
+          <span className="sr-only">{m.newTab}</span>
         </a>
       ) : null
     case 'NOTE':
@@ -102,6 +106,7 @@ interface MaterialFileDownloadProps {
 
 /** Fetches the file with the member's token, which a plain link can't send, and saves it under its uploaded name */
 function MaterialFileDownload({ organizationId, materialId, file }: MaterialFileDownloadProps) {
+  const m = useMessages(materialItemMessages)
   const downloadMaterial = useDownloadMaterial(organizationId)
 
   const handleDownload = () => downloadMaterial.mutate(materialId, { onSuccess: (blob) => saveFile({ blob, fileName: file.name }) })
@@ -109,9 +114,9 @@ function MaterialFileDownload({ organizationId, materialId, file }: MaterialFile
   return (
     <div className="grid gap-2">
       <span className="flex flex-wrap items-center gap-2.5">
-        <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={`Download ${file.name}`} disabled={downloadMaterial.isPending} onClick={handleDownload}>
+        <button type="button" className="button button--ghost min-h-9 px-3.5 text-[0.95rem]" aria-label={m.downloadName({ name: file.name })} disabled={downloadMaterial.isPending} onClick={handleDownload}>
           <Download size={16} strokeWidth={2} aria-hidden="true" />
-          {downloadMaterial.isPending ? 'Downloading…' : 'Download'}
+          {downloadMaterial.isPending ? m.downloading : m.download}
         </button>
         <span className="min-w-0 truncate text-[0.93rem] text-ink-2" title={file.name}>
           {file.name} · {formatFileSize(file.size)}

@@ -1,0 +1,57 @@
+import { LOCALES, LOCALE_NAMES, useLocale } from '#/lib/i18n'
+import { useChooseLocale } from '#/modules/auth/hooks/use-choose-locale'
+
+interface LanguageSwitchProps {
+  /** Light text for the navy surfaces, dark text for the light ones */
+  tone?: 'light' | 'dark'
+  /** One small button that switches to the other language, for tight bars; the default shows both */
+  variant?: 'both' | 'compact'
+}
+
+const SHORT_NAMES = { en: 'EN', sq: 'SQ' } as const
+
+const COMPACT_TONE_CLASSES = {
+  light: 'border-white/25 text-on-navy-2 hover:border-white/50 hover:text-white',
+  dark: 'border-rule-strong text-ink-2 hover:border-ink-3 hover:text-ink',
+} as const
+
+const LABELS = { en: 'Language', sq: 'Gjuha' } as const
+
+/** English or Albanian for the whole app; the choice is remembered in this browser, and on the account when signed in */
+export function LanguageSwitch({ tone = 'dark', variant = 'both' }: LanguageSwitchProps) {
+  const locale = useLocale()
+  const localeChoice = useChooseLocale()
+  if (variant === 'compact') {
+    const other = locale === 'en' ? 'sq' : 'en'
+    return (
+      <button
+        type="button"
+        lang={other}
+        aria-label={LOCALE_NAMES[other]}
+        title={LOCALE_NAMES[other]}
+        className={`inline-flex min-h-9 min-w-10 shrink-0 items-center justify-center rounded-full border px-2.5 text-[0.8rem] font-semibold transition-colors ${COMPACT_TONE_CLASSES[tone]}`}
+        onClick={() => localeChoice.chooseLocale(other)}
+      >
+        {SHORT_NAMES[other]}
+      </button>
+    )
+  }
+  const toneClass = tone === 'light' ? 'border-white/25 text-on-navy/80 aria-pressed:bg-white aria-pressed:text-navy' : 'border-rule-strong text-ink-2 aria-pressed:bg-navy aria-pressed:text-white'
+  return (
+    <div role="group" aria-label={LABELS[locale]} className="inline-flex shrink-0 gap-0.5 rounded-full border p-0.5 text-[0.8rem] font-semibold" data-tone={tone}>
+      {LOCALES.map((option) => (
+        <button
+          key={option}
+          type="button"
+          lang={option}
+          aria-pressed={option === locale}
+          aria-label={LOCALE_NAMES[option]}
+          className={`min-h-8 min-w-9 rounded-full px-2 transition-colors ${toneClass}`}
+          onClick={() => localeChoice.chooseLocale(option)}
+        >
+          {SHORT_NAMES[option]}
+        </button>
+      ))}
+    </div>
+  )
+}

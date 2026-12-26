@@ -1,11 +1,12 @@
 import { PERCENT } from '@shigjetademy/shared/grades'
 import type { GradeAverage, Gradebook, GradeCell, GradeColumn, GradeColumnKind } from '@shigjetademy/shared/grades'
+import { localized } from '#/lib/i18n'
 
 export const GRADEBOOK_FILTERS = ['ALL', 'ASSIGNMENT', 'TEST'] as const
 
 export type GradebookFilter = (typeof GRADEBOOK_FILTERS)[number]
 
-export const GRADEBOOK_FILTER_LABELS: Record<GradebookFilter, string> = { ALL: 'All', ASSIGNMENT: 'Assignments', TEST: 'Tests' }
+export const GRADEBOOK_FILTER_LABELS = localized({ en: { ALL: 'All', ASSIGNMENT: 'Assignments', TEST: 'Tests' } satisfies Record<GradebookFilter, string>, sq: { ALL: 'Të gjitha', ASSIGNMENT: 'Detyrat', TEST: 'Testet' } })
 
 /** How many columns each tab shows */
 export const getGradebookFilterCounts = (gradebook: Gradebook): Record<GradebookFilter, number> => {
@@ -48,4 +49,4 @@ export const filterGradebook = ({ gradebook, filter }: FilterGradebookParams): G
 }
 
 /** The average column's heading for each tab */
-export const GRADEBOOK_AVERAGE_LABELS: Record<GradebookFilter, string> = { ALL: 'Average', ASSIGNMENT: 'Assignment average', TEST: 'Test average' }
+export const GRADEBOOK_AVERAGE_LABELS = localized({ en: { ALL: 'Average', ASSIGNMENT: 'Assignment average', TEST: 'Test average' } satisfies Record<GradebookFilter, string>, sq: { ALL: 'Mesatarja', ASSIGNMENT: 'Mesatarja e detyrave', TEST: 'Mesatarja e testeve' } })

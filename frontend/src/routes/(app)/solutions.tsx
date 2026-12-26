@@ -20,6 +20,8 @@ import { PageHeader } from '#/components/PageHeader'
 import { usePinnedTrack } from '#/hooks/usePinnedTrack'
 import { useTitle } from '#/lib/use-title'
 import { createFileRoute } from '@tanstack/react-router'
+import { useMessages } from '#/lib/i18n'
+import { solutionsMessages } from './-solutions.messages'
 
 export const Route = createFileRoute('/(app)/solutions')({
   component: SolutionsPage,
@@ -41,96 +43,51 @@ const toneVars = (t: Tone, n = 0) =>
 
 type CapId = 'courses' | 'attendance' | 'grades' | 'materials' | 'tests' | 'payments' | 'performance'
 
-const CAPS: Record<CapId, { icon: LucideIcon; label: string; tone: Tone }> = {
-  courses: { icon: Layers, label: 'Courses & groups', tone: 'kraft' },
-  attendance: { icon: ClipboardCheck, label: 'Attendance', tone: 'green' },
-  grades: { icon: Award, label: 'Grades', tone: 'slate' },
-  materials: { icon: BookOpen, label: 'Learning materials', tone: 'coral' },
-  tests: { icon: FileQuestion, label: 'Tests', tone: 'kraft' },
-  payments: { icon: Wallet, label: 'Payments', tone: 'green' },
-  performance: { icon: TrendingUp, label: 'Performance', tone: 'coral' },
+const CAP_LOOKS: Record<CapId, { icon: LucideIcon; tone: Tone }> = {
+  courses: { icon: Layers, tone: 'kraft' },
+  attendance: { icon: ClipboardCheck, tone: 'green' },
+  grades: { icon: Award, tone: 'slate' },
+  materials: { icon: BookOpen, tone: 'coral' },
+  tests: { icon: FileQuestion, tone: 'kraft' },
+  payments: { icon: Wallet, tone: 'green' },
+  performance: { icon: TrendingUp, tone: 'coral' },
 }
+
+type SolutionsMessages = (typeof solutionsMessages)['en']
+
+const getCaps = (m: SolutionsMessages) =>
+  Object.fromEntries((Object.keys(CAP_LOOKS) as CapId[]).map((id) => [id, { ...CAP_LOOKS[id], label: m.caps[id] }])) as Record<CapId, { icon: LucideIcon; label: string; tone: Tone }>
 
 type RoleId = 'owner' | 'teacher' | 'student' | 'parent'
 
-const DAYS: {
+const DAY_SHAPES: {
   id: RoleId
   icon: LucideIcon
-  role: string
-  title: string
-  body: string
   look: 'navy' | Tone
-  moments: { time: string; text: string; cap: CapId }[]
+  moments: { time: string; cap: CapId }[]
 }[] = [
-  {
-    id: 'owner',
-    icon: Building2,
-    role: 'Owners & admins',
-    title: 'The whole organization, at a glance.',
-    body: 'Courses, groups, attendance and fees across every class and branch.',
-    look: 'navy',
-    moments: [
-      { time: '08:00', text: 'Checks how every class started the day', cap: 'performance' },
-      { time: '10:30', text: 'Opens a new evening group for IELTS', cap: 'courses' },
-      { time: '13:00', text: 'Sees who has paid this month and who is due', cap: 'payments' },
-      { time: '17:00', text: 'Reviews attendance across all classes', cap: 'attendance' },
-    ],
-  },
-  {
-    id: 'teacher',
-    icon: Presentation,
-    role: 'Teachers',
-    title: 'Teach, take the register, move on.',
-    body: 'Their timetable, registers, materials, tests and gradebook in one place.',
-    look: 'green',
-    moments: [
-      { time: '08:45', text: 'Opens today’s classes and rooms', cap: 'courses' },
-      { time: '09:05', text: 'Takes the register in Room 204', cap: 'attendance' },
-      { time: '11:00', text: 'Shares the Unit 3 worksheet with the group', cap: 'materials' },
-      { time: '15:15', text: 'Marks the Unit 3 test straight into the gradebook', cap: 'tests' },
-    ],
-  },
-  {
-    id: 'student',
-    icon: GraduationCap,
-    role: 'Students',
-    title: 'Everything for class, in their pocket.',
-    body: 'Their schedule, materials, tests and grades, always up to date.',
-    look: 'kraft',
-    moments: [
-      { time: '08:30', text: 'Checks today’s timetable', cap: 'courses' },
-      { time: '12:00', text: 'Downloads the class notes', cap: 'materials' },
-      { time: '16:00', text: 'Takes the Unit 3 quiz', cap: 'tests' },
-      { time: '19:00', text: 'Sees the new grade come in', cap: 'grades' },
-    ],
-  },
-  {
-    id: 'parent',
-    icon: Heart,
-    role: 'Parents',
-    title: 'Close to their child’s progress.',
-    body: 'Attendance, grades, reports and fees for each child, without chasing anyone.',
-    look: 'coral',
-    moments: [
-      { time: '09:10', text: 'Gets a note that their child is in class', cap: 'attendance' },
-      { time: '13:00', text: 'Pays the term invoice', cap: 'payments' },
-      { time: '18:00', text: 'Reads the latest grades', cap: 'grades' },
-      { time: '20:30', text: 'Opens the progress report', cap: 'performance' },
-    ],
-  },
+  { id: 'owner', icon: Building2, look: 'navy', moments: [{ time: '08:00', cap: 'performance' }, { time: '10:30', cap: 'courses' }, { time: '13:00', cap: 'payments' }, { time: '17:00', cap: 'attendance' }] },
+  { id: 'teacher', icon: Presentation, look: 'green', moments: [{ time: '08:45', cap: 'courses' }, { time: '09:05', cap: 'attendance' }, { time: '11:00', cap: 'materials' }, { time: '15:15', cap: 'tests' }] },
+  { id: 'student', icon: GraduationCap, look: 'kraft', moments: [{ time: '08:30', cap: 'courses' }, { time: '12:00', cap: 'materials' }, { time: '16:00', cap: 'tests' }, { time: '19:00', cap: 'grades' }] },
+  { id: 'parent', icon: Heart, look: 'coral', moments: [{ time: '09:10', cap: 'attendance' }, { time: '13:00', cap: 'payments' }, { time: '18:00', cap: 'grades' }, { time: '20:30', cap: 'performance' }] },
 ]
+
+const getDays = (m: SolutionsMessages) =>
+  DAY_SHAPES.map((day, n) => {
+    const copy = m.days[n]
+    return { ...day, role: copy?.role ?? '', title: copy?.title ?? '', body: copy?.body ?? '', moments: day.moments.map((moment, k) => ({ ...moment, text: copy?.moments[k] ?? '' })) }
+  })
 
 // Which roles meet each capability during their day (derived, so the index never drifts from the stories)
-const usedBy = (cap: CapId) => DAYS.filter((d) => d.moments.some((m) => m.cap === cap)).map((d) => d.id)
+const usedBy = (cap: CapId) => DAY_SHAPES.filter((d) => d.moments.some((moment) => moment.cap === cap)).map((d) => d.id)
 
-const STEPS: { icon: LucideIcon; title: string; body: string; tone: Tone }[] = [
-  { icon: Settings2, title: 'Organization setup', body: 'Add your organization, branches, staff and the courses you run.', tone: 'kraft' },
-  { icon: UserPlus, title: 'Enrolment', body: 'Students and families join courses and groups, with one record each.', tone: 'green' },
-  { icon: Presentation, title: 'Teaching', body: 'Teachers follow their timetable, take registers and share materials.', tone: 'slate' },
-  { icon: GraduationCap, title: 'Assessment', body: 'Tests and grades are recorded and roll into progress reports.', tone: 'coral' },
-  { icon: Wallet, title: 'Payments', body: 'Tuition is invoiced per student and payment status stays visible.', tone: 'green' },
+const STEP_LOOKS: { icon: LucideIcon; tone: Tone }[] = [
+  { icon: Settings2, tone: 'kraft' },
+  { icon: UserPlus, tone: 'green' },
+  { icon: Presentation, tone: 'slate' },
+  { icon: GraduationCap, tone: 'coral' },
+  { icon: Wallet, tone: 'green' },
 ]
-
 
 // Each day card's ground: navy for owners, a palette wash for the others. --day-* colour the content.
 const LOOKS = {
@@ -144,17 +101,21 @@ const LOOKS = {
 /* ---------- Page ---------- */
 
 function SolutionsPage() {
-  useTitle('Solutions · Shigjetademy')
+  const m = useMessages(solutionsMessages)
+  const CAPS = getCaps(m)
+  const DAYS = getDays(m)
+  const STEPS = STEP_LOOKS.map((step, n) => ({ ...step, title: m.steps[n]?.title ?? '', body: m.steps[n]?.body ?? '' }))
+  useTitle(m.pageTitle)
   return (
     <>
       <PageHeader
         id="solutions-page-title"
         title={
           <>
-            <span className="min-[760px]:whitespace-nowrap">Education management,</span> <em>solved end to end.</em>
+            <span className="min-[760px]:whitespace-nowrap">{m.titleStart}</span> <em>{m.titleEnd}</em>
           </>
         }
-        intro="Shigjetademy brings the everyday work of running a school, academy or training centre into one platform, from the first enrolment to the last payment."
+        intro={m.intro}
       />
 
 
@@ -162,15 +123,15 @@ function SolutionsPage() {
 
       <section className="section shell pb-[clamp(96px,13vw,160px)]" aria-labelledby="index-title">
         <div className="section-head" data-reveal>
-          <h2 id="index-title">Seven capabilities, one record.</h2>
-          <p>Every day above runs on the same seven capabilities, sharing the same students, courses and groups.</p>
+          <h2 id="index-title">{m.indexTitle}</h2>
+          <p>{m.indexIntro}</p>
         </div>
         {/* Hairlines come from the 1px gaps over the rule colour, so they hold at every column count */}
         <ul
           className="grid grid-cols-7 gap-px overflow-hidden rounded-[20px] bg-rule shadow-[0_1px_2px_rgba(20,42,61,0.06),0_20px_40px_-28px_rgba(20,42,61,0.35)] max-[1080px]:grid-cols-4 max-[640px]:grid-cols-2"
           data-reveal
         >
-          {(Object.keys(CAPS) as CapId[]).map((id, n) => {
+          {(Object.keys(CAP_LOOKS) as CapId[]).map((id, n) => {
             const { icon: Icon, label, tone } = CAPS[id]
             const roles = usedBy(id)
             return (
@@ -189,7 +150,7 @@ function SolutionsPage() {
                 <span className="mt-auto flex flex-wrap gap-1 [&>span:not(.visually-hidden)]:rounded-full [&>span:not(.visually-hidden)]:bg-haze [&>span:not(.visually-hidden)]:px-2 [&>span:not(.visually-hidden)]:py-0.5 [&>span:not(.visually-hidden)]:text-[0.763rem] [&>span:not(.visually-hidden)]:font-semibold [&>span:not(.visually-hidden)]:text-ink-2">
                   {roles.length ? (
                     <>
-                      <span className="visually-hidden">Used by </span>
+                      <span className="visually-hidden">{m.usedBy}</span>
                       {roles.map((r) => (
                         <span key={r} data-role={r}>
                           {DAYS.find((d) => d.id === r)!.role}
@@ -197,7 +158,7 @@ function SolutionsPage() {
                       ))}
                     </>
                   ) : (
-                    <span>Owners & admins</span>
+                    <span>{m.ownersAdmins}</span>
                   )}
                 </span>
               </li>
@@ -215,8 +176,8 @@ function SolutionsPage() {
       >
         <div className="shell">
           <div className="mb-[clamp(48px,6vw,80px)] grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-end gap-[clamp(20px,4vw,64px)] max-[1080px]:grid-cols-1" data-reveal>
-            <h2 id="how-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em] text-white">How it works.</h2>
-            <p className="max-w-[44ch] text-on-navy-2">One path, from the day you set up to the day the fees come in.</p>
+            <h2 id="how-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em] text-white">{m.howTitle}</h2>
+            <p className="max-w-[44ch] text-on-navy-2">{m.howIntro}</p>
           </div>
           {/* The path: a hairline through the nodes (ending on the last node's centre), drawn in once */}
           <ol
@@ -236,7 +197,7 @@ function SolutionsPage() {
                   <Icon size={20} strokeWidth={1.9} />
                 </span>
                 <span className="tabular font-data text-[0.785rem] text-(--tone)" aria-hidden="true">
-                  Step {n + 1}
+                  {m.step(n + 1)}
                 </span>
                 <h3 className="text-[1.2rem] font-[650] tracking-[-0.02em] text-white">{title}</h3>
                 <p className="text-[1.032rem] text-on-navy-2">{body}</p>
@@ -252,6 +213,9 @@ function SolutionsPage() {
 /* ---------- Signature: four days, pinned and scrolled sideways ---------- */
 
 function RoleDays() {
+  const m = useMessages(solutionsMessages)
+  const CAPS = getCaps(m)
+  const DAYS = getDays(m)
   const section = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const tabs = useRef<HTMLDivElement>(null)
@@ -301,11 +265,11 @@ function RoleDays() {
       <div className="flex flex-col justify-center gap-[clamp(24px,3.5vh,44px)] group-data-pinned/days:sticky group-data-pinned/days:top-0 group-data-pinned/days:h-svh group-data-pinned/days:overflow-hidden group-data-pinned/days:pt-[calc(var(--nav-h)+var(--frame))]">
         <div className="shell flex w-full flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div>
-            <h2 id="days-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">Four days, one platform.</h2>
-            <p className="mt-3 max-w-[46ch] text-ink-2">The same Shigjetademy, seen by the four people who use it every day.</p>
+            <h2 id="days-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{m.daysTitle}</h2>
+            <p className="mt-3 max-w-[46ch] text-ink-2">{m.daysIntro}</p>
           </div>
           {/* Role tabs: show where you are, and jump */}
-          <div ref={tabs} className="flex flex-wrap gap-1 rounded-full bg-haze p-1 max-[640px]:hidden" role="group" aria-label="Jump to a role">
+          <div ref={tabs} className="flex flex-wrap gap-1 rounded-full bg-haze p-1 max-[640px]:hidden" role="group" aria-label={m.jump}>
             {DAYS.map((d, n) => (
               <button
                 key={d.id}
@@ -348,18 +312,18 @@ function RoleDays() {
                   <p className="max-w-[34ch] text-(--day-sub) max-[640px]:hidden">{d.body}</p>
                 </div>
                 {/* Moments: time, what happens, and the capability in use */}
-                <ol className="grid content-center" aria-label={`${d.role}: an illustrative day`}>
-                  {d.moments.map((m, k) => {
-                    const cap = CAPS[m.cap]
+                <ol className="grid content-center" aria-label={m.dayOf(d.role)}>
+                  {d.moments.map((moment, k) => {
+                    const cap = CAPS[moment.cap]
                     const CapIcon = cap.icon
                     return (
                       <li
-                        key={m.time}
+                        key={moment.time}
                         style={toneVars(cap.tone, k)}
                         className="grid grid-cols-[3.4rem_minmax(0,1fr)] gap-x-3.5 gap-y-1.5 border-t border-(--day-rule) py-4 last:border-b motion-safe:group-data-pinned/days:transition-[opacity,translate] motion-safe:group-data-pinned/days:duration-[420ms] motion-safe:group-data-pinned/days:ease-out motion-safe:group-data-pinned/days:[transition-delay:calc(var(--i)*90ms+120ms)] motion-safe:group-data-pinned/days:group-not-data-active/day:translate-x-3.5 motion-safe:group-data-pinned/days:group-not-data-active/day:opacity-0 motion-safe:group-data-pinned/days:group-not-data-active/day:delay-0 max-[860px]:py-[11px]"
                       >
-                        <time className="tabular row-span-2 pt-0.5 font-data text-[0.875rem] text-(--day-sub)">{m.time}</time>
-                        <span className="leading-[1.35] font-semibold">{m.text}</span>
+                        <time className="tabular row-span-2 pt-0.5 font-data text-[0.875rem] text-(--day-sub)">{moment.time}</time>
+                        <span className="leading-[1.35] font-semibold">{moment.text}</span>
                         <span
                           className={`inline-flex items-center gap-1.5 justify-self-start rounded-full px-2.5 py-[3px] text-[0.83rem] font-[650] ${d.look === 'navy' ? 'bg-[color-mix(in_srgb,var(--tone)_18%,transparent)] text-(--tone)' : 'bg-white text-(--tone-ink)'}`}
                         >

@@ -10,11 +10,13 @@ import { FieldError, INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import { FormSuccess } from '#/modules/auth/components/form-success'
 import { toPlatformSettingsFormValues, usePlatformSettingsForm } from '../hooks/use-platform-settings-form'
 import { useUpdatePlatformSettings } from '../hooks/use-update-platform-settings'
+import { useMessages, localized } from '#/lib/i18n'
+import { platformSettingsFormMessages } from './platform-settings-form.messages'
 
-const MAINTENANCE_OPTIONS = [
-  { value: 'false', label: 'No' },
-  { value: 'true', label: 'Yes' },
-] as const
+const MAINTENANCE_OPTIONS = localized({
+  en: { options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }] },
+  sq: { options: [{ value: 'false', label: 'Jo' }, { value: 'true', label: 'Po' }] },
+})
 
 interface PlatformSettingsFormProps {
   settings: PlatformSettings
@@ -22,6 +24,7 @@ interface PlatformSettingsFormProps {
 
 /** The platform's name and logo, maintenance mode and the trial new organizations start with, saved together */
 export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
+  const m = useMessages(platformSettingsFormMessages)
   const form = usePlatformSettingsForm(settings)
   const updateSettings = useUpdatePlatformSettings()
   const { errors, isDirty } = form.formState
@@ -38,37 +41,37 @@ export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
 
   return (
     <form className="grid gap-6" noValidate onSubmit={handleSubmit}>
-      <SectionCard title="General">
+      <SectionCard title={m.general}>
         <div className="grid gap-4 px-5 py-5">
-          <Field label="Platform name" htmlFor={ids.platformName} error={fieldError('platform_name')}>
+          <Field label={m.platformName} htmlFor={ids.platformName} error={fieldError('platform_name')}>
             <input id={ids.platformName} className={INPUT_CLASS} type="text" disabled={isPending} {...form.register('platform_name')} />
           </Field>
-          <Field label="Logo URL" htmlFor={ids.logoUrl} hint="Optional" error={fieldError('logo_url')}>
+          <Field label={m.logoUrl} htmlFor={ids.logoUrl} hint={m.optional} error={fieldError('logo_url')}>
             <input id={ids.logoUrl} className={INPUT_CLASS} type="text" placeholder="https://school.org/logo.png" disabled={isPending} {...form.register('logo_url')} />
           </Field>
         </div>
       </SectionCard>
 
-      <SectionCard title="Platform operations">
+      <SectionCard title={m.platformOperations}>
         <div className="grid gap-4 px-5 py-5">
-          <SelectField id={ids.maintenanceMode} label="Maintenance mode" disabled={isPending} error={fieldError('maintenance_mode')} {...form.register('maintenance_mode', { setValueAs: (value: string) => value === 'true' })}>
-            {MAINTENANCE_OPTIONS.map((option) => (
+          <SelectField id={ids.maintenanceMode} label={m.maintenanceMode} disabled={isPending} error={fieldError('maintenance_mode')} {...form.register('maintenance_mode', { setValueAs: (value: string) => value === 'true' })}>
+            {MAINTENANCE_OPTIONS.options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </SelectField>
           {isMaintenanceOn ? (
-            <Field label="Maintenance message" htmlFor={ids.maintenanceMessage} hint="Shown to everyone but platform admins" error={fieldError('maintenance_message')}>
+            <Field label={m.maintenanceMessage} htmlFor={ids.maintenanceMessage} hint={m.shownToEveryoneBut} error={fieldError('maintenance_message')}>
               <input id={ids.maintenanceMessage} className={INPUT_CLASS} type="text" disabled={isPending} {...form.register('maintenance_message')} />
             </Field>
           ) : null}
         </div>
       </SectionCard>
 
-      <SectionCard title="Organization defaults">
+      <SectionCard title={m.organizationDefaults}>
         <div className="grid gap-4 px-5 py-5">
-          <Field label="Default trial length (days)" htmlFor={ids.defaultTrialDays} hint="0 means no trial" error={fieldError('default_trial_days')}>
+          <Field label={m.defaultTrialLengthDays} htmlFor={ids.defaultTrialDays} hint={m.n0MeansNoTrial} error={fieldError('default_trial_days')}>
             <input
               id={ids.defaultTrialDays}
               className={INPUT_CLASS}
@@ -86,9 +89,9 @@ export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
 
       <div className="flex flex-wrap items-center gap-4">
         <button className="button button--primary min-h-11 px-5 text-base" type="submit" disabled={isPending || !isDirty}>
-          {isPending ? 'Saving…' : 'Save settings'}
+          {isPending ? m.saving : m.saveSettings}
         </button>
-        {updateSettings.isSuccess && !isDirty ? <FormSuccess>The platform settings are saved.</FormSuccess> : null}
+        {updateSettings.isSuccess && !isDirty ? <FormSuccess>{m.thePlatformSettingsAre}</FormSuccess> : null}
       </div>
     </form>
   )

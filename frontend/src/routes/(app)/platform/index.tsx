@@ -6,6 +6,8 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useTitle } from '#/lib/use-title'
 import { MODULES, moduleBySlug } from '#/lib/modules'
 import type { Module } from '#/lib/modules'
+import { useMessages } from '#/lib/i18n'
+import { platformPageMessages } from './-index.messages'
 
 export const Route = createFileRoute('/(app)/platform/')({
   component: PlatformPage,
@@ -23,7 +25,8 @@ const tone = (n: number) => {
 }
 
 function PlatformPage() {
-  useTitle('Platform · Shigjetademy')
+  const m = useMessages(platformPageMessages)
+  useTitle(m.pageTitle)
   const [active, setActive] = useState(0)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -45,19 +48,16 @@ function PlatformPage() {
         id="platform-page-title"
         title={
           <>
-            One platform for the <em>whole term.</em>
+            {m.titleStart} <em>{m.titleEnd}</em>
           </>
         }
-        intro="Enrolment, timetables, attendance, fees, grades and messages share the same students and the same classes, so every step feeds the next."
+        intro={m.intro}
       />
 
       <section className="section shell pb-[clamp(96px,13vw,160px)]" aria-labelledby="modules-title">
         <div className="section-head" data-reveal>
-          <h2 id="modules-title">Every module in the dashboard.</h2>
-          <p>
-            This is the sidebar your team will work from. Pick a module to see what it does, or open its page for the
-            full picture.
-          </p>
+          <h2 id="modules-title">{m.modulesTitle}</h2>
+          <p>{m.modulesIntro}</p>
         </div>
 
         <div
@@ -67,7 +67,7 @@ function PlatformPage() {
           <div
             className="flex flex-col gap-0.5 py-5 pr-3 pl-2 max-[860px]:flex-row max-[860px]:gap-1.5 max-[860px]:overflow-x-auto max-[860px]:px-1 max-[860px]:pt-1.5 max-[860px]:pb-3.5 max-[860px]:[scrollbar-width:none] max-[860px]:[&::-webkit-scrollbar]:hidden"
             role="tablist"
-            aria-label="Dashboard modules"
+            aria-label={m.tablist}
             aria-orientation="vertical"
             onKeyDown={onKeyDown}
           >
@@ -75,7 +75,7 @@ function PlatformPage() {
               className="px-3.5 pb-3.5 font-data text-[0.807rem] tracking-[0.06em] text-on-navy-2 uppercase max-[860px]:hidden"
               aria-hidden="true"
             >
-              Dashboard
+              {m.dashboard}
             </span>
             {MODULES.map((m, n) => {
               const Icon = m.icon
@@ -118,6 +118,7 @@ function PlatformPage() {
 }
 
 function ModulePreview({ mod }: { mod: Module }) {
+  const m = useMessages(platformPageMessages)
   const Icon = mod.icon
   const related = mod.related.map(moduleBySlug).filter((m): m is Module => !!m)
 
@@ -149,7 +150,7 @@ function ModulePreview({ mod }: { mod: Module }) {
         </ul>
 
         <div>
-          <p className="mb-2.5 text-[0.953rem] font-[650] text-ink-3">Used by</p>
+          <p className="mb-2.5 text-[0.953rem] font-[650] text-ink-3">{m.usedBy}</p>
           <ul className="flex flex-wrap gap-2">
             {mod.who.map((w) => (
               <li key={w.role} className="rounded-full bg-(--tone-wash) px-3 py-1.5 text-[1.009rem] font-semibold text-(--tone-ink)">
@@ -160,7 +161,7 @@ function ModulePreview({ mod }: { mod: Module }) {
 
           {related.length > 0 && (
             <>
-              <p className="mt-6 mb-2.5 text-[0.953rem] font-[650] text-ink-3">Works with</p>
+              <p className="mt-6 mb-2.5 text-[0.953rem] font-[650] text-ink-3">{m.worksWith}</p>
               <p className="text-ink-2">
                 {related.map((r, n) => (
                   <span key={r.slug}>
@@ -180,7 +181,7 @@ function ModulePreview({ mod }: { mod: Module }) {
       </div>
 
       <Link className="button button--primary self-start" to="/platform/$slug" params={{ slug: mod.slug }}>
-        Open {mod.name}
+        {m.open(mod.name)}
         <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
       </Link>
     </div>

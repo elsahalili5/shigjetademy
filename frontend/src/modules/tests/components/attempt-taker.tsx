@@ -10,6 +10,8 @@ import { getDraft, isAnswered, toAnswerDrafts, toggleOption } from '../utils/att
 import type { AnswerDraft } from '../utils/attempt-drafts'
 import { getCountdownLabel } from '../utils/points'
 import { AnswerInput } from './answer-input'
+import { useMessages } from '#/lib/i18n'
+import { attemptTakerMessages } from './attempt-taker.messages'
 
 /** The countdown turns urgent in the last five minutes */
 const URGENT_SECONDS = 300
@@ -31,6 +33,7 @@ interface AttemptTakerProps {
 
 /** Taking the test: one question at a time with the clock running; choices save as they are made, and written answers as the student pauses typing and when they leave the box */
 export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) {
+  const m = useMessages(attemptTakerMessages)
   const [drafts, setDrafts] = useState(() => toAnswerDrafts(attempt))
   const [index, setIndex] = useState(0)
   const [isConfirmingSubmit, setIsConfirmingSubmit] = useState(false)
@@ -106,10 +109,10 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
   if (remaining === 0) {
     return (
       <div className="grid gap-3 rounded-card border border-rule px-5 py-5" role="status">
-        <p className="font-semibold">Time is up.</p>
-        <p className="text-ink-2">Your saved answers are submitted.</p>
+        <p className="font-semibold">{m.timeIsUp}</p>
+        <p className="text-ink-2">{m.yourSavedAnswersAre}</p>
         <button type="button" className="button button--primary min-h-10 w-fit px-4 text-base" onClick={onTimeUp}>
-          See your test
+          {m.seeYourTest}
         </button>
       </div>
     )
@@ -134,14 +137,14 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
         <p
           className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[1.05rem] font-semibold tabular-nums ${remaining <= URGENT_SECONDS ? 'bg-coral-wash text-coral-deep' : 'bg-mist text-ink'}`}
           role="timer"
-          aria-label="Time left"
+          aria-label={m.timeLeft}
         >
           <Clock size={17} aria-hidden="true" />
           {getCountdownLabel(remaining)}
         </p>
       </div>
 
-      <nav aria-label="Questions">
+      <nav aria-label={m.questions}>
         <ol className="flex flex-wrap gap-2">
           {attempt.questions.map((item, itemIndex) => {
             const isCurrent = itemIndex === index
@@ -151,7 +154,7 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
                 <button
                   type="button"
                   className={`grid size-10 place-items-center rounded-xl border font-semibold ${isCurrent ? 'border-green-deep bg-green-deep text-white' : 'border-rule'} ${isDone && !isCurrent ? 'bg-green-wash' : ''}`}
-                  aria-label={`Question ${itemIndex + 1}${isDone ? ', answered' : ''}`}
+                  aria-label={m.questionItem({ number: itemIndex + 1, isDone })}
                   aria-current={isCurrent ? 'step' : undefined}
                   disabled={isBusy}
                   onClick={() => void handleGoTo(itemIndex)}
@@ -164,7 +167,7 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
         </ol>
       </nav>
 
-      <section className="rounded-card border border-rule px-5 py-5" aria-label={`Question ${index + 1}`}>
+      <section className="rounded-card border border-rule px-5 py-5" aria-label={m.question(index + 1)}>
         <AnswerInput
           number={index + 1}
           question={question}
@@ -178,26 +181,26 @@ export function AttemptTaker({ attempt, actions, onTimeUp }: AttemptTakerProps) 
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="button button--ghost min-h-10 px-4 text-base" disabled={index === 0 || isBusy} onClick={() => void handleGoTo(index - 1)}>
-          Previous
+          {m.previous}
         </button>
         <button type="button" className="button button--ghost min-h-10 px-4 text-base" disabled={index === attempt.questions.length - 1 || isBusy} onClick={() => void handleGoTo(index + 1)}>
-          Next
+          {m.next}
         </button>
         <span className="flex-1" />
         <p className="text-[0.93rem] text-ink-3" role="status">
-          {actions.saveAnswer.isPending ? 'Saving…' : null}
+          {actions.saveAnswer.isPending ? m.saving : null}
         </p>
         {isConfirmingSubmit ? (
           <ConfirmGroup
-            label="Finish test"
-            question={answeredCount < attempt.questions.length ? `${attempt.questions.length - answeredCount} unanswered. Finish anyway?` : 'Finish? Answers can’t change after.'}
-            confirmLabel="Finish"
+            label={m.finishTest}
+            question={answeredCount < attempt.questions.length ? `${attempt.questions.length - answeredCount} unanswered. Finish anyway?` : m.finishAnswersCanT}
+            confirmLabel={m.finish}
             onConfirm={() => void handleSubmit()}
             onCancel={() => setIsConfirmingSubmit(false)}
           />
         ) : (
           <button type="button" className="button button--primary min-h-10 px-4 text-base" disabled={isBusy} onClick={() => setIsConfirmingSubmit(true)}>
-            {actions.submit.isPending ? 'Finishing…' : 'Finish test'}
+            {actions.submit.isPending ? m.finishing : m.finishTest}
           </button>
         )}
       </div>

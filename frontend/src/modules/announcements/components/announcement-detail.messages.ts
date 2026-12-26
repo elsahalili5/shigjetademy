@@ -1,0 +1,38 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const announcementDetailMessages = defineMessages({
+  en: {
+    aboutThisAnnouncement: "About this announcement",
+    to: "To",
+    from: "From",
+    goesOut: "Goes out",
+    published: "Published",
+    notYet: "Not yet",
+    edited: "Edited",
+    edit: "Edit",
+    archiveThisAnnouncement: "Archive this announcement",
+    hideItFromEveryone: "Hide it from everyone it was sent to?",
+    archive: "Archive",
+    loading: "Loading",
+    pickAnAnnouncement: "Pick an announcement",
+    chooseOneOnThe: "Choose one on the left to read it.",
+    readBy: ({ read, total }: { read: number; total: number }) => `Read by ${read} of ${total}`,
+  },
+  sq: {
+    aboutThisAnnouncement: "Rreth këtij njoftimi",
+    to: "Për",
+    from: "Nga",
+    goesOut: "Del më",
+    published: "U publikua",
+    notYet: "Ende jo",
+    edited: "U ndryshua",
+    edit: "Ndrysho",
+    archiveThisAnnouncement: "Arkivo këtë njoftim",
+    hideItFromEveryone: "Ta fsheh nga të gjithë ata që u dërgua?",
+    archive: "Arkivo",
+    loading: "Duke u ngarkuar",
+    pickAnAnnouncement: "Zgjidhni një njoftim",
+    chooseOneOnThe: "Zgjidhni një në të majtë për ta lexuar.",
+    readBy: ({ read, total }: { read: number; total: number }) => `Lexuar nga ${read} nga ${total}`,
+  },
+})

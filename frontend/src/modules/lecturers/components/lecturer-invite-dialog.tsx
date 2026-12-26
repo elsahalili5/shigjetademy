@@ -10,6 +10,8 @@ import { getErrorMessage, getFieldError } from '#/lib/error-message'
 import { AuthField } from '#/modules/auth/components/auth-field'
 import { useInviteLecturer } from '../hooks/use-invite-lecturer'
 import { useLecturerInviteForm } from '../hooks/use-lecturer-invite-form'
+import { useMessages } from '#/lib/i18n'
+import { lecturerInviteDialogMessages } from './lecturer-invite-dialog.messages'
 
 /** Who the dialog invites; a new openCount remounts the form so each opening starts from the record's email */
 export type LecturerInviteTarget = { lecturer: Lecturer; openCount: number }
@@ -22,6 +24,7 @@ interface LecturerInviteDialogProps {
 }
 
 export function LecturerInviteDialog({ dialogRef, organizationId, target, onInvited }: LecturerInviteDialogProps) {
+  const m = useMessages(lecturerInviteDialogMessages)
   const handleClose = () => dialogRef.current?.close()
 
   const handleInvited = (lecturer: Lecturer) => {
@@ -32,8 +35,8 @@ export function LecturerInviteDialog({ dialogRef, organizationId, target, onInvi
   return (
     <FormDialog
       dialogRef={dialogRef}
-      title={target ? `Invite ${getLecturerName(target.lecturer)} to log in` : 'Invite to log in'}
-      subtitle={`They get an email with a link that works for ${INVITATION_VALID_DAYS} days. Their login is linked to this record.`}
+      title={target ? m.inviteName({ name: getLecturerName(target.lecturer) }) : m.inviteToLogIn}
+      subtitle={m.inviteHint({ days: INVITATION_VALID_DAYS })}
       onClose={handleClose}
     >
       {target ? (
@@ -51,6 +54,7 @@ interface LecturerInviteFormProps {
 }
 
 function LecturerInviteForm({ organizationId, lecturer, onInvited, onCancel }: LecturerInviteFormProps) {
+  const m = useMessages(lecturerInviteDialogMessages)
   const form = useLecturerInviteForm(lecturer.email)
   const inviteLecturer = useInviteLecturer(organizationId)
   const emailId = useId()
@@ -67,7 +71,7 @@ function LecturerInviteForm({ organizationId, lecturer, onInvited, onCancel }: L
       <div className="grid gap-4 overflow-y-auto px-6 py-5">
         <AuthField
           id={emailId}
-          label="Email"
+          label={m.email}
           type="email"
           autoComplete="off"
           inputMode="email"
@@ -81,10 +85,10 @@ function LecturerInviteForm({ organizationId, lecturer, onInvited, onCancel }: L
 
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
         <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={onCancel}>
-          Cancel
+          {m.cancel}
         </button>
         <button type="submit" className="button button--primary min-h-11 px-5 text-base" disabled={inviteLecturer.isPending}>
-          {inviteLecturer.isPending ? 'Sending…' : 'Send invitation'}
+          {inviteLecturer.isPending ? m.sending : m.sendInvitation}
         </button>
       </footer>
     </form>

@@ -7,6 +7,7 @@ import { checkEmailDomain } from '@lib/email-domain.ts'
 import { refuseField } from '@lib/httpError.ts'
 import { sendPasswordResetEmail, sendVerificationEmail } from '@lib/mailer.ts'
 import { prisma } from '@lib/prisma.ts'
+import type { Locale } from '@shigjetademy/shared/auth'
 
 const HOUR_MS = 60 * 60 * 1000
 const VERIFICATION_VALID_MS = 24 * HOUR_MS
@@ -46,7 +47,7 @@ export const assertDeliverableEmail = async (email: string) => {
 }
 
 type SendLinkParams = {
-  user: { id: string; email: string; first_name: string }
+  user: { id: string; email: string; first_name: string; locale: Locale }
   db?: Prisma.TransactionClient | typeof prisma
 }
 
@@ -64,13 +65,13 @@ const issueLink = async ({ user, db = prisma, type, validMs }: IssueLinkParams) 
 /** Retires any confirmation link still out and emails a new one */
 export const sendVerification = async ({ user, db }: SendLinkParams) => {
   const token = await issueLink({ user, db, type: 'EMAIL_VERIFICATION', validMs: VERIFICATION_VALID_MS })
-  await sendVerificationEmail({ to: user.email, firstName: user.first_name, link: `${appUrl()}/verify-email?token=${encodeURIComponent(token)}` })
+  await sendVerificationEmail({ to: user.email, locale: user.locale, firstName: user.first_name, link: `${appUrl()}/verify-email?token=${encodeURIComponent(token)}` })
 }
 
 /** Retires any reset link still out and emails a new one, good for an hour */
 export const sendPasswordReset = async ({ user, db }: SendLinkParams) => {
   const token = await issueLink({ user, db, type: 'PASSWORD_RESET', validMs: PASSWORD_RESET_VALID_MS })
-  await sendPasswordResetEmail({ to: user.email, firstName: user.first_name, link: `${appUrl()}/reset-password?token=${encodeURIComponent(token)}` })
+  await sendPasswordResetEmail({ to: user.email, locale: user.locale, firstName: user.first_name, link: `${appUrl()}/reset-password?token=${encodeURIComponent(token)}` })
 }
 
 type IsResendTooSoonParams = {

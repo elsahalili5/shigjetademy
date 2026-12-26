@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useMyChildren } from '../hooks/use-my-children'
 import { CHILD_TABS, CHILD_TAB_LABELS, toChildSearch } from '../utils/child-tabs'
 import type { ChildTab } from '../utils/child-tabs'
+import { useMessages } from '#/lib/i18n'
+import { childNavigationMessages } from './child-navigation.messages'
 
 interface ChildNavigationProps {
   organizationId: string
@@ -11,10 +13,11 @@ interface ChildNavigationProps {
 
 /** Which child, and which part of their learning: switching child keeps the tab, so siblings compare side by side */
 export function ChildNavigation({ organizationId, studentId, tab }: ChildNavigationProps) {
+  const m = useMessages(childNavigationMessages)
   return (
     <div className="grid gap-3">
       <ChildSwitcher organizationId={organizationId} studentId={studentId} tab={tab} />
-      <nav aria-label="Child sections" className="flex flex-wrap gap-1 border-b border-rule">
+      <nav aria-label={m.childSections} className="flex flex-wrap gap-1 border-b border-rule">
         {CHILD_TABS.map((item) => (
           <Link
             key={item}
@@ -42,10 +45,11 @@ interface ChildSwitcherProps {
 
 /** Links to each of the guardian's children, so switching never goes through the list; only shown with more than one child */
 function ChildSwitcher({ organizationId, studentId, tab }: ChildSwitcherProps) {
+  const m = useMessages(childNavigationMessages)
   const children = useMyChildren(organizationId)
   if (!children.data || children.data.length < 2) return null
   return (
-    <nav aria-label="Switch child" className="flex flex-wrap gap-2">
+    <nav aria-label={m.switchChild} className="flex flex-wrap gap-2">
       {children.data.map((child) => (
         <Link
           key={child.id}

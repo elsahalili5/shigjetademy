@@ -8,6 +8,8 @@ import { useClock } from '../hooks/use-clock'
 import { getOnlineTestPhase } from '../utils/online-test-phase'
 import { getTimeLimitLabel } from '../utils/points'
 import { OnlineTestFacts } from './online-test-window'
+import { useMessages } from '#/lib/i18n'
+import { testStartCardMessages } from './test-start-card.messages'
 
 const PHASE_TICK_MS = 1000
 
@@ -41,18 +43,19 @@ interface StartCardActionProps extends TestStartCardProps {
 }
 
 function StartCardAction({ phase, test, start, opensLabel }: StartCardActionProps) {
-  if (phase === 'NOT_OPEN') return <p className="text-ink-2">This test opens {opensLabel}. Start shows here then.</p>
-  if (phase === 'CLOSED') return <p className="text-ink-2">This test has closed.</p>
-  if (test.question_count === 0) return <p className="text-ink-2">This test has no questions yet.</p>
+  const m = useMessages(testStartCardMessages)
+  if (phase === 'NOT_OPEN') return <p className="text-ink-2">{m.opens(opensLabel)}</p>
+  if (phase === 'CLOSED') return <p className="text-ink-2">{m.thisTestHasClosed}</p>
+  if (test.question_count === 0) return <p className="text-ink-2">{m.thisTestHasNo}</p>
   return (
     <div className="grid gap-4">
       <ul className="grid gap-2 text-ink-2">
-        <StartRule text={test.time_limit_minutes === null ? 'You have until the test closes.' : `You have ${getTimeLimitLabel(test.time_limit_minutes)} once you start, or until the test closes if that comes first.`} />
-        <StartRule text="The clock keeps running if you leave the page. Your answers save as you go." />
-        <StartRule text="You get one try. Once you submit, your answers can’t change." />
+        <StartRule text={test.time_limit_minutes === null ? m.youHaveUntilThe : m.youHave({ limit: getTimeLimitLabel(test.time_limit_minutes) })} />
+        <StartRule text={m.theClockKeepsRunning} />
+        <StartRule text={m.youGetOneTry} />
       </ul>
       <button type="button" className="button button--primary min-h-11 w-fit px-5 text-base" disabled={start.isPending} onClick={() => start.mutate()}>
-        {start.isPending ? 'Starting…' : 'Start test'}
+        {start.isPending ? m.starting : m.startTest}
       </button>
     </div>
   )
