@@ -16,6 +16,7 @@ export const gradeReportQuerySchema = z.object({
 
 export type GradeReportQuery = z.infer<typeof gradeReportQuerySchema>
 
+
 /** A whole: averages are points over max points times this */
 export const PERCENT = 100
 
@@ -164,4 +165,27 @@ export type ReportCard = ReportTerms & {
   attendance: StudentAttendanceSummary
   /** The organization's calendar day it was produced */
   issued_on: string
+}
+
+/** A certificate that a student completed a course with one of its groups, built from what the app already holds; nothing is stored for it */
+export type CourseCertificate = {
+  organization: { name: string; address: string | null }
+  student: { id: string; first_name: string; last_name: string; student_number: string }
+  course: { name: string; level: string }
+  group: { id: string; name: string }
+  /** The day the student joined the group */
+  started_on: string
+  /** The day the group's term or school year ends, or today if that is still ahead */
+  finished_on: string
+  lecturer_name: string | null
+  /** The owner, who signs as director */
+  director_name: string | null
+  /** Present and late lessons over every marked lesson; null with nothing marked */
+  attendance_percent: number | null
+  /** The average over the group's marked work; null with nothing marked */
+  average_percent: number | null
+  /** The organization's calendar day it was produced */
+  issued_on: string
+  /** The same for the same student and group every time, so a reprint matches */
+  certificate_number: string
 }

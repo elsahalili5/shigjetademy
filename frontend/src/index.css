@@ -587,6 +587,12 @@
   margin: 14mm;
 }
 
+/* A certificate prints on its own landscape page, edge to edge */
+@page certificate {
+  size: A4 landscape;
+  margin: 0;
+}
+
 @media print {
   html,
   body {

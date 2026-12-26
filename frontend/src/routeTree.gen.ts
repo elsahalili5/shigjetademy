@@ -81,6 +81,7 @@ import { Route as DashboardPerformanceStudentIdRouteImport } from './routes/dash
 import { Route as DashboardStudentsStudentIdRouteImport } from './routes/dashboard/students_.$studentId'
 import { Route as DashboardTestsTestIdRouteImport } from './routes/dashboard/tests_.$testId'
 import { Route as DashboardMyChildrenStudentIdReportCardRouteImport } from './routes/dashboard/my-children_.$studentId_.report-card'
+import { Route as DashboardPerformanceStudentIdCertificateRouteImport } from './routes/dashboard/performance_.$studentId_.certificate'
 import { Route as DashboardPerformanceStudentIdReportCardRouteImport } from './routes/dashboard/performance_.$studentId_.report-card'
 
 const IndexRoute = IndexRouteImport.update({
@@ -454,6 +455,12 @@ const DashboardMyChildrenStudentIdReportCardRoute =
     path: '/my-children/$studentId/report-card',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardPerformanceStudentIdCertificateRoute =
+  DashboardPerformanceStudentIdCertificateRouteImport.update({
+    id: '/performance_/$studentId_/certificate',
+    path: '/performance/$studentId/certificate',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardPerformanceStudentIdReportCardRoute =
   DashboardPerformanceStudentIdReportCardRouteImport.update({
     id: '/performance_/$studentId_/report-card',
@@ -532,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tests/$testId': typeof DashboardTestsTestIdRoute
   '/platform/': typeof appPlatformIndexRoute
   '/dashboard/my-children/$studentId/report-card': typeof DashboardMyChildrenStudentIdReportCardRoute
+  '/dashboard/performance/$studentId/certificate': typeof DashboardPerformanceStudentIdCertificateRoute
   '/dashboard/performance/$studentId/report-card': typeof DashboardPerformanceStudentIdReportCardRoute
 }
 export interface FileRoutesByTo {
@@ -604,6 +612,7 @@ export interface FileRoutesByTo {
   '/dashboard/tests/$testId': typeof DashboardTestsTestIdRoute
   '/platform': typeof appPlatformIndexRoute
   '/dashboard/my-children/$studentId/report-card': typeof DashboardMyChildrenStudentIdReportCardRoute
+  '/dashboard/performance/$studentId/certificate': typeof DashboardPerformanceStudentIdCertificateRoute
   '/dashboard/performance/$studentId/report-card': typeof DashboardPerformanceStudentIdReportCardRoute
 }
 export interface FileRoutesById {
@@ -680,6 +689,7 @@ export interface FileRoutesById {
   '/dashboard/tests_/$testId': typeof DashboardTestsTestIdRoute
   '/(app)/platform/': typeof appPlatformIndexRoute
   '/dashboard/my-children_/$studentId_/report-card': typeof DashboardMyChildrenStudentIdReportCardRoute
+  '/dashboard/performance_/$studentId_/certificate': typeof DashboardPerformanceStudentIdCertificateRoute
   '/dashboard/performance_/$studentId_/report-card': typeof DashboardPerformanceStudentIdReportCardRoute
 }
 export interface FileRouteTypes {
@@ -755,6 +765,7 @@ export interface FileRouteTypes {
     | '/dashboard/tests/$testId'
     | '/platform/'
     | '/dashboard/my-children/$studentId/report-card'
+    | '/dashboard/performance/$studentId/certificate'
     | '/dashboard/performance/$studentId/report-card'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -827,6 +838,7 @@ export interface FileRouteTypes {
     | '/dashboard/tests/$testId'
     | '/platform'
     | '/dashboard/my-children/$studentId/report-card'
+    | '/dashboard/performance/$studentId/certificate'
     | '/dashboard/performance/$studentId/report-card'
   id:
     | '__root__'
@@ -902,6 +914,7 @@ export interface FileRouteTypes {
     | '/dashboard/tests_/$testId'
     | '/(app)/platform/'
     | '/dashboard/my-children_/$studentId_/report-card'
+    | '/dashboard/performance_/$studentId_/certificate'
     | '/dashboard/performance_/$studentId_/report-card'
   fileRoutesById: FileRoutesById
 }
@@ -1421,6 +1434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMyChildrenStudentIdReportCardRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/performance_/$studentId_/certificate': {
+      id: '/dashboard/performance_/$studentId_/certificate'
+      path: '/performance/$studentId/certificate'
+      fullPath: '/dashboard/performance/$studentId/certificate'
+      preLoaderRoute: typeof DashboardPerformanceStudentIdCertificateRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/performance_/$studentId_/report-card': {
       id: '/dashboard/performance_/$studentId_/report-card'
       path: '/performance/$studentId/report-card'
@@ -1534,6 +1554,7 @@ interface DashboardRouteRouteChildren {
   DashboardStudentsStudentIdRoute: typeof DashboardStudentsStudentIdRoute
   DashboardTestsTestIdRoute: typeof DashboardTestsTestIdRoute
   DashboardMyChildrenStudentIdReportCardRoute: typeof DashboardMyChildrenStudentIdReportCardRoute
+  DashboardPerformanceStudentIdCertificateRoute: typeof DashboardPerformanceStudentIdCertificateRoute
   DashboardPerformanceStudentIdReportCardRoute: typeof DashboardPerformanceStudentIdReportCardRoute
 }
 
@@ -1587,6 +1608,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardTestsTestIdRoute: DashboardTestsTestIdRoute,
   DashboardMyChildrenStudentIdReportCardRoute:
     DashboardMyChildrenStudentIdReportCardRoute,
+  DashboardPerformanceStudentIdCertificateRoute:
+    DashboardPerformanceStudentIdCertificateRoute,
   DashboardPerformanceStudentIdReportCardRoute:
     DashboardPerformanceStudentIdReportCardRoute,
 }

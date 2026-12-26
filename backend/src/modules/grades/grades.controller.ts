@@ -4,8 +4,9 @@ import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import type { SpaceViewer } from '@modules/groups/space-access.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { GradeService } from './grades.service.ts'
+import { CertificateService } from './certificate.service.ts'
 import { ReportCardService } from './report-card.service.ts'
-import type { GradeGroupParam, GradeGroupQuery, GradeReportQuery, GradeStudentParam } from './grades.types.ts'
+import type { CertificateParam, GradeGroupParam, GradeGroupQuery, GradeReportQuery, GradeStudentParam } from './grades.types.ts'
 
 type OrganizationRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam>
 
@@ -16,6 +17,8 @@ type OverviewRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam, 
 type GroupReportRequest = AuthRequest & TypedRequest<unknown, GradeGroupParam, GradeReportQuery>
 
 type StudentReportRequest = AuthRequest & TypedRequest<unknown, GradeStudentParam, GradeReportQuery>
+
+type CertificateRequest = AuthRequest & TypedRequest<unknown, CertificateParam>
 
 /** The caller's seat in the organization of the path; the route already checked they may read grades there */
 const findViewer = (req: AuthRequest): SpaceViewer | null => {
@@ -89,6 +92,18 @@ export const GradeController = {
       return res.status(200).json({ data: card })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to fetch the report card' })
+    }
+  },
+
+  // A certificate that the student completed one of their groups' courses
+  getCertificate: async (req: CertificateRequest, res: Response) => {
+    try {
+      const viewer = findViewer(req)
+      if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
+      const certificate = await CertificateService.getForStaff({ organizationId: req.params.organizationId, viewer, studentId: req.params.studentId, groupId: req.params.groupId })
+      return res.status(200).json({ data: certificate })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the certificate' })
     }
   },
 

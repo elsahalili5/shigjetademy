@@ -1,4 +1,4 @@
-import { FileText, Printer, TrendingUp } from 'lucide-react'
+import { Award, FileText, Printer, TrendingUp } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import type { StudentReport } from '@shigjetademy/shared/grades'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
@@ -37,6 +37,10 @@ export function StudentReportPage({ organizationId, studentId, search }: Student
             <Link className="button button--primary min-h-11 px-4 text-base" to="/dashboard/performance/$studentId/report-card" params={{ studentId }} search={search}>
               <FileText size={17} strokeWidth={2} aria-hidden="true" />
               Report card
+            </Link>
+            <Link className="button button--ghost min-h-11 px-4 text-base" to="/dashboard/performance/$studentId/certificate" params={{ studentId }} search={search}>
+              <Award size={17} strokeWidth={2} aria-hidden="true" />
+              Certificate
             </Link>
             <button type="button" className="button button--ghost min-h-11 px-4 text-base" onClick={() => window.print()}>
               <Printer size={17} strokeWidth={2} aria-hidden="true" />

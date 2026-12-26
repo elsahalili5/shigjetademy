@@ -134,3 +134,46 @@ describe('report cards', () => {
     expect((await as('owner@oxford.test', '/me/report-card')).status).toBe(403)
   })
 })
+
+describe('certificates of completion', () => {
+  const groupIdOf = async (name: string) => (await prisma.group.findFirstOrThrow({ where: { organization_id: organizationId, name }, select: { id: true } })).id
+
+  it('names the course, level, dates, lecturer and director, with attendance and the average over the whole course', async () => {
+    const groupId = await groupIdOf('Group A')
+
+    const response = await as('owner@oxford.test', `/grades/students/${albaId}/certificates/${groupId}`)
+
+    expect(response.status, JSON.stringify(response.body)).toBe(200)
+    expect(response.body.data).toEqual({
+      organization: { name: 'Oxford Academy', address: 'Rruga Garibaldi 12, Prishtina' },
+      student: { id: albaId, first_name: 'Alba', last_name: 'Krasniqi', student_number: 'STU-0001' },
+      course: { name: 'English B2', level: expect.any(String) },
+      group: { id: groupId, name: 'Group A' },
+      started_on: '2026-09-01',
+      // The school year ends in June, so a certificate printed now carries today
+      finished_on: '2026-11-10',
+      lecturer_name: 'Arben Hoxha',
+      director_name: 'Test User',
+      attendance_percent: 50,
+      average_percent: 38,
+      issued_on: '2026-11-10',
+      certificate_number: expect.stringMatching(/^SH-[0-9A-F]{8}$/),
+    })
+    const again = await as('owner@oxford.test', `/grades/students/${albaId}/certificates/${groupId}`)
+    expect(again.body.data.certificate_number).toBe(response.body.data.certificate_number)
+    const dren = await as('owner@oxford.test', `/grades/students/${drenId}/certificates/${groupId}`)
+    expect(dren.body.data.certificate_number).not.toBe(response.body.data.certificate_number)
+  })
+
+  it('lets a lecturer print one for their own group only, and never a student or parent', async () => {
+    const groupA = await groupIdOf('Group A')
+    const groupB = await groupIdOf('Group B')
+
+    expect((await as('arben@oxford.test', `/grades/students/${albaId}/certificates/${groupA}`)).status).toBe(200)
+    expect((await as('arben@oxford.test', `/grades/students/${albaId}/certificates/${groupB}`)).status).toBe(404)
+    expect((await as('teuta@oxford.test', `/grades/students/${albaId}/certificates/${groupA}`)).status).toBe(404)
+    expect((await as('alba@oxford.test', `/grades/students/${albaId}/certificates/${groupA}`)).status).toBe(403)
+    expect((await as('gent@oxford.test', `/grades/students/${albaId}/certificates/${groupA}`)).status).toBe(403)
+    expect((await as('owner@oxford.test', `/grades/students/${albaId}/certificates/not-an-id`)).status).toBe(400)
+  })
+})

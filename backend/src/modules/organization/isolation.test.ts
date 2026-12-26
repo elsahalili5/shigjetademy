@@ -50,7 +50,7 @@ type ScopedEndpoint = {
 const PROFILE = { name: 'Taken over', type: 'School', country: 'XK', currency: 'EUR' } as const
 const LOCATION = { name: 'Taken over', address: '', city: '', phone: '', is_main: true } as const
 const ROOM = { name: 'Taken over', capacity: null } as const
-const SETTINGS = { time_zone: 'America/New_York', week_start: 'SUNDAY', date_format: 'MONTH_DAY_YEAR', student_messaging_enabled: true } as const
+const SETTINGS = { time_zone: 'America/New_York', week_start: 'SUNDAY', date_format: 'MONTH_DAY_YEAR', student_messaging_enabled: true, absence_alerts_enabled: true } as const
 const YEAR = { name: 'Taken over', start_date: '2030-09-01', end_date: '2031-06-30', is_current: true } as const
 const TERM = { name: 'Taken over', start_date: '2026-09-01', end_date: '2026-12-20' } as const
 const HOLIDAY = { name: 'Taken over', start_date: '2026-12-24', end_date: '2026-12-24' } as const
@@ -350,6 +350,7 @@ const SCOPED_ENDPOINTS: ScopedEndpoint[] = [
   { method: 'get', route: '/:organizationId/grades/overview/groups/:groupId' },
   { method: 'get', route: '/:organizationId/grades/students/:studentId/report' },
   { method: 'get', route: '/:organizationId/grades/students/:studentId/report-card' },
+  { method: 'get', route: '/:organizationId/grades/students/:studentId/certificates/:groupId' },
   { method: 'get', route: '/:organizationId/me/report-card' },
   { method: 'get', route: '/:organizationId/me/calendar-feed' },
   { method: 'post', route: '/:organizationId/me/calendar-feed' },

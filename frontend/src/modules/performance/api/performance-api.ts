@@ -1,5 +1,5 @@
 import { apiClient } from '#/api/client'
-import type { GradeOverview, GroupReport, ReportCard, StudentReport } from '@shigjetademy/shared/grades'
+import type { CourseCertificate, GradeOverview, GroupReport, ReportCard, StudentReport } from '@shigjetademy/shared/grades'
 
 type OverviewParams = {
   organizationId: string
@@ -35,6 +35,12 @@ const reportCardPath = ({ organizationId, source }: { organizationId: string; so
   }
 }
 
+type CertificateParams = {
+  organizationId: string
+  studentId: string
+  groupId: string
+}
+
 type ReportCardParams = OverviewParams & {
   source: ReportCardSource
 }
@@ -45,5 +51,6 @@ export const performanceApi = {
     apiClient.get<GroupReport>(`${gradesPath(organizationId)}/overview/groups/${groupId}`, { params: { term_id: termId ?? undefined } }),
   getStudentReport: ({ organizationId, studentId, termId }: StudentReportParams) =>
     apiClient.get<StudentReport>(`${gradesPath(organizationId)}/students/${studentId}/report`, { params: { term_id: termId ?? undefined } }),
+  getCertificate: ({ organizationId, studentId, groupId }: CertificateParams) => apiClient.get<CourseCertificate>(`${gradesPath(organizationId)}/students/${studentId}/certificates/${groupId}`),
   getReportCard: ({ organizationId, source, termId }: ReportCardParams) => apiClient.get<ReportCard>(reportCardPath({ organizationId, source }), { params: { term_id: termId ?? undefined } }),
 }

@@ -5,7 +5,7 @@ import { requireMembership, requireOrganizationAccess } from '@shared/middleware
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { organizationIdParamSchema } from '@modules/organization/organization.schema.ts'
 import { GradeController } from './grades.controller.ts'
-import { gradeGroupParamSchema, gradeGroupQuerySchema, gradeReportQuerySchema, gradeStudentParamSchema } from './grades.schema.ts'
+import { certificateParamSchema, gradeGroupParamSchema, gradeGroupQuerySchema, gradeReportQuerySchema, gradeStudentParamSchema } from './grades.schema.ts'
 
 // Mounted at /api/organizations. Read-only: the owner, admins with MANAGE_GRADES and lecturers read gradebooks, and students their own grades.
 // Guardians read a linked child's grades through my-children; other admins don't. Which groups a person reaches is decided by the service.
@@ -35,6 +35,9 @@ router.get(`${GRADES}/students/:studentId/report`, authMiddleware, validateReque
 
 // A student's report card for a term: staff and lecturers for a student they report on, and the student for their own
 router.get(`${GRADES}/students/:studentId/report-card`, authMiddleware, validateRequestMiddleware(gradeStudentParamSchema, 'params'), usesGrades, reportQuery, GradeController.getReportCard)
+
+// A certificate of completion for one of the student's groups: the same staff and lecturers as the report card
+router.get(`${GRADES}/students/:studentId/certificates/:groupId`, authMiddleware, validateRequestMiddleware(certificateParamSchema, 'params'), usesGrades, GradeController.getCertificate)
 
 router.get('/:organizationId/me/report-card', authMiddleware, organizationParam, requireMembership(['STUDENT']), reportQuery, GradeController.getMyReportCard)
 
