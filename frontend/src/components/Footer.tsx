@@ -19,33 +19,11 @@ export function Footer() {
 
   return (
     <footer className="mx-(--frame) px-(--gutter) pt-16 pb-9">
-      <div className="grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-x-[clamp(24px,4vw,64px)] gap-y-10 max-[900px]:grid-cols-3 max-[520px]:grid-cols-2">
-        <div className="max-[900px]:col-span-full">
+      <div className="grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_minmax(0,1.4fr)] gap-x-[clamp(24px,3.4vw,56px)] gap-y-10 max-[1100px]:grid-cols-4 max-[640px]:grid-cols-2">
+        <div className="max-[1100px]:col-span-full">
           <img className="block h-11 w-auto" src={wordmark} alt="Shigjetademy" width={192} height={48} />
           <p className="mt-4 max-w-[32ch] text-[1.032rem] text-ink-2">{m.tagline}</p>
 
-          <div className="mt-[22px] grid justify-items-start gap-2.5 [&_:is(a,span)]:inline-flex [&_:is(a,span)]:items-center [&_:is(a,span)]:gap-2 [&_:is(a,span)]:text-[1.032rem] [&_:is(a,span)]:font-[550] [&_:is(a,span)]:text-ink [&_:is(a,span)]:no-underline [&_a:hover]:underline [&_svg]:text-green-deep">
-            {contact.length ? (
-              contact.map(({ icon: Icon, label, href }) =>
-                href ? (
-                  <a key={label} href={href}>
-                    <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-                    {label}
-                  </a>
-                ) : (
-                  <span key={label}>
-                    <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-                    {label}
-                  </span>
-                ),
-              )
-            ) : (
-              <Link to="/contact">
-                <Mail size={16} strokeWidth={1.9} aria-hidden="true" />
-                {m.getInTouch}
-              </Link>
-            )}
-          </div>
         </div>
 
         {m.columns.map((col) => (
@@ -66,6 +44,24 @@ export function Footer() {
             </ul>
           </nav>
         ))}
+
+        <div className="max-[640px]:col-span-full">
+          <p className="text-[0.897rem] font-bold text-ink">{m.talkToUs}</p>
+          <ul className="mt-3.5 grid gap-2.5">
+            {contact.map(({ icon: Icon, label, href }) => (
+              <li key={label} className="flex items-start gap-2.5 text-[1.032rem] text-ink-2">
+                <Icon className="mt-[0.3em] flex-none text-green-deep" size={16} strokeWidth={1.9} aria-hidden="true" />
+                {href ? (
+                  <a className="break-all text-ink-2 no-underline transition-colors duration-150 hover:text-ink hover:underline" href={href}>
+                    {label}
+                  </a>
+                ) : (
+                  <span>{label}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-5">

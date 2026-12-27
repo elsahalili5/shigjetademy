@@ -10,7 +10,7 @@ export function ClosingCta() {
   return (
     <section
       data-flush-end
-      className="relative isolate mx-(--frame) mt-[clamp(96px,13vw,160px)] overflow-hidden rounded-panel bg-navy bg-[radial-gradient(50%_70%_at_50%_110%,rgba(31,176,139,0.28),transparent_70%),radial-gradient(40%_60%_at_0%_0%,rgba(220,181,127,0.14),transparent_70%)] text-center text-on-navy [--arc-green:rgba(34,168,135,0.28)]"
+      className="relative isolate mx-(--frame) [--edge:var(--gutter)] mt-[clamp(96px,13vw,160px)] overflow-hidden rounded-panel bg-navy bg-[radial-gradient(50%_70%_at_50%_110%,rgba(31,176,139,0.28),transparent_70%),radial-gradient(40%_60%_at_0%_0%,rgba(220,181,127,0.14),transparent_70%)] text-center text-on-navy [--arc-green:rgba(34,168,135,0.28)]"
       aria-labelledby="cta-title"
     >
       <Arcs className="-right-[6%] -bottom-[22%] -z-10 w-[clamp(320px,38vw,560px)] -rotate-12" />

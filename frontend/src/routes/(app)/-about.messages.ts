@@ -1,0 +1,58 @@
+import { defineMessages } from '#/lib/i18n'
+
+export const aboutPageMessages = defineMessages({
+  en: {
+    pageTitle: 'About · Shigjetademy',
+    titleStart: 'Built for schools that still run on',
+    titleEnd: 'paper.',
+    intro: 'Shigjetademy is made by Shigjeta LLC in Kaçanik, Kosovo, for the schools, academies and training centres around us.',
+    storyTitle: 'Why we built it',
+    story: [
+      'Most schools and academies in Kosovo and Albania still run on paper registers, Excel sheets and WhatsApp groups. Attendance lives in one notebook, fees in another and grades in a spreadsheet, and parents often hear about an absence days later.',
+      'We built Shigjetademy to put all of it in one place. The same students and classes feed the timetable, the register, the gradebook and the invoices, so nothing is typed twice and nothing gets lost between them.',
+      'It is made for how schools here work: in Albanian and English, with fees paid online, in cash or by bank transfer, and with parents kept in the loop.',
+    ],
+    valuesTitle: 'What we care about',
+    values: [
+      { title: 'One place for the whole term', text: 'Enrolment, timetables, attendance, fees, grades and messages share the same data, from the first day to the report card.' },
+      { title: 'In your language', text: 'Every page works in Albanian and English, and each person gets their emails in the language they chose.' },
+      { title: 'Families in the loop', text: 'Parents see attendance, grades and payments, and hear the same day when their child is absent.' },
+      { title: 'Public schools stay open', text: 'A public school’s access is never paused over a payment. Learning comes first.' },
+    ],
+    whoTitle: 'Who we are',
+    whoText: 'Shigjetademy is a product of Shigjeta LLC, a company based in Kaçanik, Kosovo. Write to us or give us a call.',
+    company: 'Company',
+    email: 'Email',
+    phone: 'Phone',
+    location: 'Location',
+    contactUs: 'Contact us',
+    liveDemo: 'Open the live demo',
+  },
+  sq: {
+    pageTitle: 'Rreth nesh · Shigjetademy',
+    titleStart: 'E ndërtuar për shkollat që ende punojnë me',
+    titleEnd: 'letër.',
+    intro: 'Shigjetademy është krijuar nga Shigjeta LLC në Kaçanik, Kosovë, për shkollat, akademitë dhe qendrat e trajnimit rreth nesh.',
+    storyTitle: 'Pse e ndërtuam',
+    story: [
+      'Shumica e shkollave dhe akademive në Kosovë dhe Shqipëri ende punojnë me regjistra në letër, fletë Excel dhe grupe në WhatsApp. Prezenca mbahet në një fletore, pagesat në një tjetër dhe notat në një tabelë, ndërsa prindërit shpesh mësojnë për një mungesë disa ditë më vonë.',
+      'E ndërtuam Shigjetademy që të gjitha këto të jenë në një vend. Të njëjtët nxënës dhe klasa ushqejnë orarin, regjistrin, librin e notave dhe faturat, kështu që asgjë nuk shkruhet dy herë dhe asgjë nuk humbet mes tyre.',
+      'Është krijuar për mënyrën si punojnë shkollat këtu: në shqip dhe anglisht, me pagesa online, me para në dorë ose me transfertë bankare, dhe me prindërit gjithmonë të informuar.',
+    ],
+    valuesTitle: 'Çfarë na intereson',
+    values: [
+      { title: 'Një vend për gjithë semestrin', text: 'Regjistrimi, oraret, prezenca, pagesat, notat dhe mesazhet ndajnë të njëjtat të dhëna, nga dita e parë deri te dëftesa.' },
+      { title: 'Në gjuhën tuaj', text: 'Çdo faqe funksionon në shqip dhe anglisht, dhe secili merr emailet në gjuhën që ka zgjedhur.' },
+      { title: 'Familjet të informuara', text: 'Prindërit shohin prezencën, notat dhe pagesat, dhe njoftohen po atë ditë kur fëmija mungon.' },
+      { title: 'Shkollat publike mbeten të hapura', text: 'Qasja e një shkolle publike nuk pezullohet kurrë për shkak të pagesave. Mësimi vjen i pari.' },
+    ],
+    whoTitle: 'Kush jemi',
+    whoText: 'Shigjetademy është produkt i Shigjeta LLC, një kompani me seli në Kaçanik, Kosovë. Na shkruani ose na telefononi.',
+    company: 'Kompania',
+    email: 'Emaili',
+    phone: 'Telefoni',
+    location: 'Vendndodhja',
+    contactUs: 'Na kontaktoni',
+    liveDemo: 'Hapni demon live',
+  },
+})

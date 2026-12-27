@@ -13,13 +13,21 @@ import {
   Settings2,
   TrendingUp,
   UserPlus,
+  UserRound,
+  School,
   Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PageHeader } from '#/components/PageHeader'
 import { usePinnedTrack } from '#/hooks/usePinnedTrack'
 import { useTitle } from '#/lib/use-title'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import type { DemoRole } from '@shigjetademy/shared/auth'
+import { moduleBySlug } from '#/lib/modules'
+import type { Module, ModuleSlug } from '#/lib/modules'
+import { translateNav } from '#/lib/nav-labels'
+import { OWNER_NAV_SECTIONS } from '#/lib/owner-navigation'
+import { TryDemoButton } from '#/modules/demo/components/try-demo-button'
 import { useMessages } from '#/lib/i18n'
 import { solutionsMessages } from './-solutions.messages'
 
@@ -62,14 +70,16 @@ type RoleId = 'owner' | 'teacher' | 'student' | 'parent'
 
 const DAY_SHAPES: {
   id: RoleId
+  /** The live demo login this role opens */
+  demoRole: DemoRole
   icon: LucideIcon
   look: 'navy' | Tone
   moments: { time: string; cap: CapId }[]
 }[] = [
-  { id: 'owner', icon: Building2, look: 'navy', moments: [{ time: '08:00', cap: 'performance' }, { time: '10:30', cap: 'courses' }, { time: '13:00', cap: 'payments' }, { time: '17:00', cap: 'attendance' }] },
-  { id: 'teacher', icon: Presentation, look: 'green', moments: [{ time: '08:45', cap: 'courses' }, { time: '09:05', cap: 'attendance' }, { time: '11:00', cap: 'materials' }, { time: '15:15', cap: 'tests' }] },
-  { id: 'student', icon: GraduationCap, look: 'kraft', moments: [{ time: '08:30', cap: 'courses' }, { time: '12:00', cap: 'materials' }, { time: '16:00', cap: 'tests' }, { time: '19:00', cap: 'grades' }] },
-  { id: 'parent', icon: Heart, look: 'coral', moments: [{ time: '09:10', cap: 'attendance' }, { time: '13:00', cap: 'payments' }, { time: '18:00', cap: 'grades' }, { time: '20:30', cap: 'performance' }] },
+  { id: 'owner', demoRole: 'owner', icon: Building2, look: 'navy', moments: [{ time: '08:00', cap: 'performance' }, { time: '10:30', cap: 'courses' }, { time: '13:00', cap: 'payments' }, { time: '17:00', cap: 'attendance' }] },
+  { id: 'teacher', demoRole: 'lecturer', icon: Presentation, look: 'green', moments: [{ time: '08:45', cap: 'courses' }, { time: '09:05', cap: 'attendance' }, { time: '11:00', cap: 'materials' }, { time: '15:15', cap: 'tests' }] },
+  { id: 'student', demoRole: 'student', icon: GraduationCap, look: 'kraft', moments: [{ time: '08:30', cap: 'courses' }, { time: '12:00', cap: 'materials' }, { time: '16:00', cap: 'tests' }, { time: '19:00', cap: 'grades' }] },
+  { id: 'parent', demoRole: 'guardian', icon: Heart, look: 'coral', moments: [{ time: '09:10', cap: 'attendance' }, { time: '13:00', cap: 'payments' }, { time: '18:00', cap: 'grades' }, { time: '20:30', cap: 'performance' }] },
 ]
 
 const getDays = (m: SolutionsMessages) =>
@@ -77,9 +87,6 @@ const getDays = (m: SolutionsMessages) =>
     const copy = m.days[n]
     return { ...day, role: copy?.role ?? '', title: copy?.title ?? '', body: copy?.body ?? '', moments: day.moments.map((moment, k) => ({ ...moment, text: copy?.moments[k] ?? '' })) }
   })
-
-// Which roles meet each capability during their day (derived, so the index never drifts from the stories)
-const usedBy = (cap: CapId) => DAY_SHAPES.filter((d) => d.moments.some((moment) => moment.cap === cap)).map((d) => d.id)
 
 const STEP_LOOKS: { icon: LucideIcon; tone: Tone }[] = [
   { icon: Settings2, tone: 'kraft' },
@@ -98,12 +105,42 @@ const LOOKS = {
   slate: '[--day-ink:var(--ink)] [--day-sub:var(--ink-2)] [--day-rule:var(--rule)] bg-haze',
 } as Record<string, string>
 
+// Each kind of organization, with the modules it leans on most; the copy is in the same order in the messages
+const TYPE_LOOKS: { icon: LucideIcon; tone: Tone; modules: ModuleSlug[] }[] = [
+  { icon: School, tone: 'green', modules: ['academic-periods', 'schedule', 'attendance', 'grades'] },
+  { icon: GraduationCap, tone: 'kraft', modules: ['groups', 'payments', 'tests', 'performance'] },
+  { icon: Presentation, tone: 'coral', modules: ['courses', 'materials', 'assignments', 'attendance'] },
+  { icon: UserRound, tone: 'slate', modules: ['groups', 'materials', 'assignments', 'payments'] },
+]
+
+/** The modules grouped as the owner's dashboard sidebar groups them, so the page and the product read the same */
+const getModuleSections = () =>
+  OWNER_NAV_SECTIONS.map((section) => ({
+    title: translateNav(section.title),
+    modules: section.items
+      .map((item): Module | undefined => {
+        switch (item.kind) {
+          case 'page':
+            return moduleBySlug(item.to.replace('/dashboard/', ''))
+          case 'module':
+            return moduleBySlug(item.slug)
+          case 'communication':
+            return moduleBySlug('messages')
+          default: {
+            const unknown: never = item
+            throw new Error(`Unknown sidebar item: ${String(unknown)}`)
+          }
+        }
+      })
+      .filter((mod): mod is Module => !!mod),
+  })).filter((section) => section.modules.length > 0)
+
 /* ---------- Page ---------- */
 
 function SolutionsPage() {
   const m = useMessages(solutionsMessages)
-  const CAPS = getCaps(m)
-  const DAYS = getDays(m)
+  const MODULE_SECTIONS = getModuleSections()
+  const moduleCount = MODULE_SECTIONS.reduce((total, section) => total + section.modules.length, 0)
   const STEPS = STEP_LOOKS.map((step, n) => ({ ...step, title: m.steps[n]?.title ?? '', body: m.steps[n]?.body ?? '' }))
   useTitle(m.pageTitle)
   return (
@@ -119,58 +156,44 @@ function SolutionsPage() {
       />
 
 
+      <OrganizationTypes />
+
       <RoleDays />
 
       <section className="section shell pb-[clamp(96px,13vw,160px)]" aria-labelledby="index-title">
         <div className="section-head" data-reveal>
-          <h2 id="index-title">{m.indexTitle}</h2>
+          <h2 id="index-title">{m.indexTitle(moduleCount)}</h2>
           <p>{m.indexIntro}</p>
         </div>
-        {/* Hairlines come from the 1px gaps over the rule colour, so they hold at every column count */}
-        <ul
-          className="grid grid-cols-7 gap-px overflow-hidden rounded-[20px] bg-rule shadow-[0_1px_2px_rgba(20,42,61,0.06),0_20px_40px_-28px_rgba(20,42,61,0.35)] max-[1080px]:grid-cols-4 max-[640px]:grid-cols-2"
-          data-reveal
-        >
-          {(Object.keys(CAP_LOOKS) as CapId[]).map((id, n) => {
-            const { icon: Icon, label, tone } = CAPS[id]
-            const roles = usedBy(id)
-            return (
-              <li
-                key={id}
-                style={toneVars(tone, n)}
-                className="group flex flex-col gap-3 bg-white p-[clamp(18px,1.8vw,24px)] transition-colors duration-[220ms] hover:bg-[color-mix(in_srgb,var(--tone-wash)_40%,var(--white))] max-[1080px]:last:col-span-full max-[640px]:last:col-span-2"
-              >
-                <span
-                  className="mb-[18px] grid size-[42px] place-items-center rounded-xl bg-(--tone-wash) text-(--tone-ink) transition-[background-color,color,translate] duration-[220ms] ease-out group-hover:-translate-y-0.5 group-hover:bg-(--tone) group-hover:text-navy"
-                  aria-hidden="true"
-                >
-                  <Icon size={20} strokeWidth={1.9} />
-                </span>
-                <strong className="font-display text-[1.05rem] leading-[1.2] font-[650] tracking-[-0.015em]">{label}</strong>
-                <span className="mt-auto flex flex-wrap gap-1 [&>span:not(.visually-hidden)]:rounded-full [&>span:not(.visually-hidden)]:bg-haze [&>span:not(.visually-hidden)]:px-2 [&>span:not(.visually-hidden)]:py-0.5 [&>span:not(.visually-hidden)]:text-[0.763rem] [&>span:not(.visually-hidden)]:font-semibold [&>span:not(.visually-hidden)]:text-ink-2">
-                  {roles.length ? (
-                    <>
-                      <span className="visually-hidden">{m.usedBy}</span>
-                      {roles.map((r) => (
-                        <span key={r} data-role={r}>
-                          {DAYS.find((d) => d.id === r)!.role}
-                        </span>
-                      ))}
-                    </>
-                  ) : (
-                    <span>{m.ownersAdmins}</span>
-                  )}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="grid grid-cols-4 gap-4 max-[1080px]:grid-cols-2 max-[600px]:grid-cols-1" data-reveal>
+          {MODULE_SECTIONS.map((section) => (
+            <div key={section.title} className="rounded-[20px] bg-white p-3 shadow-[0_1px_2px_rgba(20,42,61,0.06),0_20px_40px_-28px_rgba(20,42,61,0.35)]">
+              <h3 className="px-2.5 pt-1.5 pb-2 font-data text-[0.78rem] tracking-[0.07em] text-ink-3 uppercase">{section.title}</h3>
+              <ul className="grid gap-0.5">
+                {section.modules.map((mod) => (
+                  <li key={mod.slug}>
+                    <Link
+                      to="/platform/$slug"
+                      params={{ slug: mod.slug }}
+                      className="group flex items-center gap-3 rounded-xl px-2.5 py-2 text-ink no-underline transition-colors duration-150 hover:bg-mist"
+                    >
+                      <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-green-wash text-green-deep transition-colors duration-150 group-hover:bg-green-deep group-hover:text-white" aria-hidden="true">
+                        <mod.icon size={17} strokeWidth={1.9} />
+                      </span>
+                      <span className="font-semibold">{mod.name}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* How it works: a navy closing panel with a five-step path */}
       <section
         data-flush-end
-        className="mx-(--frame) rounded-panel bg-navy bg-[radial-gradient(60%_80%_at_10%_100%,rgba(220,181,127,0.14),transparent_70%)] py-[clamp(80px,10vw,128px)] text-on-navy"
+        className="mx-(--frame) [--edge:var(--gutter)] rounded-panel bg-navy bg-[radial-gradient(60%_80%_at_10%_100%,rgba(220,181,127,0.14),transparent_70%)] py-[clamp(80px,10vw,128px)] text-on-navy"
         id="how"
         aria-labelledby="how-title"
       >
@@ -207,6 +230,64 @@ function SolutionsPage() {
         </div>
       </section>
     </>
+  )
+}
+
+/* ---------- Who it is for: one card per kind of organization ---------- */
+
+function OrganizationTypes() {
+  const m = useMessages(solutionsMessages)
+  return (
+    <section className="section shell pb-[clamp(80px,10vw,128px)]" aria-labelledby="types-title">
+      <div className="section-head" data-reveal>
+        <h2 id="types-title">{m.typesTitle}</h2>
+        <p>{m.typesIntro}</p>
+      </div>
+      <ul className="border-b border-rule" data-reveal>
+        {TYPE_LOOKS.map((look, n) => {
+          const copy = m.types[n]
+          if (!copy) return null
+          const modules = look.modules.map(moduleBySlug).filter((mod): mod is Module => !!mod)
+          return (
+            <li
+              key={copy.name}
+              style={toneVars(look.tone, n)}
+              className="group/type relative grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,3fr)] items-start gap-x-[clamp(24px,4vw,64px)] gap-y-4 border-t border-rule px-[clamp(4px,1.5vw,24px)] py-[clamp(28px,3.4vw,44px)] transition-colors duration-300 ease-out hover:bg-[color-mix(in_srgb,var(--tone-wash)_55%,transparent)] max-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-[640px]:grid-cols-1"
+            >
+              <h3 className="flex items-center gap-4 font-display text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.05] font-[680] tracking-[-0.03em] max-[1000px]:col-span-full">
+                <span
+                  className="grid size-[clamp(48px,4vw,56px)] flex-none place-items-center rounded-2xl bg-(--tone-wash) text-(--tone-ink) transition-[background-color,color,rotate] duration-300 ease-out group-hover/type:-rotate-6 group-hover/type:bg-(--tone) group-hover/type:text-navy motion-reduce:group-hover/type:rotate-0"
+                  aria-hidden="true"
+                >
+                  <look.icon size={24} strokeWidth={1.8} />
+                </span>
+                {copy.name}
+              </h3>
+              <p className="max-w-[52ch] pt-1 text-[1.06rem] text-ink-2">{copy.text}</p>
+              <div className="pt-1">
+                <p className="mb-2.5 text-[0.85rem] font-[650] text-ink-3">{m.mostUsed}</p>
+                <ul className="grid gap-1.5">
+                  {modules.map((mod) => (
+                    <li key={mod.slug}>
+                      <Link
+                        to="/platform/$slug"
+                        params={{ slug: mod.slug }}
+                        className="group/mod inline-flex items-center gap-2.5 font-semibold text-ink no-underline decoration-(--tone) decoration-2 underline-offset-4 hover:underline"
+                      >
+                        <span className="grid size-7 flex-none place-items-center rounded-lg bg-(--tone-wash) text-(--tone-ink) transition-colors duration-200 group-hover/mod:bg-(--tone) group-hover/mod:text-navy" aria-hidden="true">
+                          <mod.icon size={14} strokeWidth={2.1} />
+                        </span>
+                        {mod.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
@@ -286,7 +367,7 @@ function RoleDays() {
 
         <div
           ref={track}
-          className="flex snap-x snap-mandatory scroll-px-(--inset) gap-[clamp(16px,2vw,24px)] overflow-x-auto px-(--inset) [--inset:max(var(--gutter),calc((100vw-var(--max))/2+var(--gutter)))] [scrollbar-width:none] group-data-pinned/days:w-max group-data-pinned/days:overflow-visible group-data-pinned/days:will-change-transform [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory scroll-px-(--inset) gap-[clamp(16px,2vw,24px)] overflow-x-auto px-(--inset) [--inset:max(var(--edge),calc((100vw-var(--max))/2+var(--edge)))] [scrollbar-width:none] group-data-pinned/days:w-max group-data-pinned/days:overflow-visible group-data-pinned/days:will-change-transform [&::-webkit-scrollbar]:hidden"
         >
           {DAYS.map((d, n) => {
             const Icon = d.icon
@@ -310,6 +391,11 @@ function RoleDays() {
                   <p className="mt-8 text-[0.965rem] font-[650] text-(--day-sub) max-[860px]:mt-2">{d.role}</p>
                   <h3 id={`day-${d.id}`} className="text-[clamp(1.6rem,2.6vw,2.3rem)] leading-[1.05] font-[680] tracking-[-0.03em] text-(--day-ink)">{d.title}</h3>
                   <p className="max-w-[34ch] text-(--day-sub) max-[640px]:hidden">{d.body}</p>
+                  <TryDemoButton
+                    role={d.demoRole}
+                    label={m.tryAs(m.tryRoles[d.id])}
+                    className={`button mt-3 min-h-11 self-start px-4.5 text-[0.98rem] ${d.look === 'navy' ? 'bg-green text-navy hover:bg-[#2bc29b]' : 'bg-navy text-white hover:bg-navy-2'}`}
+                  />
                 </div>
                 {/* Moments: time, what happens, and the capability in use */}
                 <ol className="grid content-center" aria-label={m.dayOf(d.role)}>

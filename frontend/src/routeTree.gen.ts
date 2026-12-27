@@ -14,6 +14,7 @@ import { Route as appRouteRouteImport } from './routes/(app)/route'
 import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as appAboutRouteImport } from './routes/(app)/about'
 import { Route as appContactRouteImport } from './routes/(app)/contact'
 import { Route as appFeaturesRouteImport } from './routes/(app)/features'
 import { Route as appGuideRouteImport } from './routes/(app)/guide'
@@ -107,6 +108,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
+} as any)
+const appAboutRoute = appAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => appRouteRoute,
 } as any)
 const appContactRoute = appContactRouteImport.update({
   id: '/contact',
@@ -478,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/about': typeof appAboutRoute
   '/contact': typeof appContactRoute
   '/features': typeof appFeaturesRoute
   '/guide': typeof appGuideRoute
@@ -552,6 +559,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
+  '/about': typeof appAboutRoute
   '/contact': typeof appContactRoute
   '/features': typeof appFeaturesRoute
   '/guide': typeof appGuideRoute
@@ -630,6 +638,7 @@ export interface FileRoutesById {
   '/(auth)': typeof authRouteRouteWithChildren
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/(app)/about': typeof appAboutRoute
   '/(app)/contact': typeof appContactRoute
   '/(app)/features': typeof appFeaturesRoute
   '/(app)/guide': typeof appGuideRoute
@@ -707,6 +716,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/onboarding'
+    | '/about'
     | '/contact'
     | '/features'
     | '/guide'
@@ -781,6 +791,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/onboarding'
+    | '/about'
     | '/contact'
     | '/features'
     | '/guide'
@@ -858,6 +869,7 @@ export interface FileRouteTypes {
     | '/(auth)'
     | '/dashboard'
     | '/onboarding'
+    | '/(app)/about'
     | '/(app)/contact'
     | '/(app)/features'
     | '/(app)/guide'
@@ -976,6 +988,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/(app)/about': {
+      id: '/(app)/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof appAboutRouteImport
+      parentRoute: typeof appRouteRoute
     }
     '/(app)/contact': {
       id: '/(app)/contact'
@@ -1471,6 +1490,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface appRouteRouteChildren {
+  appAboutRoute: typeof appAboutRoute
   appContactRoute: typeof appContactRoute
   appFeaturesRoute: typeof appFeaturesRoute
   appGuideRoute: typeof appGuideRoute
@@ -1487,6 +1507,7 @@ interface appRouteRouteChildren {
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
+  appAboutRoute: appAboutRoute,
   appContactRoute: appContactRoute,
   appFeaturesRoute: appFeaturesRoute,
   appGuideRoute: appGuideRoute,

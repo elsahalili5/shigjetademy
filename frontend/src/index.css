@@ -51,11 +51,14 @@
   --data: 'Martian Mono', ui-monospace, monospace;
 
   --radius: 16px;
-  --gutter: clamp(16px, 4vw, 48px);
-  --max: 1520px;
+  /* One edge for the header, the page and the footer: content starts this far inside the frame */
+  --gutter: clamp(20px, 4vw, 64px);
+  --max: 1920px;
 
   /* The navy first panel and the nav tabs cut into its corners */
   --frame: 12px;
+  /* Where content starts from the screen edge, the same line as the header and footer. Panels already inset by the frame reset it to the gutter. */
+  --edge: calc(var(--frame) + var(--gutter));
   --panel-radius: 32px;
   --nav-h: 76px;
   --notch: 26px;
@@ -241,7 +244,7 @@
 @utility shell {
   max-width: var(--max);
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  padding-inline: var(--edge);
 }
 
 @utility section {

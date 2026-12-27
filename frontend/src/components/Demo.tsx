@@ -96,7 +96,7 @@ export function Demo() {
       aria-labelledby="demo-title"
     >
       <Arcs className="-right-[160px] -bottom-[260px] -z-10 w-[620px] -rotate-[8deg] max-[900px]:hidden" />
-      <div className="mx-auto max-w-(--max) px-(--gutter) py-[clamp(72px,10vw,128px)]">
+      <div className="mx-auto max-w-(--max) px-(--edge) py-[clamp(72px,10vw,128px)]">
         <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-end gap-[clamp(24px,4vw,64px)] border-b border-rule pb-[clamp(32px,4vw,48px)] max-[900px]:grid-cols-1">
           <h2 id="demo-title" className="text-[clamp(2.3rem,4.6vw,4.2rem)] leading-none font-bold tracking-[-0.035em] text-balance text-ink">
             {m.title}

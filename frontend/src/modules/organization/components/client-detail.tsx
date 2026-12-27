@@ -17,6 +17,7 @@ import { ClientStatusChip } from './client-status-chip'
 import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 import { useMessages } from '#/lib/i18n'
 import { clientDetailMessages } from './client-detail.messages'
+import { LanguageSwitch } from '#/components/LanguageSwitch'
 
 // A malformed id is refused with 400; to the admin it is as missing as an unknown one
 const NOT_FOUND_STATUSES = [400, 404]
@@ -88,11 +89,12 @@ function ClientProfile({ client }: ClientProfileProps) {
     <>
       <header className="bg-linear-to-b from-green-wash to-white px-[clamp(20px,3.4vw,44px)] pt-5 pb-6">
         <div className={HEADER_GRID_CLASS}>
-          <span className="row-span-2 grid size-14 flex-none place-items-center rounded-2xl bg-kraft-wash font-display text-xl font-bold text-kraft-ink" aria-hidden="true">
+          <span className="row-start-1 grid size-10 flex-none place-items-center self-center rounded-xl bg-kraft-wash font-display text-base font-bold text-kraft-ink" aria-hidden="true">
             {initials(client.name)}
           </span>
           <h1 className={HEADER_TITLE_CLASS}>{client.name}</h1>
           <div className={HEADER_BELL_CLASS}>
+            <LanguageSwitch variant="header" />
             <NotificationBell />
           </div>
           <p className={`${HEADER_SUBTITLE_CLASS} flex flex-wrap items-center gap-2.5`}>

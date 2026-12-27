@@ -1,11 +1,12 @@
+import { Languages } from 'lucide-react'
 import { LOCALES, LOCALE_NAMES, useLocale } from '#/lib/i18n'
 import { useChooseLocale } from '#/modules/auth/hooks/use-choose-locale'
 
 interface LanguageSwitchProps {
   /** Light text for the navy surfaces, dark text for the light ones */
   tone?: 'light' | 'dark'
-  /** One small button that switches to the other language, for tight bars; a full-width row with the names, for the phone menu; the default shows both */
-  variant?: 'both' | 'compact' | 'menu'
+  /** One small button that switches to the other language, for tight bars; a round one beside the dashboard's bell; a full-width row with the names, for the phone menu; the default shows both */
+  variant?: 'both' | 'compact' | 'menu' | 'header'
 }
 
 const SHORT_NAMES = { en: 'EN', sq: 'SQ' } as const
@@ -32,6 +33,22 @@ export function LanguageSwitch({ tone = 'dark', variant = 'both' }: LanguageSwit
         className={`inline-flex min-h-9 min-w-10 shrink-0 items-center justify-center rounded-full border px-2.5 text-[0.8rem] font-semibold transition-colors ${COMPACT_TONE_CLASSES[tone]}`}
         onClick={() => localeChoice.chooseLocale(other)}
       >
+        {SHORT_NAMES[other]}
+      </button>
+    )
+  }
+  if (variant === 'header') {
+    const other = locale === 'en' ? 'sq' : 'en'
+    return (
+      <button
+        type="button"
+        lang={other}
+        aria-label={LOCALE_NAMES[other]}
+        title={LOCALE_NAMES[other]}
+        className="group inline-flex h-11 flex-none items-center gap-1.5 rounded-full border border-rule bg-white px-3.5 text-[0.9rem] font-bold text-green-deep shadow-[0_1px_2px_rgba(22,34,46,0.05),0_10px_24px_-14px_rgba(22,34,46,0.3)] transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:bg-green-wash active:translate-y-0 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+        onClick={() => localeChoice.chooseLocale(other)}
+      >
+        <Languages size={18} strokeWidth={1.8} aria-hidden="true" />
         {SHORT_NAMES[other]}
       </button>
     )

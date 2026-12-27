@@ -59,11 +59,9 @@ export function Patchwork() {
       row.style.transform = `translate3d(${-x}px, 0, 0)`
       bar.current?.style.setProperty('transform', `scaleX(${progress})`)
 
-      // The card in focus is the one nearest the left margin; the last pair is reached at the end.
-      // Written straight to the DOM in the same frame as the movement: no re-render per scroll step.
-      const cards = row.querySelectorAll<HTMLElement>('[data-pair]')
-      const step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1
-      const next = Math.min(PAIR_COUNT - 1, Math.max(0, Math.round((progress * distance) / step)))
+      // The card in focus steps evenly with the scroll, so every pair gets its turn and the last one is reached at the end,
+      // however many cards fit on the screen. Written straight to the DOM in the same frame as the movement: no re-render per scroll step.
+      const next = Math.min(PAIR_COUNT - 1, Math.max(0, Math.round(progress * (PAIR_COUNT - 1))))
       if (next !== last) {
         last = next
         row.querySelectorAll<HTMLElement>('[data-pair]').forEach((card, n) => {
@@ -79,10 +77,15 @@ export function Patchwork() {
     }
 
     measure()
+    // The track grows after the page opens (fonts and images arriving), so measure again whenever its size changes;
+    // a distance taken too early stops the slide before the last cards
+    const resizeObserver = new ResizeObserver(() => measure())
+    resizeObserver.observe(row)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', measure)
     return () => {
       cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', measure)
       row.style.transform = ''
@@ -110,7 +113,7 @@ export function Patchwork() {
                   1 / {PAIRS.length}
                 </span>
                 <span className="h-[3px] max-w-[280px] flex-1 overflow-hidden rounded-full bg-mist-deep">
-                  <span ref={bar} className="block h-full origin-left scale-x-0 bg-ink" />
+                  <span ref={bar} className="block h-full origin-left bg-ink" style={{ transform: 'scaleX(0)' }} />
                 </span>
               </div>
             )}
@@ -120,7 +123,7 @@ export function Patchwork() {
         {/* Track: starts on the container's left edge, runs off the right */}
         <div
           ref={track}
-          className="flex snap-x snap-mandatory scroll-px-(--inset) gap-[clamp(16px,2vw,24px)] overflow-x-auto px-(--inset) [--inset:max(var(--gutter),calc((100vw-var(--max))/2+var(--gutter)))] [scrollbar-width:none] group-data-pinned/slider:w-max group-data-pinned/slider:overflow-visible group-data-pinned/slider:will-change-transform [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory scroll-px-(--inset) gap-[clamp(16px,2vw,24px)] overflow-x-auto px-(--inset) [--inset:max(var(--edge),calc((100vw-var(--max))/2+var(--edge)))] [scrollbar-width:none] group-data-pinned/slider:w-max group-data-pinned/slider:overflow-visible group-data-pinned/slider:will-change-transform [&::-webkit-scrollbar]:hidden"
           role="list"
         >
           {PAIRS.map((p, n) => (

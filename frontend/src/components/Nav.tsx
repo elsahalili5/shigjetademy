@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, ChevronDown, CircleHelp, LogOut, Menu, MessageCircle, MonitorPlay, ShieldCheck, X } from "lucide-react";
+import type { MouseEvent } from "react";
+import { BookOpen, Building2, ChevronDown, CircleHelp, Menu, MessageCircle, MonitorPlay, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
 import { LanguageSwitch } from '#/components/LanguageSwitch'
@@ -11,6 +12,7 @@ type NavMessages = (typeof navMessages)['en']
 
 const getResourceGroups = (m: NavMessages) => [
   {
+    title: m.learn,
     links: [
       { href: "/live-demo", label: m.liveDemo, hint: m.liveDemoHint, icon: MonitorPlay },
       { href: "/guide", label: m.guide, hint: m.guideHint, icon: BookOpen },
@@ -18,9 +20,11 @@ const getResourceGroups = (m: NavMessages) => [
     ],
   },
   {
+    title: m.company,
     links: [
-      { href: "/security", label: m.security, hint: m.securityHint, icon: ShieldCheck },
+      { href: "/about", label: m.about, hint: m.aboutHint, icon: Building2 },
       { href: "/contact", label: m.contact, hint: m.contactHint, icon: MessageCircle },
+      { href: "/security", label: m.security, hint: m.securityHint, icon: ShieldCheck },
     ],
   },
 ];
@@ -50,6 +54,14 @@ export function Nav() {
   const auth = useAuth();
   const isSignedIn = auth.status === 'authenticated';
   const [open, setOpen] = useState(false);
+  // A dropdown closes once one of its pages is picked, and stays closed until the pointer leaves it
+  const [isDropdownDismissed, setIsDropdownDismissed] = useState(false);
+
+  const handleDropdownPick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Focus inside the dropdown would keep it open, so the picked link lets go of it
+    event.currentTarget.blur();
+    setIsDropdownDismissed(true);
+  };
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -84,7 +96,7 @@ export function Nav() {
       <div className="relative grid h-(--nav-h) grid-cols-[1fr_auto_1fr] items-start rounded-[22px] transition-[background-color,box-shadow,height] duration-[260ms] ease-out group-data-solid/nav:bg-[color-mix(in_srgb,var(--haze)_88%,transparent)] group-data-solid/nav:shadow-[0_1px_2px_rgba(20,42,61,0.08),0_18px_36px_-24px_rgba(20,42,61,0.45)] group-data-solid/nav:backdrop-blur-[14px] group-data-solid/nav:backdrop-saturate-[1.4] group-data-solid/nav:[--nav-h:64px] max-[1000px]:grid-cols-[1fr_auto]">
         {/* Light tab cut into the top-left corner of the navy panel */}
         <div
-          className={`${tab} ${notchLeft} justify-self-start rounded-br-(--notch) pr-7 pl-5 before:top-0 before:left-full after:top-full after:left-0 max-[1000px]:pr-[22px] max-[1000px]:pl-3.5`}
+          className={`${tab} ${notchLeft} justify-self-start rounded-br-(--notch) pr-7 pl-(--gutter) before:top-0 before:left-full after:top-full after:left-0 max-[1000px]:pr-[22px]`}
         >
           <Link
             className="flex items-center gap-2.5 font-display text-[1.22rem] font-bold tracking-[-0.02em] text-ink no-underline max-[640px]:text-[1.08rem]"
@@ -106,39 +118,50 @@ export function Nav() {
         <nav className="flex h-(--nav-h) items-center gap-[clamp(8px,2vw,28px)] max-[1000px]:hidden" aria-label={m.main}>
           {LINKS.map((l) =>
             l.groups ? (
-              <div key={l.href} className="group/dd relative">
+              <div
+                key={l.href}
+                className="group/dd relative"
+                data-dismissed={isDropdownDismissed || undefined}
+                onPointerLeave={() => setIsDropdownDismissed(false)}
+              >
                 <Link to={l.href} activeOptions={{ exact: true }} className={`${navLinkClass} inline-flex items-center gap-1`}>
                   {l.label}
                   <ChevronDown
                     size={15}
                     strokeWidth={2.2}
-                    className="transition-transform duration-200 ease-out group-focus-within/dd:rotate-180 group-hover/dd:rotate-180"
+                    className="transition-transform duration-200 ease-out group-focus-within/dd:rotate-180 group-hover/dd:rotate-180 group-data-dismissed/dd:rotate-0!"
                     aria-hidden="true"
                   />
                 </Link>
                 {/* pt bridges the gap so the menu stays open while the pointer travels to it */}
-                <div className="invisible absolute top-full left-1/2 -translate-x-1/2 translate-y-1 pt-3 opacity-0 blur-[2px] transition-[opacity,translate,filter,visibility] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-focus-within/dd:visible group-focus-within/dd:translate-y-0 group-focus-within/dd:opacity-100 group-focus-within/dd:blur-none group-hover/dd:visible group-hover/dd:translate-y-0 group-hover/dd:opacity-100 group-hover/dd:blur-none">
-                  <div className="w-[21rem] rounded-[20px] bg-haze p-2 shadow-[0_1px_2px_rgba(20,42,61,0.08),0_24px_48px_-20px_rgba(20,42,61,0.5)]">
-                    {l.groups.map((group, index) => (
-                      <ul key={index} className="grid gap-0.5 not-first:mt-2 not-first:border-t not-first:border-rule not-first:pt-2">
-                        {group.links.map((link) => (
-                          <li key={link.href}>
-                            <Link
-                              to={link.href}
-                              activeOptions={{ exact: true }}
-                              className="group/item flex items-center gap-3 rounded-xl p-2.5 text-ink no-underline transition-colors duration-150 hover:bg-mist focus-visible:bg-mist"
-                            >
-                              <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-green-wash text-green-deep transition-colors duration-150 group-hover/item:bg-white group-aria-[current=page]/item:bg-green-deep group-aria-[current=page]/item:text-white">
-                                <link.icon size={19} strokeWidth={1.8} aria-hidden="true" />
-                              </span>
-                              <span className="grid min-w-0 leading-tight">
-                                <span className="text-[1.05rem] font-semibold">{link.label}</span>
-                                <span className="mt-0.5 text-[0.9rem] text-ink-3">{link.hint}</span>
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                <div className="invisible absolute top-full left-1/2 -translate-x-1/2 translate-y-1 pt-3 opacity-0 blur-[2px] transition-[opacity,translate,filter,visibility] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-focus-within/dd:visible group-focus-within/dd:translate-y-0 group-focus-within/dd:opacity-100 group-focus-within/dd:blur-none group-hover/dd:visible group-hover/dd:translate-y-0 group-hover/dd:opacity-100 group-hover/dd:blur-none group-data-dismissed/dd:invisible! group-data-dismissed/dd:opacity-0!">
+                  <div className="grid w-[min(42rem,calc(100vw-48px))] grid-cols-2 rounded-[20px] bg-haze p-2 shadow-[0_1px_2px_rgba(20,42,61,0.08),0_24px_48px_-20px_rgba(20,42,61,0.5)]">
+                    {l.groups.map((group) => (
+                      <div key={group.title} role="group" aria-label={group.title} className="grid content-start gap-0.5 p-1 not-first:border-l not-first:border-rule not-first:pl-2">
+                        <span className={MENU_GROUP_HEADING_CLASS} aria-hidden="true">
+                          {group.title}
+                        </span>
+                        <ul className="grid gap-0.5">
+                          {group.links.map((link) => (
+                            <li key={link.href}>
+                              <Link
+                                to={link.href}
+                                activeOptions={{ exact: true }}
+                                className="group/item flex items-center gap-3 rounded-xl p-2.5 text-ink no-underline transition-colors duration-150 hover:bg-mist focus-visible:bg-mist"
+                                onClick={handleDropdownPick}
+                              >
+                                <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-green-wash text-green-deep transition-colors duration-150 group-hover/item:bg-white group-aria-[current=page]/item:bg-green-deep group-aria-[current=page]/item:text-white">
+                                  <link.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                                </span>
+                                <span className="grid min-w-0 leading-tight">
+                                  <span className="text-[1.05rem] font-semibold">{link.label}</span>
+                                  <span className="mt-0.5 text-[0.9rem] text-ink-3">{link.hint}</span>
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -153,7 +176,7 @@ export function Nav() {
 
         {/* Matching tab in the top-right corner */}
         <div
-          className={`${tab} ${notchRight} justify-self-end rounded-bl-(--notch) pr-3 pl-[22px] before:top-0 before:right-full after:top-full after:right-0 max-[1000px]:pr-2 max-[1000px]:pl-3.5`}
+          className={`${tab} ${notchRight} justify-self-end rounded-bl-(--notch) pr-(--gutter) pl-[22px] before:top-0 before:right-full after:top-full after:right-0 max-[1000px]:pl-3.5`}
         >
           <div className="mr-1.5 max-[1000px]:hidden max-[1279px]:hidden">
             <LanguageSwitch />
@@ -187,7 +210,7 @@ export function Nav() {
       >
         {LINKS.map((l) =>
           l.groups ? (
-            <MobileMenuGroup key={l.href} label={l.label} links={l.groups.flatMap((group) => group.links)} onNavigate={() => setOpen(false)} />
+            <MobileMenuGroup key={l.href} label={l.label} groups={l.groups} onNavigate={() => setOpen(false)} />
           ) : (
             <Link
               key={l.href}
@@ -207,16 +230,18 @@ export function Nav() {
   );
 }
 
+const MENU_GROUP_HEADING_CLASS = "px-2.5 pt-1.5 pb-1 font-data text-[0.75rem] tracking-[0.08em] text-ink-3 uppercase";
+
 const MOBILE_TOP_LINK_CLASS = "border-b border-rule px-1 py-3.5 font-display text-[1.35rem] font-semibold no-underline aria-[current=page]:text-green-deep";
 
 interface MobileMenuGroupProps {
   label: string;
-  links: ReturnType<typeof getResourceGroups>[number]["links"];
+  groups: ReturnType<typeof getResourceGroups>;
   onNavigate: () => void;
 }
 
 /** A menu entry in the phone menu that opens to show its pages, like the dropdown on desktop */
-function MobileMenuGroup({ label, links, onNavigate }: MobileMenuGroupProps) {
+function MobileMenuGroup({ label, groups, onNavigate }: MobileMenuGroupProps) {
   const [isOpen, setIsOpen] = useState(false);
   const listId = `mobile-menu-${label.toLowerCase().replace(/\W+/g, "-")}`;
   return (
@@ -236,23 +261,30 @@ function MobileMenuGroup({ label, links, onNavigate }: MobileMenuGroupProps) {
         className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
         inert={!isOpen}
       >
-        <div className="grid gap-0.5 overflow-hidden pb-2">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              activeOptions={{ exact: true }}
-              onClick={onNavigate}
-              className="group/item flex items-center gap-3 rounded-xl py-2 pr-1 pl-1 text-ink no-underline"
-            >
-              <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-green-wash text-green-deep group-aria-[current=page]/item:bg-green-deep group-aria-[current=page]/item:text-white">
-                <link.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+        <div className="grid gap-3 overflow-hidden pb-2">
+          {groups.map((group) => (
+            <div key={group.title} role="group" aria-label={group.title} className="grid gap-0.5">
+              <span className={MENU_GROUP_HEADING_CLASS} aria-hidden="true">
+                {group.title}
               </span>
-              <span className="grid min-w-0 leading-tight">
-                <span className="text-[1.08rem] font-semibold">{link.label}</span>
-                <span className="mt-0.5 text-[0.9rem] text-ink-3">{link.hint}</span>
-              </span>
-            </Link>
+              {group.links.map((link) => (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  activeOptions={{ exact: true }}
+                  onClick={onNavigate}
+                  className="group/item flex items-center gap-3 rounded-xl py-2 pr-1 pl-1 text-ink no-underline"
+                >
+                  <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-green-wash text-green-deep group-aria-[current=page]/item:bg-green-deep group-aria-[current=page]/item:text-white">
+                    <link.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="grid min-w-0 leading-tight">
+                    <span className="text-[1.08rem] font-semibold">{link.label}</span>
+                    <span className="mt-0.5 text-[0.9rem] text-ink-3">{link.hint}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -275,12 +307,10 @@ function NavAccountLinks({ isSignedIn, onLogout }: NavAccountLinksProps) {
     return (
       <>
         <button type="button" className={`${DESKTOP_LINK_CLASS} cursor-pointer bg-transparent`} onClick={() => void onLogout()}>
-          <LogOut size={17} strokeWidth={1.9} aria-hidden="true" />
           {m.logOut}
         </button>
         <Link className="button button--primary ml-1.5 min-h-11 shrink-0 gap-1.5 px-4.5 whitespace-nowrap text-[1.065rem] max-[1000px]:hidden" to="/dashboard">
           {m.dashboard}
-          <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
         </Link>
       </>
     );

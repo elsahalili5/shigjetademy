@@ -14,7 +14,7 @@ type Props = {
 export function PageHeader({ id, title, intro, children }: Props) {
   return (
     <header
-      className="relative isolate mx-(--frame) mt-(--frame) overflow-hidden rounded-panel bg-navy bg-[radial-gradient(60%_90%_at_92%_0%,rgba(31,176,139,0.16),transparent_70%)] pt-[calc(var(--nav-h)+clamp(48px,8vw,104px))] pb-[clamp(64px,9vw,112px)] text-on-navy [--arc-green:rgba(34,168,135,0.28)]"
+      className="relative isolate mx-(--frame) [--edge:var(--gutter)] mt-(--frame) overflow-hidden rounded-panel bg-navy bg-[radial-gradient(60%_90%_at_92%_0%,rgba(31,176,139,0.16),transparent_70%)] pt-[calc(var(--nav-h)+clamp(48px,8vw,104px))] pb-[clamp(64px,9vw,112px)] text-on-navy [--arc-green:rgba(34,168,135,0.28)]"
       aria-labelledby={id}
     >
       <Arcs className="-top-[300px] -right-[260px] -z-10 w-[760px]" />

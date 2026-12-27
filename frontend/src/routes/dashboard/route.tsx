@@ -31,7 +31,6 @@ import { OrganizationSwitcher } from '#/modules/organization/components/organiza
 import { StudentAccessGate } from '#/modules/payments/components/student-access-gate'
 import { useMessages } from '#/lib/i18n'
 import { routeMessages } from './-route.messages'
-import { LanguageSwitch } from '#/components/LanguageSwitch'
 import { DemoMode } from '#/modules/demo/components/demo-mode'
 
 const SIDEBAR_LINK_CLASS =
@@ -308,7 +307,6 @@ function SidebarBody({ headerAction }: SidebarBodyProps) {
             <span className="truncate text-[0.87rem] text-on-navy-2">{auth.user?.email}</span>
           </span>
         </Link>
-        <LanguageSwitch tone="light" variant="compact" />
         <button
           type="button"
           onClick={handleLogout}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AlertCircle, History, LayoutDashboard, Mail, RotateCw, ShieldCheck } from 'lucide-react'
 import { MEMBER_ROLES } from '@shigjetademy/shared/auth'
 import type { OrganizationOverview as Overview, OverviewInvitation } from '@shigjetademy/shared/organization'
+import type { DateFormat } from '@shigjetademy/shared/organization-settings'
 import { useFormatDate } from '#/lib/use-format-date'
 import { ActivityRow, ActivityRowSkeleton } from '#/modules/activity/components/activity-row'
 import { useOrganizationOverview } from '../hooks/use-organization-overview'
@@ -10,10 +11,32 @@ import { MEMBER_ROLE_NOUNS } from '../utils/labels'
 import { BreakdownList } from './breakdown-list'
 import { StatTile } from './stat-tile'
 import { WeeklyChart } from './weekly-chart'
-import { useMessages } from '#/lib/i18n'
+import { createDateFormat, useMessages } from '#/lib/i18n'
+import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
 import { organizationOverviewMessages } from './organization-overview.messages'
 
 const SKELETON_ROWS = 3
+
+type FormatTodayParams = {
+  timeZone: string | undefined
+  dateFormat: DateFormat
+}
+
+/** Today in the organization's own time zone and date order, like "Sunday, 27 December" */
+const formatToday = ({ timeZone, dateFormat }: FormatTodayParams) => {
+  const parts = createDateFormat({ weekday: 'long', day: 'numeric', month: 'long', timeZone }).formatToParts(new Date())
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? ''
+  switch (dateFormat) {
+    case 'DAY_MONTH_YEAR':
+      return `${part('weekday')}, ${part('day')} ${part('month')}`
+    case 'MONTH_DAY_YEAR':
+      return `${part('weekday')}, ${part('month')} ${part('day')}`
+    default: {
+      const unknown: never = dateFormat
+      throw new Error(`Unknown date format: ${String(unknown)}`)
+    }
+  }
+}
 
 interface OrganizationOverviewProps {
   organizationId: string
@@ -24,10 +47,12 @@ interface OrganizationOverviewProps {
 export function OrganizationOverview({ organizationId, organizationName }: OrganizationOverviewProps) {
   const m = useMessages(organizationOverviewMessages)
   const overview = useOrganizationOverview(organizationId)
+  const membership = useActiveMembership()
+  const today = formatToday({ timeZone: membership?.organization.time_zone, dateFormat: membership?.organization.date_format ?? 'DAY_MONTH_YEAR' })
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={LayoutDashboard} title={m.overview} subtitle={organizationName} />
+      <DashboardPageHeader icon={LayoutDashboard} title={m.overview} subtitle={`${today} · ${organizationName}`} />
 
       <div className="max-w-[1180px] px-[clamp(20px,3.4vw,44px)] pb-10">
         <OverviewContent status={overview.status} overview={overview.data} onRetry={() => void overview.refetch()} />

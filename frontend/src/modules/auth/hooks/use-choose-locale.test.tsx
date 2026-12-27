@@ -29,7 +29,7 @@ describe('choosing the language while signed in', () => {
     )
     const { user } = renderRoute('/dashboard/overview')
 
-    await user.click(within(await screen.findByRole('complementary')).getByRole('button', { name: 'Shqip' }))
+    await user.click(within(await screen.findByRole('banner')).getByRole('button', { name: 'Shqip' }))
 
     expect(await screen.findByRole('button', { name: 'Dil' })).toBeInTheDocument()
     expect(saved).toEqual([{ locale: 'sq' }])

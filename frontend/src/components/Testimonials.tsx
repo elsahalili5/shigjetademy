@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
-import { ArrowRight, MessageSquareQuote, Quote } from 'lucide-react'
+import { Check, MessageSquareQuote, Quote } from 'lucide-react'
 import illustration from '#/assets/illustrations/teaching.jpg'
 import { Link } from '@tanstack/react-router'
 import { useMessages } from '#/lib/i18n'
@@ -113,7 +113,7 @@ export function Testimonials() {
       {/* Heading across the top; illustration and the quote deck share the row beneath */}
       <div className="shell grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-[clamp(32px,6vw,96px)] gap-y-[clamp(32px,5vw,56px)] max-[900px]:grid-cols-1">
         <div className="col-span-full" data-reveal>
-          <h2 id="testimonials-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{m.title}</h2>
+          <h2 id="testimonials-title" className="text-[clamp(2rem,3.8vw,3.4rem)] font-[680] tracking-[-0.032em]">{count ? m.title : m.titleNoQuotes}</h2>
           <p className="mt-3.5 max-w-[40ch] text-ink-2">
             {count
               ? m.withQuotes
@@ -199,17 +199,27 @@ export function Testimonials() {
                   <span className="grid size-[52px] place-items-center rounded-2xl bg-kraft text-navy" aria-hidden="true">
                     <MessageSquareQuote size={24} strokeWidth={1.9} />
                   </span>
-                  <p className="mt-2 max-w-[16ch] font-display text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.08] font-[680] tracking-[-0.03em] text-white">{m.first}</p>
-                  <p className="max-w-[46ch]">
-                    {m.working}
-                  </p>
-                  <Link
-                    className="button mt-2 max-w-full bg-green text-navy shadow-[0_1px_2px_rgba(0,0,0,0.2),0_14px_28px_-12px_rgba(31,176,139,0.55)] hover:bg-[#2bc49c] max-[400px]:h-auto max-[400px]:py-3 max-[400px]:text-center max-[400px]:whitespace-normal"
-                    to="/contact"
-                  >
-                    {m.partner}
-                    <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
-                  </Link>
+                  <p className="mt-2 max-w-[18ch] font-display text-[clamp(1.6rem,2.6vw,2.2rem)] leading-[1.08] font-[680] tracking-[-0.03em] text-white">{m.first}</p>
+                  <ul className="grid gap-2.5" aria-label={m.benefitsLabel}>
+                    {m.benefits.map((benefit) => (
+                      <li key={benefit} className="flex gap-2.5 text-on-navy">
+                        <Check className="mt-0.5 flex-none text-green" size={18} strokeWidth={2.4} aria-hidden="true" />
+                        {benefit}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="max-w-[46ch] text-[0.97rem]">{m.working}</p>
+                  <div className="mt-1 flex max-w-full flex-wrap gap-2.5">
+                    <Link
+                      className="button max-w-full bg-green text-navy shadow-[0_1px_2px_rgba(0,0,0,0.2),0_14px_28px_-12px_rgba(31,176,139,0.55)] hover:bg-[#2bc49c] max-[400px]:h-auto max-[400px]:py-3 max-[400px]:text-center max-[400px]:whitespace-normal"
+                      to="/contact"
+                    >
+                      {m.partner}
+                    </Link>
+                    <Link className="button max-w-full border-white/25 bg-transparent text-white hover:bg-navy-2" to="/live-demo">
+                      {m.liveDemo}
+                    </Link>
+                  </div>
                 </div>
                 {/* Two blank cards behind, so the invitation reads as the top of a deck still being filled */}
                 <div className={`${deckCard} min-h-full`} data-depth={1} aria-hidden="true" />

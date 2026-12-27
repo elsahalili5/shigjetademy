@@ -56,10 +56,15 @@ export function usePinnedTrack(
     }
 
     measure()
+    // The track grows after the page opens (fonts and images arriving), so measure again whenever its size changes;
+    // a distance taken too early would stop the slide before the last cards
+    const resizeObserver = new ResizeObserver(() => measure())
+    resizeObserver.observe(row)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', measure)
     return () => {
       cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', measure)
       row.style.transform = ''
