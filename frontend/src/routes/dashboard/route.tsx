@@ -32,6 +32,7 @@ import { StudentAccessGate } from '#/modules/payments/components/student-access-
 import { useMessages } from '#/lib/i18n'
 import { routeMessages } from './-route.messages'
 import { LanguageSwitch } from '#/components/LanguageSwitch'
+import { DemoMode } from '#/modules/demo/components/demo-mode'
 
 const SIDEBAR_LINK_CLASS =
   'flex items-center gap-3 rounded-xl px-3.5 py-[10px] font-[550] text-on-navy-2 no-underline transition-colors duration-[180ms] ease-out hover:text-white aria-[current=page]:bg-navy-2 aria-[current=page]:text-white rail:justify-center rail:px-0 [&_svg]:flex-none aria-[current=page]:[&_svg]:text-green'
@@ -128,6 +129,7 @@ function DashboardLayout() {
   if (isNarrow) {
     return (
       <div className="flex min-h-svh flex-col bg-navy print:block print:min-h-0 print:bg-white">
+        <DemoMode />
         <MobileSidebar />
         <main className="relative min-h-[70svh] flex-1 overflow-hidden rounded-t-[24px] bg-white print:min-h-0 print:overflow-visible print:rounded-none">{panel}</main>
       </div>
@@ -135,9 +137,10 @@ function DashboardLayout() {
   }
 
   return (
-    <div className="h-svh bg-navy print:h-auto print:bg-white">
+    <div className="flex h-svh flex-col bg-navy print:block print:h-auto print:bg-white">
+      <DemoMode />
       <div
-        className={`grid h-full transition-[grid-template-columns] print:block print:h-auto duration-200 ease-out motion-reduce:transition-none ${isRail ? 'grid-cols-[76px_minmax(0,1fr)]' : 'grid-cols-[minmax(248px,288px)_minmax(0,1fr)]'}`}
+        className={`grid min-h-0 flex-1 transition-[grid-template-columns] print:block print:h-auto duration-200 ease-out motion-reduce:transition-none ${isRail ? 'grid-cols-[76px_minmax(0,1fr)]' : 'grid-cols-[minmax(248px,288px)_minmax(0,1fr)]'}`}
       >
         <aside data-sidebar={isRail ? 'rail' : 'full'} className="flex min-h-0 min-w-0 flex-col gap-5 px-3 py-4 print:hidden">
           <SidebarRailContext value={{ isRail, expand: () => handleCollapsedChange(false) }}>

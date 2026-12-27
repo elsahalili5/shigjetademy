@@ -315,4 +315,6 @@ export const SERVER_MESSAGES_SQ: Record<string, string> = {
   'Registration failed': 'Regjistrimi dështoi',
   'Token refresh failed': 'Sesioni juaj nuk është më i vlefshëm. Hyni përsëri.',
   'Account not allowed to refresh token': 'Sesioni juaj nuk është më i vlefshëm. Hyni përsëri.',
+  'This is the demo school, so changes are switched off. Create your account to do this for your own school.': 'Kjo është shkolla demo, prandaj ndryshimet janë të çaktivizuara. Krijoni llogarinë tuaj për ta bërë këtë në shkollën tuaj.',
+  'The demo isn’t available right now.': 'Demo nuk është e disponueshme tani.',
 }

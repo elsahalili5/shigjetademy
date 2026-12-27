@@ -2,6 +2,7 @@ import axios from 'axios'
 import type { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 import { API_BASE_URL } from './config'
 import { announceAccessSuspended } from './access-suspended'
+import { announceDemoReadOnly } from './demo-read-only'
 import { appendAccessTokenInterceptor, createRefreshTokenInterceptor } from './interceptors'
 
 // One axios instance for every API call: it sends the access token and refreshes it on a 401
@@ -42,3 +43,4 @@ export const isApiError = (error: unknown): error is AxiosError<{ error?: string
 axiosClient.interceptors.request.use(appendAccessTokenInterceptor)
 axiosClient.interceptors.response.use((response) => response, createRefreshTokenInterceptor(axiosClient))
 axiosClient.interceptors.response.use((response) => response, announceAccessSuspended)
+axiosClient.interceptors.response.use((response) => response, announceDemoReadOnly)

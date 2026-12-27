@@ -4,8 +4,8 @@ import { useChooseLocale } from '#/modules/auth/hooks/use-choose-locale'
 interface LanguageSwitchProps {
   /** Light text for the navy surfaces, dark text for the light ones */
   tone?: 'light' | 'dark'
-  /** One small button that switches to the other language, for tight bars; the default shows both */
-  variant?: 'both' | 'compact'
+  /** One small button that switches to the other language, for tight bars; a full-width row with the names, for the phone menu; the default shows both */
+  variant?: 'both' | 'compact' | 'menu'
 }
 
 const SHORT_NAMES = { en: 'EN', sq: 'SQ' } as const
@@ -34,6 +34,29 @@ export function LanguageSwitch({ tone = 'dark', variant = 'both' }: LanguageSwit
       >
         {SHORT_NAMES[other]}
       </button>
+    )
+  }
+  if (variant === 'menu') {
+    return (
+      <div role="group" aria-label={LABELS[locale]} className="flex items-center justify-between gap-3 border-b border-rule py-3 pr-1 pl-1">
+        <span className="text-[1.1rem] font-semibold text-ink-2" aria-hidden="true">
+          {LABELS[locale]}
+        </span>
+        <span className="inline-flex gap-1 rounded-full bg-mist-deep p-1">
+          {LOCALES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              lang={option}
+              aria-pressed={option === locale}
+              className="min-h-10 rounded-full px-4 text-[0.95rem] font-semibold text-ink-2 transition-colors hover:text-ink aria-pressed:bg-navy aria-pressed:text-white"
+              onClick={() => localeChoice.chooseLocale(option)}
+            >
+              {LOCALE_NAMES[option]}
+            </button>
+          ))}
+        </span>
+      </div>
     )
   }
   const toneClass = tone === 'light' ? 'border-white/25 text-on-navy/80 aria-pressed:bg-white aria-pressed:text-navy' : 'border-rule-strong text-ink-2 aria-pressed:bg-navy aria-pressed:text-white'

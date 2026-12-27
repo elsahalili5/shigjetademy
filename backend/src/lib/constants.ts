@@ -14,6 +14,7 @@ export const safeUserSelect = {
   email_confirmed: true,
   avatar_url: true,
   locale: true,
+  is_demo: true,
   created_at: true,
   user_roles: { select: { role: { select: { name: true } } } },
   memberships: {

@@ -3,17 +3,18 @@ import wordmark from '#/assets/brand/shigjetademy-wordmark.png'
 import { Link } from '@tanstack/react-router'
 import { SITE } from '#/lib/site'
 import { SocialLinks } from './SocialLinks'
-import { useMessages } from '#/lib/i18n'
+import { useLocale, useMessages } from '#/lib/i18n'
 import { footerMessages } from './Footer.messages'
 
 const YEAR = new Date().getFullYear()
 
 export function Footer() {
   const m = useMessages(footerMessages)
+  const locale = useLocale()
   const contact = [
     SITE.email && { icon: Mail, label: SITE.email, href: `mailto:${SITE.email}` },
-    SITE.phone && { icon: Phone, label: SITE.phone, href: `tel:${SITE.phone.replace(/\s+/g, '')}` },
-    SITE.address && { icon: MapPin, label: SITE.address, href: null },
+    SITE.phone && { icon: Phone, label: SITE.phone, href: SITE.phoneHref },
+    { icon: MapPin, label: SITE.address[locale], href: null },
   ].filter(Boolean) as { icon: typeof Mail; label: string; href: string | null }[]
 
   return (

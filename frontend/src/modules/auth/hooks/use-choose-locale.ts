@@ -16,7 +16,8 @@ export function useChooseLocale() {
 
   const chooseLocale = (locale: Locale) => {
     setLocale(locale)
-    if (auth.status === 'authenticated' && auth.user.locale !== locale) saveLocale.mutate({ locale })
+    // A demo login changes nothing, its language included
+    if (auth.status === 'authenticated' && !auth.user.is_demo && auth.user.locale !== locale) saveLocale.mutate({ locale })
   }
 
   return { chooseLocale }

@@ -14,6 +14,7 @@ export const buildUser = (overrides: Partial<AuthUser> = {}): AuthUser => ({
   email_confirmed: true,
   avatar_url: null,
   locale: 'en',
+  is_demo: false,
   created_at: '2026-10-01T09:00:00.000Z',
   user_roles: [],
   memberships: [],

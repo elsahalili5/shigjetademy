@@ -35,7 +35,7 @@ export function DiscussionsPage({ organizationId, organizationName }: Discussion
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={MessagesSquare} title={m.groupsDiscussions} subtitle={`${organizationName} · conversations in your groups and courses`} />
+      <DashboardPageHeader icon={MessagesSquare} title={m.groupsDiscussions} subtitle={m.subtitle(organizationName)} />
       <div className="px-[clamp(20px,3.4vw,44px)] pb-5">
         <TableToolbar
           addLabel={m.newTopic}

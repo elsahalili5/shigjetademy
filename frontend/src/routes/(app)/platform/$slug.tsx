@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { PageHeader } from '#/components/PageHeader'
 import { ClosingCta } from '#/components/ClosingCta'
+import { ModuleScreenshot } from '#/components/ModuleScreenshot'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useTitle } from '#/lib/use-title'
 import { MODULES, moduleBySlug } from '#/lib/modules'
@@ -49,6 +50,10 @@ function ModuleDetail({ mod }: { mod: Module }) {
           <p className="max-w-[28ch] font-display text-[clamp(1.5rem,3vw,2.4rem)] font-semibold tracking-[-0.025em]">
             {mod.tagline}
           </p>
+        </div>
+
+        <div className="mb-[clamp(48px,7vw,88px)]" data-reveal>
+          <ModuleScreenshot slug={mod.slug} moduleName={mod.name} />
         </div>
 
         <div className="grid grid-cols-2 gap-[clamp(32px,5vw,80px)] max-[760px]:grid-cols-1">

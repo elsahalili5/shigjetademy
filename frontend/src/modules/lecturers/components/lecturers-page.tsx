@@ -115,7 +115,7 @@ export function LecturersPage({ organizationId, organizationName }: LecturersPag
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={GraduationCap} title={m.lecturers} subtitle={`${organizationName} · teaching staff`} />
+      <DashboardPageHeader icon={GraduationCap} title={m.lecturers} subtitle={m.subtitle(organizationName)} />
 
       <div className="grid min-w-0 gap-5 px-[clamp(20px,3.4vw,44px)] pb-10">
         {notice ? <NoticeBar notice={notice} onDismiss={() => setNotice(null)} /> : null}

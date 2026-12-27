@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, ChevronDown, CircleHelp, FileText, Lock, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, CircleHelp, LogOut, Menu, MessageCircle, MonitorPlay, ShieldCheck, X } from "lucide-react";
 import wordmark from "#/assets/brand/shigjetademy-wordmark.png"
 import { Link } from '@tanstack/react-router'
 import { LanguageSwitch } from '#/components/LanguageSwitch'
@@ -12,6 +12,7 @@ type NavMessages = (typeof navMessages)['en']
 const getResourceGroups = (m: NavMessages) => [
   {
     links: [
+      { href: "/live-demo", label: m.liveDemo, hint: m.liveDemoHint, icon: MonitorPlay },
       { href: "/guide", label: m.guide, hint: m.guideHint, icon: BookOpen },
       { href: "/resources", label: m.faq, hint: m.faqHint, icon: CircleHelp },
     ],
@@ -19,8 +20,7 @@ const getResourceGroups = (m: NavMessages) => [
   {
     links: [
       { href: "/security", label: m.security, hint: m.securityHint, icon: ShieldCheck },
-      { href: "/privacy", label: m.privacy, hint: m.privacyHint, icon: Lock },
-      { href: "/terms", label: m.terms, hint: m.termsHint, icon: FileText },
+      { href: "/contact", label: m.contact, hint: m.contactHint, icon: MessageCircle },
     ],
   },
 ];
@@ -185,40 +185,78 @@ export function Nav() {
         className="hidden max-[1000px]:mt-2 max-[1000px]:grid max-[1000px]:gap-0.5 max-[1000px]:rounded-[22px] max-[1000px]:bg-haze max-[1000px]:px-5 max-[1000px]:pt-2 max-[1000px]:pb-5 max-[1000px]:shadow-[0_1px_2px_rgba(20,42,61,0.08),0_24px_48px_-24px_rgba(20,42,61,0.5)] [&[hidden]]:hidden!"
         hidden={!open}
       >
-        {LINKS.map((l) => (
-          <div key={l.href} className="grid">
+        {LINKS.map((l) =>
+          l.groups ? (
+            <MobileMenuGroup key={l.href} label={l.label} links={l.groups.flatMap((group) => group.links)} onNavigate={() => setOpen(false)} />
+          ) : (
             <Link
+              key={l.href}
               to={l.href}
               activeOptions={{ exact: true }}
               onClick={() => setOpen(false)}
-              className="border-b border-rule px-1 py-3.5 font-display text-[1.35rem] font-semibold no-underline aria-[current=page]:text-green-deep"
+              className={MOBILE_TOP_LINK_CLASS}
             >
               {l.label}
             </Link>
-            {l.groups
-              ? l.groups
-                  .flatMap((group) => group.links)
-                  .filter((link) => link.href !== l.href)
-                  .map((link) => (
-                    <Link
-                      key={link.href}
-                      to={link.href}
-                      activeOptions={{ exact: true }}
-                      onClick={() => setOpen(false)}
-                      className="border-b border-rule py-3 pr-1 pl-5 text-[1.1rem] font-semibold text-ink-2 no-underline aria-[current=page]:text-green-deep"
-                    >
-                      {link.label}
-                    </Link>
-                  ))
-              : null}
-          </div>
-        ))}
-        <div className="mt-3 flex justify-center">
-          <LanguageSwitch />
-        </div>
+          ),
+        )}
+        <LanguageSwitch variant="menu" />
         <MenuAccountLinks isSignedIn={isSignedIn} onLogout={handleLogout} onNavigate={() => setOpen(false)} />
       </div>
     </header>
+  );
+}
+
+const MOBILE_TOP_LINK_CLASS = "border-b border-rule px-1 py-3.5 font-display text-[1.35rem] font-semibold no-underline aria-[current=page]:text-green-deep";
+
+interface MobileMenuGroupProps {
+  label: string;
+  links: ReturnType<typeof getResourceGroups>[number]["links"];
+  onNavigate: () => void;
+}
+
+/** A menu entry in the phone menu that opens to show its pages, like the dropdown on desktop */
+function MobileMenuGroup({ label, links, onNavigate }: MobileMenuGroupProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const listId = `mobile-menu-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <div className="grid border-b border-rule">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={listId}
+        onClick={() => setIsOpen((open) => !open)}
+        className="flex items-center justify-between bg-transparent px-1 py-3.5 text-left font-display text-[1.35rem] font-semibold text-ink"
+      >
+        {label}
+        <ChevronDown size={20} strokeWidth={2} aria-hidden="true" className={`text-ink-2 transition-transform duration-200 ease-out motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />
+      </button>
+      <div
+        id={listId}
+        className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        inert={!isOpen}
+      >
+        <div className="grid gap-0.5 overflow-hidden pb-2">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              to={link.href}
+              activeOptions={{ exact: true }}
+              onClick={onNavigate}
+              className="group/item flex items-center gap-3 rounded-xl py-2 pr-1 pl-1 text-ink no-underline"
+            >
+              <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-green-wash text-green-deep group-aria-[current=page]/item:bg-green-deep group-aria-[current=page]/item:text-white">
+                <link.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              <span className="grid min-w-0 leading-tight">
+                <span className="text-[1.08rem] font-semibold">{link.label}</span>
+                <span className="mt-0.5 text-[0.9rem] text-ink-3">{link.hint}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

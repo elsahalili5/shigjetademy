@@ -5,7 +5,7 @@ import { createFileUpload } from '@lib/file-upload.ts'
 import { HttpError, sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import { AuthService } from './auth.service.ts'
-import type { ChangePasswordInput, ForgotPasswordInput, LoginUserInput, LogoutInput, RefreshTokenInput, RegisterUserInput, ResendVerificationInput, ResetPasswordInput, UpdateLocaleInput, UpdateProfileInput, VerifyEmailInput } from './auth.types.ts'
+import type { ChangePasswordInput, DemoLoginInput, ForgotPasswordInput, LoginUserInput, LogoutInput, RefreshTokenInput, RegisterUserInput, ResendVerificationInput, ResetPasswordInput, UpdateLocaleInput, UpdateProfileInput, VerifyEmailInput } from './auth.types.ts'
 
 const runAvatarUpload = createFileUpload({
   fieldName: 'avatar',
@@ -68,6 +68,15 @@ export const AuthController = {
       return res.status(200).json({ message: 'Login successful', data: result })
     } catch (error) {
       return sendError({ res, error, fallback: 'Login failed' })
+    }
+  },
+
+  demoLogin: async (req: TypedRequest<DemoLoginInput>, res: Response) => {
+    try {
+      const result = await AuthService.demoLogin(req.body)
+      return res.status(200).json({ message: 'Demo opened', data: result })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to open the demo' })
     }
   },
 

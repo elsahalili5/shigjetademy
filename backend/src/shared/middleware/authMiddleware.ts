@@ -1,9 +1,11 @@
 import type { NextFunction, Response } from 'express'
 import { prisma } from '@lib/prisma.ts'
 import { safeUserSelect } from '@lib/constants.ts'
+import { DEMO_READ_ONLY_MESSAGE, isAllowedForDemo } from '@lib/demo.ts'
 import { verifyAccessToken } from '@lib/jwt.ts'
 import { getMaintenanceRefusal } from '@lib/maintenance.ts'
 import type { AuthRequest } from '@lib/types.ts'
+import { DEMO_READ_ONLY_CODE } from '@shigjetademy/shared/auth'
 
 export const authMiddleware = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const [scheme, token] = req.headers.authorization?.split(' ') ?? []
@@ -26,6 +28,9 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
   switch (user.status) {
     case 'ACTIVE': {
       req.user = user
+      if (user.is_demo && !isAllowedForDemo(req)) {
+        return res.status(403).json({ error: DEMO_READ_ONLY_MESSAGE, code: DEMO_READ_ONLY_CODE })
+      }
       const maintenanceMessage = await getMaintenanceRefusal(user)
       if (maintenanceMessage) {
         return res.status(503).json({ error: maintenanceMessage })

@@ -23,6 +23,7 @@ export const lecturersPageMessages = defineMessages({
     sentNewLink: ({ email }: { email: string | number }) => `Sent a new link to ${email}. The old one no longer works.`,
     withdrew: ({ email }: { email: string | number }) => `Withdrew the invitation to ${email}.`,
     addLecturerButton: 'Add lecturer',
+    subtitle: (organization: string) => `${organization} · teaching staff`,
   },
   sq: {
     lecturers: "Ligjëruesit",
@@ -46,5 +47,6 @@ export const lecturersPageMessages = defineMessages({
     sentNewLink: ({ email }: { email: string | number }) => `U dërgua një lidhje e re te ${email}. E vjetra nuk funksionon më.`,
     withdrew: ({ email }: { email: string | number }) => `U tërhoq ftesa për ${email}.`,
     addLecturerButton: 'Shto ligjërues',
+    subtitle: (organization: string) => `${organization} · stafi mësimdhënës`,
   },
 })

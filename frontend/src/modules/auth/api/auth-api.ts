@@ -3,6 +3,7 @@ import type {
   AuthTokens,
   AuthUser,
   ChangePasswordInput,
+  DemoLoginInput,
   ForgotPasswordInput,
   LoginUserInput,
   LoginUserResponse,
@@ -18,6 +19,7 @@ import type {
 
 export const authApi = {
   login: (payload: LoginUserInput) => apiClient.post<LoginUserResponse, LoginUserInput>('/auth/login', payload),
+  demoLogin: (payload: DemoLoginInput) => apiClient.post<LoginUserResponse, DemoLoginInput>('/auth/demo', payload),
   register: (payload: RegisterUserInput) => apiClient.post<RegisterUserResponse, RegisterUserInput>('/auth/register', payload),
   verifyEmail: (payload: VerifyEmailInput) => apiClient.post<LoginUserResponse, VerifyEmailInput>('/auth/verify-email', payload),
   resendVerification: (payload: ResendVerificationInput) => apiClient.post<unknown, ResendVerificationInput>('/auth/resend-verification', payload),

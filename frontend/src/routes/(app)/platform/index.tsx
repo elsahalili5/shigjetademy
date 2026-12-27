@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, MonitorPlay } from 'lucide-react'
 import { PageHeader } from '#/components/PageHeader'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useTitle } from '#/lib/use-title'
@@ -52,7 +52,25 @@ function PlatformPage() {
           </>
         }
         intro={m.intro}
-      />
+      >
+        <div className="flex flex-col items-center gap-3">
+          <Link
+            className="button group relative min-h-14 gap-2.5 bg-green px-7 text-[1.12rem] font-bold text-navy shadow-[0_0_0_6px_rgba(31,176,139,0.18),0_18px_40px_-14px_rgba(31,176,139,0.7)] transition-[background-color,box-shadow,scale] duration-200 ease-out hover:bg-[#2bc29b] hover:shadow-[0_0_0_9px_rgba(31,176,139,0.22),0_22px_44px_-14px_rgba(31,176,139,0.8)] active:scale-[0.97] motion-reduce:transition-none"
+            to="/live-demo"
+          >
+            <MonitorPlay size={20} strokeWidth={2.1} aria-hidden="true" />
+            {m.openLiveDemo}
+            <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
+          </Link>
+          <p className="text-center text-[0.95rem] text-balance text-on-navy-2">
+            <span className="relative mr-2 inline-flex size-2.5 align-[0.05em]" aria-hidden="true">
+              <span className="absolute inline-flex size-full rounded-full bg-green opacity-70 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-green" />
+            </span>
+            {m.liveDemoNote}
+          </p>
+        </div>
+      </PageHeader>
 
       <section className="section shell pb-[clamp(96px,13vw,160px)]" aria-labelledby="modules-title">
         <div className="section-head" data-reveal>

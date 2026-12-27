@@ -25,7 +25,8 @@ import type {
   VerifyEmailInput,
 } from './auth.types.ts'
 import { DEFAULT_LOCALE, EMAIL_NOT_VERIFIED_CODE, RESET_LINK_INVALID_CODE } from '@shigjetademy/shared/auth'
-import type { Locale } from '@shigjetademy/shared/auth'
+import type { DemoLoginInput, Locale } from '@shigjetademy/shared/auth'
+import { DEMO_LOGIN_EMAILS } from '@lib/demo.ts'
 import { assertDeliverableEmail, hashToken, isResendTooSoon, sendPasswordReset, sendVerification } from './email-verification.ts'
 
 const MAX_FAILED_ATTEMPTS = 5
@@ -429,6 +430,13 @@ export const AuthService = {
     const user = await prisma.user.update({ where: { id: userId }, data: { avatar_url: avatarUrl }, select: safeUserSelect })
     await deleteAvatarFile(existing.avatar_url)
     return toSessionUser(user)
+  },
+
+  /** Signs a visitor in to the demo school as the role they picked; the demo login can look at everything and change nothing */
+  demoLogin: async ({ role }: DemoLoginInput): Promise<LoginUserResponse> => {
+    const user = await prisma.user.findFirst({ where: { email: DEMO_LOGIN_EMAILS[role], is_demo: true, status: 'ACTIVE' }, select: safeUserSelect })
+    if (!user) throw new HttpError(404, 'The demo isn’t available right now.')
+    return { user: toSessionUser(user), ...(await issueTokens({ userId: user.id, session: startSession() })) }
   },
 
   /** Saves the language the person reads the app in, so their emails come in it too */

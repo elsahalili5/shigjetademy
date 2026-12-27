@@ -27,7 +27,7 @@ export function InboxPage({ organizationId, organizationName, conversationId, on
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={MessageSquare} title={m.inbox} subtitle={`${organizationName} · private messages`} />
+      <DashboardPageHeader icon={MessageSquare} title={m.inbox} subtitle={m.subtitle(organizationName)} />
       <div className="px-[clamp(20px,3.4vw,44px)] pb-5">
         <TableAddButton label={m.newMessage} onClick={() => dialogRef.current?.showModal()} />
       </div>

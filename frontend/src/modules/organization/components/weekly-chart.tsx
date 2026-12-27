@@ -1,7 +1,8 @@
 import { useMessages } from '#/lib/i18n'
 import { weeklyChartMessages } from './weekly-chart.messages'
+import { createDateFormat } from '#/lib/i18n'
 // Weeks start at midnight UTC, so a local time zone behind UTC would label the day before
-const weekFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const WEEK_FORMAT = { day: 'numeric', month: 'short', timeZone: 'UTC' } as const satisfies Intl.DateTimeFormatOptions
 
 const CHART_HEIGHT = 160
 const BAR_GAP = 8
@@ -20,7 +21,7 @@ export function WeeklyChart({ metricLabel, weeks }: WeeklyChartProps) {
   const m = useMessages(weeklyChartMessages)
   const highest = Math.max(1, ...weeks.map((week) => week.count))
   const width = weeks.length * (BAR_WIDTH + BAR_GAP) - BAR_GAP
-  const summary = weeks.map((week) => `${weekFormat.format(new Date(week.week_start))}: ${week.count}`).join(', ')
+  const summary = weeks.map((week) => `${createDateFormat(WEEK_FORMAT).format(new Date(week.week_start))}: ${week.count}`).join(', ')
 
   return (
     <figure className="mt-5">
@@ -48,7 +49,7 @@ export function WeeklyChart({ metricLabel, weeks }: WeeklyChartProps) {
         })}
       </svg>
       <figcaption className="mt-2 flex justify-between text-[0.85rem] text-ink-3">
-        <span>{weeks[0] ? weekFormat.format(new Date(weeks[0].week_start)) : ''}</span>
+        <span>{weeks[0] ? createDateFormat(WEEK_FORMAT).format(new Date(weeks[0].week_start)) : ''}</span>
         <span>{m.thisWeek}</span>
       </figcaption>
     </figure>

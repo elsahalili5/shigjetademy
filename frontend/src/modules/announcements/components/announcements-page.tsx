@@ -28,7 +28,7 @@ export function AnnouncementsPage({ organizationId, organizationName, role }: An
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={Megaphone} title={m.announcements} subtitle={`${organizationName} · official notices`} />
+      <DashboardPageHeader icon={Megaphone} title={m.announcements} subtitle={m.subtitle(organizationName)} />
       {canWrite ? (
         <div className="px-[clamp(20px,3.4vw,44px)] pb-5">
           <TableAddButton label={m.newAnnouncement} onClick={() => dialogRef.current?.showModal()} />

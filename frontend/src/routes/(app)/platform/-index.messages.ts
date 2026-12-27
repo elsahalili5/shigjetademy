@@ -2,6 +2,8 @@ import { defineMessages } from '#/lib/i18n'
 
 export const platformPageMessages = defineMessages({
   en: {
+    openLiveDemo: 'Open the live demo',
+    liveDemoNote: 'A real sample school · No account needed · Ready in seconds',
     pageTitle: "Platform · Shigjetademy",
     intro: "Enrolment, timetables, attendance, fees, grades and messages share the same students and the same classes, so every step feeds the next.",
     modulesTitle: "Every module in the dashboard.",
@@ -15,6 +17,8 @@ export const platformPageMessages = defineMessages({
     open: (name: string) => `Open ${name}`,
   },
   sq: {
+    openLiveDemo: 'Hapni demon live',
+    liveDemoNote: 'Një shkollë e vërtetë shembull · Pa llogari · Gati për pak sekonda',
     pageTitle: "Platforma · Shigjetademy",
     intro: "Regjistrimi, oraret, prezenca, pagesat, notat dhe mesazhet ndajnë të njëjtët nxënës dhe të njëjtat klasa, që çdo hap të ushqejë tjetrin.",
     modulesTitle: "Çdo modul në panel.",

@@ -2,6 +2,7 @@
 // Dates are worked out from today, so the demo always looks current. It runs once: when the demo owner exists it does nothing.
 import bcrypt from 'bcrypt'
 import type { AttendanceStatus, MemberRole, Permission, Weekday } from '../src/generated/prisma/enums.ts'
+import { DEMO_EMAIL_DOMAIN } from '@shigjetademy/shared/auth'
 import { todayIn } from '@shigjetademy/shared/calendar-day'
 import { splitPayment } from '@shigjetademy/shared/money'
 import { addDays, toDate, toTime } from '../src/lib/calendar-day.ts'
@@ -12,7 +13,7 @@ import { syncAllStudentAccess } from '../src/modules/payments/student-access.ser
 const BCRYPT_ROUNDS = 10
 const TIME_ZONE = 'Europe/Belgrade'
 const CURRENCY = 'EUR'
-const DEMO_DOMAIN = 'demo.shigjetademy.com'
+const DEMO_DOMAIN = DEMO_EMAIL_DOMAIN
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 const MS_PER_HOUR = 60 * 60 * 1000
 
@@ -108,7 +109,7 @@ const getAcademicYear = (today: string) => {
 }
 
 const createUser = async ({ email, first_name, last_name, passwordHash }: { email: string; first_name: string; last_name: string; passwordHash: string }) =>
-  prisma.user.create({ data: { email, first_name, last_name, password_hash: passwordHash, status: 'ACTIVE', email_confirmed: true } })
+  prisma.user.create({ data: { email, first_name, last_name, password_hash: passwordHash, status: 'ACTIVE', email_confirmed: true, is_demo: true } })
 
 const addMember = ({ organizationId, userId, role, permissions = [] }: { organizationId: string; userId: string; role: MemberRole; permissions?: Permission[] }) =>
   prisma.membership.create({ data: { organization_id: organizationId, user_id: userId, role, permissions } })

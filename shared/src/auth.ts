@@ -41,6 +41,20 @@ export const DEFAULT_LOCALE: Locale = 'en'
 
 const localeSchema = z.enum(LOCALES)
 
+/** The demo school's logins anyone can open from the website; they can look at everything and change nothing */
+export const DEMO_ROLES = ['owner', 'lecturer', 'student', 'guardian'] as const
+
+export type DemoRole = (typeof DEMO_ROLES)[number]
+
+export const DEMO_EMAIL_DOMAIN = 'demo.shigjetademy.com'
+
+/** The refusal a demo login gets for anything that would change data */
+export const DEMO_READ_ONLY_CODE = 'DEMO_READ_ONLY'
+
+export const demoLoginSchema = z.object({
+  role: z.enum(DEMO_ROLES),
+})
+
 const NAME_MAX = 80
 // bcrypt only reads the first 72 bytes; letters like ë take two
 const PASSWORD_MAX_BYTES = 72
@@ -113,6 +127,7 @@ export const logoutSchema = z.object({
 
 export type RegisterUserInput = z.infer<typeof userRegisterSchema>
 export type LoginUserInput = z.infer<typeof userLoginSchema>
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 export type UpdateLocaleInput = z.infer<typeof updateLocaleSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
@@ -136,6 +151,8 @@ export type AuthUser = {
   email_confirmed: boolean
   avatar_url: string | null
   locale: Locale
+  /** A demo school login: everything shows, nothing saves */
+  is_demo: boolean
   created_at: string
   user_roles: { role: { name: string } }[]
   memberships: {

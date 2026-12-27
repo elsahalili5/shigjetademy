@@ -294,6 +294,8 @@ model User {
   avatar_url          String?
   /// The language the person chose in the app; their emails are written in it
   locale              Locale    @default(en)
+  /// A login of the demo school the website opens for visitors; it can read everything and change nothing
+  is_demo             Boolean   @default(false)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt

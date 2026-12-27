@@ -8,6 +8,7 @@ export const discussionsPageMessages = defineMessages({
     yourTopics: "Your topics",
     topic: "Topic",
     newTopic: 'New topic',
+    subtitle: (organization: string) => `${organization} · conversations in your groups and courses`,
   },
   sq: {
     groupsDiscussions: "Grupet & diskutimet",
@@ -16,5 +17,6 @@ export const discussionsPageMessages = defineMessages({
     yourTopics: "Temat tuaja",
     topic: "Tema",
     newTopic: 'Temë e re',
+    subtitle: (organization: string) => `${organization} · biseda në grupet dhe kurset tuaja`,
   },
 })

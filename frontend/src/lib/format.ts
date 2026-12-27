@@ -1,5 +1,6 @@
 import type { DateFormat } from '@shigjetademy/shared/organization-settings'
-import { getIntlLocale, getLocale } from '#/lib/i18n'
+import { createDateFormat, getLocale } from '#/lib/i18n'
+import type { DateFormatter } from '#/lib/i18n'
 
 const FORMAT_OPTIONS = {
   date: { day: 'numeric', month: 'short', year: 'numeric' },
@@ -10,14 +11,14 @@ const FORMAT_OPTIONS = {
   lessonDay: { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>
 
-const formatters = new Map<string, Intl.DateTimeFormat>()
+const formatters = new Map<string, DateFormatter>()
 
 /** One formatter per kind and language, made on first use */
 const formatterFor = (kind: keyof typeof FORMAT_OPTIONS) => {
   const key = `${getLocale()}:${kind}`
   const cached = formatters.get(key)
   if (cached) return cached
-  const formatter = new Intl.DateTimeFormat(getIntlLocale(), FORMAT_OPTIONS[kind])
+  const formatter = createDateFormat(FORMAT_OPTIONS[kind])
   formatters.set(key, formatter)
   return formatter
 }
@@ -37,7 +38,7 @@ export const formatTime = (iso: string) => formatterFor('time').format(new Date(
 export const formatDay = (day: string) => formatterFor('day').format(toUtcDate(day))
 
 type WriteInOrderParams = {
-  formatter: Intl.DateTimeFormat
+  formatter: DateFormatter
   date: Date
   order: DateFormat
 }

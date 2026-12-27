@@ -18,6 +18,7 @@ import { Route as appContactRouteImport } from './routes/(app)/contact'
 import { Route as appFeaturesRouteImport } from './routes/(app)/features'
 import { Route as appGuideRouteImport } from './routes/(app)/guide'
 import { Route as appHomeRouteImport } from './routes/(app)/home'
+import { Route as appLiveDemoRouteImport } from './routes/(app)/live-demo'
 import { Route as appPricingRouteImport } from './routes/(app)/pricing'
 import { Route as appPrivacyRouteImport } from './routes/(app)/privacy'
 import { Route as appResourcesRouteImport } from './routes/(app)/resources'
@@ -125,6 +126,11 @@ const appGuideRoute = appGuideRouteImport.update({
 const appHomeRoute = appHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appLiveDemoRoute = appLiveDemoRouteImport.update({
+  id: '/live-demo',
+  path: '/live-demo',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appPricingRoute = appPricingRouteImport.update({
@@ -476,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/features': typeof appFeaturesRoute
   '/guide': typeof appGuideRoute
   '/home': typeof appHomeRoute
+  '/live-demo': typeof appLiveDemoRoute
   '/pricing': typeof appPricingRoute
   '/privacy': typeof appPrivacyRoute
   '/resources': typeof appResourcesRoute
@@ -549,6 +556,7 @@ export interface FileRoutesByTo {
   '/features': typeof appFeaturesRoute
   '/guide': typeof appGuideRoute
   '/home': typeof appHomeRoute
+  '/live-demo': typeof appLiveDemoRoute
   '/pricing': typeof appPricingRoute
   '/privacy': typeof appPrivacyRoute
   '/resources': typeof appResourcesRoute
@@ -626,6 +634,7 @@ export interface FileRoutesById {
   '/(app)/features': typeof appFeaturesRoute
   '/(app)/guide': typeof appGuideRoute
   '/(app)/home': typeof appHomeRoute
+  '/(app)/live-demo': typeof appLiveDemoRoute
   '/(app)/pricing': typeof appPricingRoute
   '/(app)/privacy': typeof appPrivacyRoute
   '/(app)/resources': typeof appResourcesRoute
@@ -702,6 +711,7 @@ export interface FileRouteTypes {
     | '/features'
     | '/guide'
     | '/home'
+    | '/live-demo'
     | '/pricing'
     | '/privacy'
     | '/resources'
@@ -775,6 +785,7 @@ export interface FileRouteTypes {
     | '/features'
     | '/guide'
     | '/home'
+    | '/live-demo'
     | '/pricing'
     | '/privacy'
     | '/resources'
@@ -851,6 +862,7 @@ export interface FileRouteTypes {
     | '/(app)/features'
     | '/(app)/guide'
     | '/(app)/home'
+    | '/(app)/live-demo'
     | '/(app)/pricing'
     | '/(app)/privacy'
     | '/(app)/resources'
@@ -991,6 +1003,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof appHomeRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/live-demo': {
+      id: '/(app)/live-demo'
+      path: '/live-demo'
+      fullPath: '/live-demo'
+      preLoaderRoute: typeof appLiveDemoRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/pricing': {
@@ -1456,6 +1475,7 @@ interface appRouteRouteChildren {
   appFeaturesRoute: typeof appFeaturesRoute
   appGuideRoute: typeof appGuideRoute
   appHomeRoute: typeof appHomeRoute
+  appLiveDemoRoute: typeof appLiveDemoRoute
   appPricingRoute: typeof appPricingRoute
   appPrivacyRoute: typeof appPrivacyRoute
   appResourcesRoute: typeof appResourcesRoute
@@ -1471,6 +1491,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appFeaturesRoute: appFeaturesRoute,
   appGuideRoute: appGuideRoute,
   appHomeRoute: appHomeRoute,
+  appLiveDemoRoute: appLiveDemoRoute,
   appPricingRoute: appPricingRoute,
   appPrivacyRoute: appPrivacyRoute,
   appResourcesRoute: appResourcesRoute,

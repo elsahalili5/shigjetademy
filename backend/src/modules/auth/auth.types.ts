@@ -4,6 +4,7 @@ import type { AuthTokens } from '@shigjetademy/shared/auth'
 export type {
   AuthTokens,
   ChangePasswordInput,
+  DemoLoginInput,
   ForgotPasswordInput,
   LoginUserInput,
   LogoutInput,
