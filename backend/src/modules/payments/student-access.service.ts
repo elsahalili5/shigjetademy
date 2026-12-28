@@ -15,12 +15,12 @@ import type { OpenInvoiceAmount } from './student-access-rules.ts'
 
 type Db = Prisma.TransactionClient | typeof prisma
 
-const openInvoicesSelect = { where: { status: 'OPEN' }, select: { due_date: true, amount_minor: true, currency: true } } as const satisfies Prisma.Student$invoicesArgs
+const openInvoicesSelect = { where: { status: 'OPEN' }, select: { due_date: true, amount_minor: true, credit_minor: true, currency: true } } as const satisfies Prisma.Student$invoicesArgs
 
-const toOpenInvoices = (invoices: Array<{ due_date: Date; amount_minor: number; currency: string }>): OpenInvoiceAmount[] =>
+const toOpenInvoices = (invoices: Array<{ due_date: Date; amount_minor: number; credit_minor: number; currency: string }>): OpenInvoiceAmount[] =>
   invoices.map((invoice) => {
     if (!isPaymentCurrency(invoice.currency)) throw new Error(`Unsupported currency ${invoice.currency}`)
-    return { due_date: toDay(invoice.due_date), amount_minor: invoice.amount_minor, currency: invoice.currency }
+    return { due_date: toDay(invoice.due_date), amount_minor: invoice.amount_minor - invoice.credit_minor, currency: invoice.currency }
   })
 
 type SyncStudentAccessParams = {

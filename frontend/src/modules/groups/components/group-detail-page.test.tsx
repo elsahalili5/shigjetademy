@@ -294,6 +294,71 @@ describe('GroupDetailPage: withdrawing and moving', () => {
     expect(dialog).not.toBeVisible()
   })
 
+  it('says there is nothing to carry over once the period paid for is fully used, and sends no credit', async () => {
+    signInAsOwner()
+    serveGroup()
+    serveActiveGroups()
+    let sent: unknown
+    server.use(
+      http.get(`${GROUPS_PATH}/${GROUP_A.id}/enrolments/${ARTA_IN_A.id}/credit`, () =>
+        HttpResponse.json({ data: { amount_minor: 0, currency: 'EUR', lines: [{ invoice_id: 'inv-dec', description: 'Mathematics · Group A · December 2026', amount_minor: 10000, period_start: '2026-12-01', period_end: '2026-12-31', total_days: 31, unused_days: 0, credit_minor: 0 }] } }),
+      ),
+      http.post(`${GROUPS_PATH}/${GROUP_A.id}/enrolments/${ARTA_IN_A.id}/move`, async ({ request }) => {
+        sent = groupMoveSchema.parse(await request.json())
+        return HttpResponse.json({ data: { ...ARTA_IN_A, id: 'e0000000-0000-4000-8000-000000000009', enrolled_on: '2026-11-03' } }, { status: 201 })
+      }),
+    )
+    const { user } = renderRoute(GROUP_PAGE_PATH)
+
+    await user.click(await within(await studentsSection()).findByRole('button', { name: 'Move Arta Gashi' }))
+    const dialog = screen.getByRole('dialog', { name: 'Move Arta Gashi' })
+    await user.selectOptions(within(dialog).getByLabelText('Group'), await within(dialog).findByRole('option', { name: 'Group B · Physics · 2026–27 · 3/20' }))
+
+    expect(within(dialog).getByText('The period paid for is fully used, so there is nothing to carry over as credit.')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('Keep as credit (EUR)')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Move student' }))
+    await screen.findByText('Moved Arta Gashi to Group B.')
+    expect(sent).toEqual({ group_id: GROUP_B.id })
+  })
+
+  it('offers the unused part of the running period as credit for the new course, up to that amount', async () => {
+    signInAsOwner()
+    serveGroup()
+    serveActiveGroups()
+    let sent: unknown
+    server.use(
+      http.get(`${GROUPS_PATH}/${GROUP_A.id}/enrolments/${ARTA_IN_A.id}/credit`, () => HttpResponse.json({ data: { amount_minor: 10000, currency: 'EUR', lines: [{ invoice_id: 'inv-jan', description: 'Mathematics · Group A · January 2027', amount_minor: 10000, period_start: '2027-01-01', period_end: '2027-01-31', total_days: 31, unused_days: 31, credit_minor: 10000 }] } })),
+      http.post(`${GROUPS_PATH}/${GROUP_A.id}/enrolments/${ARTA_IN_A.id}/move`, async ({ request }) => {
+        sent = groupMoveSchema.parse(await request.json())
+        return HttpResponse.json({ data: { ...ARTA_IN_A, id: 'e0000000-0000-4000-8000-000000000009', enrolled_on: '2026-11-03', credit: { created_minor: 4000, applied_minor: 3000, paid_invoices: 1, part_paid_invoices: 0, left_minor: 1000, currency: 'EUR' } } }, { status: 201 })
+      }),
+    )
+    const { user } = renderRoute(GROUP_PAGE_PATH)
+
+    await user.click(await within(await studentsSection()).findByRole('button', { name: 'Move Arta Gashi' }))
+    const dialog = screen.getByRole('dialog', { name: 'Move Arta Gashi' })
+    expect(within(dialog).queryByLabelText('Keep as credit (EUR)')).not.toBeInTheDocument()
+    await user.selectOptions(within(dialog).getByLabelText('Group'), await within(dialog).findByRole('option', { name: 'Group B · Physics · 2026–27 · 3/20' }))
+
+    expect(within(dialog).getByText(`Unused from ${GROUP_A.course.name}: €100.00`)).toBeInTheDocument()
+    expect(within(dialog).getByText('Mathematics · Group A · January 2027: €100.00 paid, 31 of 31 days left, €100.00')).toBeInTheDocument()
+    const credit = within(dialog).getByLabelText('Keep as credit (EUR)')
+    expect(credit).toHaveValue('100.00')
+    await user.clear(credit)
+    await user.type(credit, '150')
+    await user.click(within(dialog).getByRole('button', { name: 'Move student' }))
+    expect(await within(dialog).findByText('Enter an amount from 0 to €100.00.')).toBeInTheDocument()
+    expect(sent).toBeUndefined()
+
+    await user.clear(credit)
+    await user.type(credit, '40')
+    await user.click(within(dialog).getByRole('button', { name: 'Move student' }))
+
+    // The new credit paid an open invoice straight away, and the rest waits for the next ones
+    expect(await screen.findByText('Moved Arta Gashi to Group B. €30.00 of credit paid 1 open invoice. €10.00 of credit is kept for the next invoices.')).toBeInTheDocument()
+    expect(sent).toEqual({ group_id: GROUP_B.id, credit_minor: 4000 })
+  })
+
   it('shows why a move is refused and leaves the dialog open', async () => {
     signInAsOwner()
     serveGroup()
@@ -701,9 +766,9 @@ describe('GroupDetailPage: rescheduled lessons', () => {
 
 const lessonsSection = () => screen.findByRole('region', { name: 'Lessons' })
 
-const PLANNED: LessonPlan = { group_id: GROUP_A.id, date: '2026-11-16', start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: 'Fractions', covered: null, can_edit_covered: false }
+const PLANNED: LessonPlan = { group_id: GROUP_A.id, date: '2026-11-16', start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: 'Fractions', covered: null, can_edit_covered: false, can_edit: false }
 
-const COVERED: LessonPlan = { group_id: GROUP_A.id, date: '2026-11-02', start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: 'Covered addition', can_edit_covered: true }
+const COVERED: LessonPlan = { group_id: GROUP_A.id, date: '2026-11-02', start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: 'Covered addition', can_edit_covered: true, can_edit: false }
 
 describe('GroupDetailPage: lessons', () => {
   beforeEach(() => {

@@ -36,6 +36,7 @@ const PAID_INVOICE: Invoice = {
   id: 'invoice-1',
   description: 'Mathematics · Course fee',
   amount_minor: 10000,
+  credit_minor: 0,
   currency: 'EUR',
   due_date: '2026-11-17',
   status: 'PAID',
@@ -47,6 +48,7 @@ const PAID_INVOICE: Invoice = {
   is_overdue: false,
   has_pending_payment: false,
   refunded_minor: 0,
+  refundable_minor: 10000,
 }
 
 const OPEN_INVOICE: Invoice = { ...PAID_INVOICE, id: 'invoice-2', status: 'OPEN', paid_at: null, student: { id: 'student-2', first_name: 'Besa', last_name: 'Gashi' } }
@@ -149,6 +151,31 @@ describe('The institution’s payments', () => {
     await vi.waitFor(() => expect(isVoided).toBe(true))
   })
 
+  it('lists students with credit and refunds it after a second click', async () => {
+    serveOwner()
+    let refundedFor = ''
+    server.use(
+      http.get('*/api/organizations/org-1/payments/credits', () =>
+        HttpResponse.json({ data: refundedFor ? [] : [{ student: { id: 'student-1', first_name: 'Arta', last_name: 'Gashi', student_number: 'STU-1' }, amount_minor: 7000, currency: 'EUR' }] }),
+      ),
+      http.post('*/api/organizations/org-1/students/:studentId/credit/refund', ({ params }) => {
+        refundedFor = String(params.studentId)
+        return HttpResponse.json({ data: { refunded_minor: 7000, failed_minor: 0 } }, { status: 201 })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/payments')
+
+    await user.click(await screen.findByRole('tab', { name: 'Credit' }))
+    const list = await screen.findByRole('list', { name: 'Students with credit' })
+    expect(within(list).getByRole('listitem')).toHaveTextContent('€70.00')
+    await user.click(within(list).getByRole('button', { name: 'Refund the credit of Arta Gashi' }))
+    await user.click(within(within(list).getByRole('group', { name: 'Refund the credit of Arta Gashi' })).getByRole('button', { name: 'Refund' }))
+
+    expect(await screen.findByText('€70.00 refunded.')).toBeInTheDocument()
+    expect(screen.getByText('No student has credit')).toBeInTheDocument()
+    expect(refundedFor).toBe('student-1')
+  })
+
   it('sends a school admin without the permission back to their dashboard', async () => {
     const admin: AuthUser['memberships'] = [{ ...OWNER_MEMBERSHIPS[0], role: 'ADMIN', permissions: ['MANAGE_STUDENTS'], organization: { ...OWNER_MEMBERSHIPS[0].organization, ...DEFAULT_SETTINGS } }]
     signInAs(buildUser({ memberships: admin }))
@@ -164,6 +191,10 @@ describe('The platform’s payments', () => {
     organizations: [
       { organization: { id: 'org-1', name: 'Oxford Academy' }, totals: [{ ...TOTALS[0], collected_minor: 15000, refunded_minor: 0, fee_minor: 450, payable_minor: 14550 }] },
       { organization: { id: 'org-2', name: 'Yllka Kindergarten' }, totals: [{ ...TOTALS[0], collected_minor: 5000, refunded_minor: 2500, fee_minor: 75, payable_minor: 2425 }] },
+    ],
+    months: [
+      { month: '2026-12', totals: [...TOTALS] },
+      { month: '2026-11', totals: [] },
     ],
   }
 
@@ -181,6 +212,9 @@ describe('The platform’s payments', () => {
     expect(within(totals).getByText('Owed to institutions')).toBeInTheDocument()
     const breakdown = await screen.findByRole('table', { name: 'Commission by institution' })
     expect(within(breakdown).getByRole('row', { name: /Yllka Kindergarten/ })).toHaveTextContent('€0.75')
+    const byMonth = screen.getByRole('table', { name: 'Commission by month' })
+    expect(within(byMonth).getByRole('row', { name: /December 2026/ })).toHaveTextContent('€5.25')
+    expect(within(byMonth).getByRole('row', { name: /November 2026/ })).toHaveTextContent('–')
     expect(within(await screen.findByRole('table', { name: 'Transactions' })).getAllByText('Oxford Academy')).toHaveLength(2)
   })
 })

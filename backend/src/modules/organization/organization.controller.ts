@@ -5,9 +5,11 @@ import { OrganizationService } from './organization.service.ts'
 import type {
   CreateOrganizationInput,
   MembershipParam,
+  MessageOwnerInput,
   OrganizationIdParam,
   UpdateMemberInput,
   UpdateOrganizationProfileInput,
+  UpdateOrganizationSectorInput,
   UpdateOrganizationStatusInput,
 } from './organization.types.ts'
 
@@ -62,6 +64,27 @@ export const OrganizationController = {
     }
   },
 
+  listOwnerMessages: async (_req: AuthRequest, res: Response) => {
+    try {
+      return res.status(200).json({ data: await OrganizationService.listOwnerMessages() })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the sent messages' })
+    }
+  },
+
+  messageOwner: async (req: AuthRequest & TypedRequest<MessageOwnerInput, OrganizationIdParam>, res: Response) => {
+    try {
+      const actorId = req.user?.id
+      if (!actorId) {
+        return res.status(401).json({ error: 'Unauthorized' })
+      }
+      const result = await OrganizationService.messageOwner({ organizationId: req.params.organizationId, actorId, data: req.body })
+      return res.status(201).json({ data: result })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to send the message' })
+    }
+  },
+
   updateOrganizationStatus: async (req: UpdateOrganizationStatusRequest, res: Response) => {
     try {
       const actorId = req.user?.id
@@ -76,6 +99,19 @@ export const OrganizationController = {
       return res.status(200).json({ data: organization })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to update client' })
+    }
+  },
+
+  updateOrganizationSector: async (req: AuthRequest & TypedRequest<UpdateOrganizationSectorInput, OrganizationIdParam>, res: Response) => {
+    try {
+      const actorId = req.user?.id
+      if (!actorId) {
+        return res.status(401).json({ error: 'Unauthorized' })
+      }
+      const organization = await OrganizationService.updateOrganizationSector({ organizationId: req.params.organizationId, actorId, data: req.body })
+      return res.status(200).json({ data: organization })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to change the client' })
     }
   },
 

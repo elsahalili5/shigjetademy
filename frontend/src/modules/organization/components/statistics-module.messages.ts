@@ -2,7 +2,7 @@ import { defineMessages } from '#/lib/i18n'
 
 export const statisticsModuleMessages = defineMessages({
   en: {
-    statistics: "Statistics",
+    statistics: "Overview",
     organizationsAndPeopleAcross: "Organizations and people across Shigjetademy",
     organizations: "Organizations",
     newThisMonth: "New this month",
@@ -21,7 +21,7 @@ export const statisticsModuleMessages = defineMessages({
     acrossEvery: 'Across every organization',
   },
   sq: {
-    statistics: "Statistikat",
+    statistics: "Përmbledhja",
     organizationsAndPeopleAcross: "Organizatat dhe njerëzit në Shigjetademy",
     organizations: "Organizatat",
     newThisMonth: "Të reja këtë muaj",

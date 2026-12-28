@@ -7,6 +7,8 @@ import { HttpError } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
 import { logPaymentActivity } from './payment-activity.ts'
 import { getPaymentProvider } from './provider-registry.ts'
+import type { PaymentProvider } from './payment-provider.ts'
+import { getCreditBalances, getInvoiceRefundableMinor, lockStudent, pickCreditRefundSources } from './student-credit.ts'
 
 type RefundInvoiceParams = {
   organizationId: string
@@ -37,15 +39,18 @@ const reserveRefund = ({ organizationId, invoiceId, requestedByUserId, amountMin
     if (!payment) throw new HttpError(404, 'There is no payment on this invoice to refund.')
     if (!payment.provider_payment_id) throw new HttpError(409, 'This payment can’t be refunded online.')
     await lockPayment(tx, payment.id)
-    const refundable = payment.amount_minor - (await sumRefunds({ tx, paymentId: payment.id, statuses: ['PENDING', 'SUCCEEDED'] }))
-    if (refundable <= 0) throw new HttpError(409, 'This payment has already been refunded in full.')
+    const paidBack = await sumRefunds({ tx, paymentId: payment.id, statuses: ['PENDING', 'SUCCEEDED'] })
+    if (paidBack >= payment.amount_minor) throw new HttpError(409, 'This payment has already been refunded in full.')
+    // What became the student's credit when they moved course is refunded from their credit, so it is never given back twice
+    const refundable = await getInvoiceRefundableMinor({ db: tx, invoiceId, paymentMinor: payment.amount_minor })
+    if (refundable <= 0) throw new HttpError(409, 'What’s left of this payment is the student’s credit. Refund it from their credit instead.')
     const amount = amountMinor ?? refundable
     if (amount > refundable) throw new HttpError(400, 'That is more than can still be refunded.')
     const refund = await tx.refund.create({ data: { organization_id: organizationId, payment_id: payment.id, invoice_id: invoiceId, amount_minor: amount, currency: payment.currency, reason, requested_by_user_id: requestedByUserId } })
     return { refund, payment: { id: payment.id, amount_minor: payment.amount_minor, providerPaymentId: payment.provider_payment_id } }
   })
 
-type Reserved = Awaited<ReturnType<typeof reserveRefund>>
+type Reserved = { refund: LedgerRefund & { id: string }; payment: { id: string; amount_minor: number; providerPaymentId: string } }
 
 type LedgerRefund = {
   id: string
@@ -128,17 +133,75 @@ export const refundInvoice = async (params: RefundInvoiceParams): Promise<Refund
   const provider = getPaymentProvider()
   if (!provider) throw new HttpError(503, 'Online payments aren’t set up yet.')
   const reserved = await reserveRefund(params)
+  const refundedMinor = await sendRefund({ provider, reserved })
+  if (refundedMinor === 'refused') throw new HttpError(502, 'The payment provider couldn’t process the refund. Nothing was refunded.')
+  return { id: reserved.refund.id, amount_minor: reserved.refund.amount_minor, refunded_minor: refundedMinor ?? reserved.refund.amount_minor }
+}
+
+/** Asks the provider for a reserved refund and records its answer. A refusal moves nothing, reverses no fee and keeps the attempt as failed. */
+const sendRefund = async ({ provider, reserved }: { provider: PaymentProvider; reserved: Reserved }) => {
   const { refund, payment } = reserved
   if (!isPaymentCurrency(refund.currency)) throw new Error(`Unsupported currency ${refund.currency}`)
-
   let providerRefundId: string
   try {
     providerRefundId = (await provider.createRefund({ refundId: refund.id, providerPaymentId: payment.providerPaymentId, amountMinor: refund.amount_minor, currency: refund.currency })).providerRefundId
   } catch (error) {
-    // The provider said no, so nothing moved and no fee is reversed; the attempt is kept as failed
     await prisma.refund.update({ where: { id: refund.id }, data: { status: 'FAILED', failure_reason: error instanceof Error ? error.message : 'The provider refused the refund.' } })
-    throw new HttpError(502, 'The payment provider couldn’t process the refund. Nothing was refunded.')
+    return 'refused' as const
   }
-  const refundedMinor = await settleRefund(reserved, providerRefundId)
-  return { id: refund.id, amount_minor: refund.amount_minor, refunded_minor: refundedMinor ?? refund.amount_minor }
+  return settleRefund(reserved, providerRefundId)
+}
+
+type RefundCreditParams = {
+  organizationId: string
+  studentId: string
+  requestedByUserId: string
+  /** Left out for all of the student's credit */
+  amountMinor?: number
+}
+
+export type CreditRefundResult = {
+  refunded_minor: number
+  /** Part of the refund the provider refused; that part stays as credit */
+  failed_minor: number
+}
+
+/** Reserves a refund of the student's credit under their lock: one refund per payment it came from, each with the credit row that takes it off the balance */
+const reserveCreditRefund = ({ organizationId, studentId, requestedByUserId, amountMinor }: RefundCreditParams) =>
+  prisma.$transaction(async (tx) => {
+    const student = await tx.student.findFirst({ where: { id: studentId, organization_id: organizationId }, select: { id: true } })
+    if (!student) throw new HttpError(404, 'Student not found')
+    await lockStudent(tx, studentId)
+    const balance = (await getCreditBalances({ db: tx, studentId }))[0]
+    if (!balance) throw new HttpError(409, 'This student has no credit to refund.')
+    const amount = amountMinor ?? balance.amount_minor
+    if (amount > balance.amount_minor) throw new HttpError(400, 'That is more than the student’s credit.')
+    const sources = await pickCreditRefundSources({ tx, studentId, currency: balance.currency, amountMinor: amount })
+    const reserved: Reserved[] = []
+    for (const source of sources) {
+      await lockPayment(tx, source.paymentId)
+      const refund = await tx.refund.create({
+        data: { organization_id: organizationId, payment_id: source.paymentId, invoice_id: source.invoiceId, amount_minor: source.amountMinor, currency: balance.currency, reason: 'Refund of the student’s credit', requested_by_user_id: requestedByUserId, from_credit: true },
+      })
+      await tx.studentCreditEntry.create({
+        data: { organization_id: organizationId, student_id: studentId, kind: 'REFUNDED', amount_minor: -source.amountMinor, currency: balance.currency, invoice_id: source.invoiceId, course_id: source.courseId, refund_id: refund.id, actor_id: requestedByUserId },
+      })
+      reserved.push({ refund, payment: { id: source.paymentId, amount_minor: source.paymentMinor, providerPaymentId: source.providerPaymentId } })
+    }
+    return reserved
+  })
+
+/** Gives the student's credit back to whoever paid, through the payments it came from. A part the provider refuses stays as credit. */
+export const refundCredit = async (params: RefundCreditParams): Promise<CreditRefundResult> => {
+  const provider = getPaymentProvider()
+  if (!provider) throw new HttpError(503, 'Online payments aren’t set up yet.')
+  const reserved = await reserveCreditRefund(params)
+  let refunded = 0
+  let failed = 0
+  for (const item of reserved) {
+    if ((await sendRefund({ provider, reserved: item })) === 'refused') failed += item.refund.amount_minor
+    else refunded += item.refund.amount_minor
+  }
+  if (refunded === 0) throw new HttpError(502, 'The payment provider couldn’t process the refund. Nothing was refunded.')
+  return { refunded_minor: refunded, failed_minor: failed }
 }

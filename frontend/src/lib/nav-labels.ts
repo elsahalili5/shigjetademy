@@ -31,7 +31,7 @@ const NAV_SQ: Record<string, string> = {
   Announcements: 'Njoftimet',
   'Groups & Discussions': 'Grupet & diskutimet',
   Clients: 'Klientët',
-  Statistics: 'Statistikat',
+  Messages: 'Mesazhet',
   Activity: 'Aktiviteti',
   Settings: 'Cilësimet',
 }

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import nodemailer from 'nodemailer'
 import type { Locale, MemberRole } from '@shigjetademy/shared/auth'
 import { INVITED_ROLE_PHRASES } from '@shigjetademy/shared/invitations'
@@ -10,6 +11,8 @@ export type OutgoingEmail = {
   subject: string
   text: string
   html: string
+  /** Images the HTML shows by cid, like the logo, sent inside the email so no image needs to be fetched from a website */
+  attachments?: { filename: string; path: string; cid: string }[]
 }
 
 export type MailTransport = (email: OutgoingEmail) => Promise<void>
@@ -57,9 +60,12 @@ export const setMailTransport = (next: MailTransport) => {
   transport = next
 }
 
+/** The logo every email shows at the top, inside the email itself; a small copy of the wordmark, shown at half size so it stays sharp */
+const LOGO = { cid: 'shigjetademy-logo', filename: 'shigjetademy.png', path: fileURLToPath(new URL('../../assets/email-logo.png', import.meta.url)) } as const
+
 const deliver = (email: OutgoingEmail) => {
   transport ??= createSmtpTransport()
-  return transport(email)
+  return transport({ ...email, attachments: [...(email.attachments ?? []), LOGO] })
 }
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as const
@@ -85,14 +91,57 @@ type EmailHtmlParams = {
   after: string[]
 }
 
-/** The one layout every email shares: paragraphs, a button, the link written out, then the closing lines */
+const FOOTER = { en: 'Shigjetademy · Built in Kosovo by Shigjeta LLC', sq: 'Shigjetademy · Ndërtuar në Kosovë nga Shigjeta LLC' } as const satisfies Record<Locale, string>
+
+// The site's colours, written out because email clients don't read CSS variables
+const EMAIL_COLORS = { page: '#eef1ea', card: '#ffffff', border: '#e1e7df', ink: '#142a3d', ink2: '#45596c', ink3: '#66788a', link: '#0f7d5f', button: '#142a3d' } as const
+
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+
+const paragraph = (html: string) => `<p style="margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: ${EMAIL_COLORS.ink}">${html}</p>`
+
+/**
+ * The one layout every email shares: the logo, a white card with the paragraphs, a button and the link written out, the closing lines, and a footer.
+ * Tables and inline styles, so it looks the same in Gmail, Outlook and phone mail apps.
+ */
 const toEmailHtml = ({ locale, before, beforeHtml = [], button, after }: EmailHtmlParams) => `<!doctype html>
 <html lang="${locale}">
-  <body style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2937">
-${[...before.map((line) => `    <p>${escapeHtml(line)}</p>`), ...beforeHtml.map((line) => `    <p>${line}</p>`)].join('\n')}
-    <p><a href="${escapeHtml(button.link)}" style="display: inline-block; padding: 12px 20px; background: #1f2937; color: #ffffff; text-decoration: none; border-radius: 6px">${escapeHtml(button.label)}</a></p>
-    <p>${OR_OPEN[locale]} <a href="${escapeHtml(button.link)}">${escapeHtml(button.link)}</a></p>
-${after.map((line) => `    <p>${escapeHtml(line)}</p>`).join('\n')}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body style="margin: 0; padding: 0; background: ${EMAIL_COLORS.page}; font-family: ${FONT}">
+    <div style="display: none; max-height: 0; overflow: hidden">${escapeHtml(before.at(-1) ?? '')}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: ${EMAIL_COLORS.page}">
+      <tr>
+        <td align="center" style="padding: 32px 12px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px">
+            <tr>
+              <td style="padding: 0 4px 20px">
+                <img src="cid:${LOGO.cid}" width="180" height="45" alt="Shigjetademy" style="display: block; width: 180px; height: 45px; border: 0" />
+              </td>
+            </tr>
+            <tr>
+              <td style="background: ${EMAIL_COLORS.card}; border: 1px solid ${EMAIL_COLORS.border}; border-radius: 16px; padding: 32px 28px">
+                ${[...before.map((line) => paragraph(escapeHtml(line))), ...beforeHtml.map(paragraph)].join('\n                ')}
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 8px 0 20px">
+                  <tr>
+                    <td style="border-radius: 999px; background: ${EMAIL_COLORS.button}">
+                      <a href="${escapeHtml(button.link)}" style="display: inline-block; padding: 14px 26px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 999px">${escapeHtml(button.label)}</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin: 0 0 24px; font-size: 13px; line-height: 1.5; color: ${EMAIL_COLORS.ink3}">${OR_OPEN[locale]} <a href="${escapeHtml(button.link)}" style="color: ${EMAIL_COLORS.link}; word-break: break-all">${escapeHtml(button.link)}</a></p>
+                ${after.map((line) => `<p style="margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: ${EMAIL_COLORS.ink2}">${escapeHtml(line)}</p>`).join('\n                ')}
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding: 20px 8px 0; font-size: 12px; line-height: 1.5; color: ${EMAIL_COLORS.ink3}">${escapeHtml(FOOTER[locale])}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`
 
@@ -284,6 +333,31 @@ export const sendPasswordResetEmail = ({ to, locale, firstName, link }: Password
   return deliver({ from: { name: SENDER_NAME, address }, to, replyTo: address, subject: copy.subject, text, html })
 }
 
+export type PlatformMessageEmail = {
+  to: string
+  locale: Locale
+  firstName: string
+  organizationName: string
+  subject: string
+  /** What the platform admin wrote; line breaks are kept as separate lines */
+  message: string
+  /** The platform admin, so a reply reaches them */
+  replyTo: string
+  link: string
+}
+
+/** A message from the Shigjetademy team to a school's owner */
+export const sendPlatformMessageEmail = ({ to, locale, firstName, organizationName, subject, message, replyTo, link }: PlatformMessageEmail) => {
+  const copy =
+    locale === 'sq'
+      ? { greeting: `Përshëndetje ${firstName},`, button: 'Hapni Shigjetademy', footnote: `Ky mesazh është nga ekipi i Shigjetademy për ${organizationName}. Përgjigjuni këtij emaili për t’iu përgjigjur.` }
+      : { greeting: `Hello ${firstName},`, button: 'Open Shigjetademy', footnote: `This message is from the Shigjetademy team about ${organizationName}. Reply to this email to answer.` }
+  const lines = message.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const text = [copy.greeting, '', ...lines, '', `${copy.button}: ${link}`, '', copy.footnote].join('\n')
+  const html = toEmailHtml({ locale, before: [copy.greeting, ...lines], button: { label: copy.button, link }, after: [copy.footnote] })
+  return deliver({ from: { name: SENDER_NAME, address: process.env.MAIL_FROM || DEFAULT_MAIL_FROM }, to, replyTo, subject, text, html })
+}
+
 export type AbsenceAlertEmail = {
   to: string
   /** The language the email is written in; the day arrives already formatted in it */
@@ -321,6 +395,44 @@ export const sendAbsenceAlertEmail = ({ to, locale, guardianFirstName, studentFi
           button: 'See attendance',
           closing: `If you weren’t expecting this, reply to this email to reach ${organizationName}.`,
           subject: `${studentFirstName} was absent: ${lesson}`,
+        }
+  const text = [copy.greeting, '', copy.lead, '', `${copy.see}: ${link}`, '', copy.closing].join('\n')
+  const html = toEmailHtml({ locale, before: [copy.greeting, copy.lead], button: { label: copy.button, link }, after: [copy.closing] })
+  return deliver({ from: { name: sentVia({ locale, sender: organizationName }), address: process.env.MAIL_FROM || DEFAULT_MAIL_FROM }, to, replyTo, subject: copy.subject, text, html })
+}
+
+type CertificateIssuedEmail = {
+  to: string
+  locale: Locale
+  /** Who reads it: the student themselves, or a parent */
+  firstName: string
+  studentFirstName: string
+  isForStudent: boolean
+  course: string
+  organizationName: string
+  replyTo: string
+  link: string
+}
+
+/** Tells a student, or their parent, that the school issued a certificate of completion they can open and download */
+export const sendCertificateIssuedEmail = ({ to, locale, firstName, studentFirstName, isForStudent, course, organizationName, replyTo, link }: CertificateIssuedEmail) => {
+  const copy =
+    locale === 'sq'
+      ? {
+          greeting: `Përshëndetje ${firstName},`,
+          lead: isForStudent ? `${organizationName} ju lëshoi një certifikatë përfundimi për ${course}. Urime!` : `${organizationName} i lëshoi ${studentFirstName} një certifikatë përfundimi për ${course}.`,
+          see: 'Hapeni dhe shkarkojeni si PDF',
+          button: 'Shihni certifikatën',
+          closing: `Për çdo pyetje, përgjigjuni këtij emaili për të kontaktuar ${organizationName}.`,
+          subject: isForStudent ? `Certifikata juaj për ${course}` : `Certifikata e ${studentFirstName} për ${course}`,
+        }
+      : {
+          greeting: `Hello ${firstName},`,
+          lead: isForStudent ? `${organizationName} issued you a certificate of completion for ${course}. Congratulations!` : `${organizationName} issued ${studentFirstName} a certificate of completion for ${course}.`,
+          see: 'Open it and download it as a PDF',
+          button: 'See the certificate',
+          closing: `If you have a question, reply to this email to reach ${organizationName}.`,
+          subject: isForStudent ? `Your certificate for ${course}` : `${studentFirstName}’s certificate for ${course}`,
         }
   const text = [copy.greeting, '', copy.lead, '', `${copy.see}: ${link}`, '', copy.closing].join('\n')
   const html = toEmailHtml({ locale, before: [copy.greeting, copy.lead], button: { label: copy.button, link }, after: [copy.closing] })

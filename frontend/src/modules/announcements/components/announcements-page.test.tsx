@@ -58,6 +58,47 @@ const serveOptions = (options: AnnouncementAudienceOptions) => server.use(http.g
 const PARENTS_EVENING = summary({ id: 'a-parents', title: 'Parents evening', is_unread: true })
 const SNOW_DAY = summary({ id: 'a-snow', title: 'Snow day', audience_kind: 'GROUP', group: { id: 'g-a', name: 'Group A' }, author: ARBEN, publish_at: '2026-11-09T12:00:00.000Z' })
 
+describe('announcements: filtering', () => {
+  it('finds by title or author, and narrows to unread ones', async () => {
+    signInWithRole('STUDENT')
+    serveList([PARENTS_EVENING, SNOW_DAY])
+    const { user } = renderRoute('/dashboard/announcements')
+    await screen.findByRole('list', { name: 'Announcements' })
+
+    await user.type(screen.getByLabelText('Search announcements'), 'hoxha')
+    expect(within(screen.getByRole('list', { name: 'Announcements' })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('Snow day')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Search announcements'))
+    await user.selectOptions(screen.getByLabelText('Show'), 'UNREAD')
+    expect(within(screen.getByRole('list', { name: 'Announcements' })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('Parents evening')).toBeInTheDocument()
+  })
+
+  it('offers status filters only to people who write announcements, and says when nothing matches', async () => {
+    signInWithRole('STUDENT')
+    serveList([PARENTS_EVENING])
+    const { user } = renderRoute('/dashboard/announcements')
+    await screen.findByRole('list', { name: 'Announcements' })
+
+    expect(within(screen.getByLabelText('Show')).getAllByRole('option').map((option) => option.textContent)).toEqual(['All', 'Unread'])
+    await user.type(screen.getByLabelText('Search announcements'), 'exam timetable')
+    expect(screen.getByText('No announcements match.')).toBeInTheDocument()
+  })
+
+  it('lets staff narrow to drafts', async () => {
+    signInWithRole('OWNER')
+    serveList([PARENTS_EVENING, summary({ id: 'a-draft', title: 'Exam timetable', status: 'DRAFT', publish_at: null, author: ELSA })])
+    const { user } = renderRoute('/dashboard/announcements')
+    await screen.findByRole('list', { name: 'Announcements' })
+
+    expect(within(screen.getByLabelText('Show')).getAllByRole('option').map((option) => option.textContent)).toEqual(['All', 'Unread', 'Published', 'Scheduled', 'Drafts', 'Archived'])
+    await user.selectOptions(screen.getByLabelText('Show'), 'DRAFT')
+    expect(within(screen.getByRole('list', { name: 'Announcements' })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('Exam timetable')).toBeInTheDocument()
+  })
+})
+
 describe('announcements: reading', () => {
   it('lists announcements with an unread dot, the audience, the author and when they went out', async () => {
     signInWithRole('STUDENT')

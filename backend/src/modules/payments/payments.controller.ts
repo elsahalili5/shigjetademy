@@ -9,7 +9,8 @@ import type { OrganizationIdParam } from '@modules/organization/organization.typ
 import { startCheckout } from './checkout.service.ts'
 import { getOrganizationSummary, getPlatformSummary, listTransactions } from './earnings.service.ts'
 import { listInvoices, voidInvoice } from './invoices.service.ts'
-import { refundInvoice } from './refunds.service.ts'
+import { refundCredit, refundInvoice } from './refunds.service.ts'
+import { getCreditBalances, listStudentsWithCredit } from './student-credit.ts'
 import { handlePaymentWebhook } from './payment-webhook.service.ts'
 import { getPaymentProvider } from './provider-registry.ts'
 import { getOwnStudentAccess, listOverdueStudents, syncStudentAccess } from './student-access.service.ts'
@@ -36,6 +37,12 @@ export const refundBodySchema = z.object({
   .default({})
 
 type InvoiceParam = z.infer<typeof invoiceParamSchema>
+
+export const studentCreditParamSchema = z.object({ organizationId: z.uuid('Invalid organization id'), studentId: z.uuid('Invalid student id') })
+
+export const creditRefundBodySchema = z.object({ amount_minor: z.number().int().min(1).max(MAX_AMOUNT_MINOR).optional() }).default({})
+
+type CreditRefundRequest = AuthRequest & TypedRequest<z.infer<typeof creditRefundBodySchema>, z.infer<typeof studentCreditParamSchema>>
 
 type ListRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam, z.infer<typeof listInvoicesQuerySchema>>
 
@@ -147,6 +154,46 @@ export const PaymentController = {
       return res.status(200).json({ data: access })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to fetch the access' })
+    }
+  },
+
+  // For staff with MANAGE_PAYMENTS: students with credit left from a move to another course
+  listStudentsWithCredit: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      return res.status(200).json({ data: await listStudentsWithCredit({ db: prisma, organizationId: req.params.organizationId }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the students with credit' })
+    }
+  },
+
+  refundCredit: async (req: CreditRefundRequest, res: Response) => {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const result = await refundCredit({ ...req.params, requestedByUserId: req.user.id, amountMinor: req.body.amount_minor })
+      return res.status(201).json({ data: result })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to refund the credit' })
+    }
+  },
+
+  // A student reads their own credit
+  getMyCredit: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const studentId = await findOwnStudentId({ organizationId: req.params.organizationId, userId: req.user.id })
+      return res.status(200).json({ data: studentId ? await getCreditBalances({ db: prisma, studentId }) : [] })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch your credit' })
+    }
+  },
+
+  // A parent reads their linked child's credit; the child was confirmed linked by the route's gate
+  getChildCredit: async (req: AuthRequest & TypedRequest<unknown, OrganizationIdParam>, res: Response) => {
+    try {
+      if (!req.childStudentId) return res.status(401).json({ error: 'Unauthorized' })
+      return res.status(200).json({ data: await getCreditBalances({ db: prisma, studentId: req.childStudentId }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the credit' })
     }
   },
 

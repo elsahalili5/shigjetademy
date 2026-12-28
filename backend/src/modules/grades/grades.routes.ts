@@ -36,8 +36,20 @@ router.get(`${GRADES}/students/:studentId/report`, authMiddleware, validateReque
 // A student's report card for a term: staff and lecturers for a student they report on, and the student for their own
 router.get(`${GRADES}/students/:studentId/report-card`, authMiddleware, validateRequestMiddleware(gradeStudentParamSchema, 'params'), usesGrades, reportQuery, GradeController.getReportCard)
 
+// The student's groups and whether each certificate was issued, for the student's page
+router.get(`${GRADES}/students/:studentId/certificates`, authMiddleware, validateRequestMiddleware(gradeStudentParamSchema, 'params'), usesGrades, GradeController.listCertificateStatuses)
+
 // A certificate of completion for one of the student's groups: the same staff and lecturers as the report card
 router.get(`${GRADES}/students/:studentId/certificates/:groupId`, authMiddleware, validateRequestMiddleware(certificateParamSchema, 'params'), usesGrades, GradeController.getCertificate)
+
+// Issuing is the school's: lecturers and staff with MANAGE_GRADES, for a student and group they report on (checked by the service)
+const issuesCertificates = requireOrganizationAccess({
+  isAllowed: (membership) => membership.role === 'LECTURER' || hasOrganizationPermission({ membership, permission: 'MANAGE_GRADES' }),
+})
+
+router.post(`${GRADES}/students/:studentId/certificates/:groupId/issue`, authMiddleware, validateRequestMiddleware(certificateParamSchema, 'params'), issuesCertificates, GradeController.issueCertificate)
+
+router.get('/:organizationId/me/certificates', authMiddleware, organizationParam, requireMembership(['STUDENT']), GradeController.listMyCertificates)
 
 router.get('/:organizationId/me/report-card', authMiddleware, organizationParam, requireMembership(['STUDENT']), reportQuery, GradeController.getMyReportCard)
 

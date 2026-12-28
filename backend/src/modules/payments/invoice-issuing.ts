@@ -9,6 +9,7 @@ import { NotificationEvents } from '@modules/notifications/notification-events.t
 import { planSelect, toCoursePayment } from './course-payment-plans.ts'
 import { getInvoiceSchedule } from './invoice-schedule.ts'
 import { allowsStudentPayments, getBillingModel } from './organization-billing.ts'
+import { applyCredit } from './student-credit.ts'
 
 type IssueForEnrolmentParams = {
   tx: Prisma.TransactionClient
@@ -68,12 +69,15 @@ export const issueInvoicesForEnrolment = async ({ tx, enrolmentId, today }: Issu
       terms,
     })),
     skipDuplicates: true,
-    select: { id: true, student_id: true, description: true, amount_minor: true, currency: true, due_date: true },
+    select: { id: true, student_id: true, organization_id: true, course_id: true, description: true, amount_minor: true, currency: true, due_date: true },
   })
+  // The student's credit pays first; the family hears only of what is left to pay
+  const credit = await applyCredit({ tx, invoices: created })
+  const toPay = created.map((invoice) => ({ ...invoice, dueMinor: invoice.amount_minor - (credit.get(invoice.id) ?? 0) })).filter((invoice) => invoice.dueMinor > 0)
   await NotificationEvents.invoiceIssued({
     tx,
     organizationId: group.organization_id,
-    invoices: created.map((invoice) => ({ id: invoice.id, studentId: invoice.student_id, description: invoice.description, amountMinor: invoice.amount_minor, currency: invoice.currency, dueDate: toDay(invoice.due_date) })),
+    invoices: toPay.map((invoice) => ({ id: invoice.id, studentId: invoice.student_id, description: invoice.description, amountMinor: invoice.dueMinor, currency: invoice.currency, dueDate: toDay(invoice.due_date) })),
   })
   return created
 }
@@ -86,6 +90,8 @@ export const issueDueInvoices = async ({ courseId }: { courseId?: string } = {})
       student: { status: 'ACTIVE' },
       group: { status: 'ACTIVE', course_id: courseId, course: { payment_plans: { some: { payment_type: { not: 'FREE' } } } } },
     },
+    // A fixed order, so a student's credit always pays their invoices the same way, oldest enrolment first
+    orderBy: [{ enrolled_on: 'asc' }, { id: 'asc' }],
     select: { id: true, group: { select: { organization_id: true } } },
   })
   const todayByOrganization = new Map<string, string>()

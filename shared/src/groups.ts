@@ -1,6 +1,7 @@
 // The group forms and the endpoints that store groups share these schemas.
 import { z } from 'zod'
 import { nameSchema } from './auth.ts'
+import { MAX_AMOUNT_MINOR } from './money.ts'
 import { optionalText } from './organization.ts'
 import type { CourseOption } from './courses.ts'
 import type { CoursePayment } from './payments.ts'
@@ -130,6 +131,8 @@ export type GroupEnrolmentInput = z.infer<typeof groupEnrolmentSchema>
 /** The group a student moves to; any active group of the organization, of any course */
 export const groupMoveSchema = z.object({
   group_id: z.uuid('Choose a group.'),
+  /** How much of what the student paid for this group's course becomes their credit, to pay the new course; only for a move to another course */
+  credit_minor: z.number().int('Enter a whole amount.').min(0, 'Enter an amount of zero or more.').max(MAX_AMOUNT_MINOR).optional(),
 })
 
 export type GroupMoveInput = z.infer<typeof groupMoveSchema>
@@ -270,4 +273,19 @@ export type RescheduledLesson = {
   new_date: string
   new_start_time: string
   new_end_time: string
+}
+
+/** A move's answer: the student's new seat, and what their new credit paid straight away of the invoices they already had open; null with no credit */
+export type MoveStudentResult = GroupEnrolment & {
+  credit: {
+    /** The credit the move created */
+    created_minor: number
+    /** How much of it paid open invoices at once */
+    applied_minor: number
+    paid_invoices: number
+    part_paid_invoices: number
+    /** Kept for the next invoices */
+    left_minor: number
+    currency: string
+  } | null
 }

@@ -1,6 +1,13 @@
 import { useId } from 'react'
+import { hasOrganizationPermission } from '@shigjetademy/shared/auth'
 import { Award, Download } from 'lucide-react'
-import type { GradeGroup } from '@shigjetademy/shared/grades'
+import type { GradeGroup, StaffCertificate } from '@shigjetademy/shared/grades'
+import { isApiError } from '#/api/client'
+import { FormAlert } from '#/components/FormAlert'
+import { useFormatDate } from '#/lib/use-format-date'
+import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
+import { FormSuccess } from '#/modules/auth/components/form-success'
+import { useIssueCertificate } from '../hooks/use-issue-certificate'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import type { DashboardPageHeaderBackTo } from '#/components/DashboardPageHeader'
 import { EmptyMessage } from '#/components/EmptyMessage'
@@ -45,6 +52,7 @@ export function CertificatePage({ organizationId, studentId, groupId, onPickGrou
             </>
           ) : null}
         </DashboardPageHeader>
+        {certificate.data && pickedId ? <IssueCertificate key={pickedId} organizationId={organizationId} studentId={studentId} groupId={pickedId} certificate={certificate.data} /> : null}
         {certificate.data ? <p className="px-[clamp(20px,3.4vw,44px)] pb-4 text-[0.93rem] text-ink-2">{m.inThePrintWindow}</p> : null}
       </div>
       <div className="px-[clamp(20px,3.4vw,44px)] pb-10 print:p-0">
@@ -96,4 +104,47 @@ function GroupPicker({ groups, groupId, onPick }: GroupPickerProps) {
       </select>
     </label>
   )
+}
+
+interface IssueCertificateProps {
+  organizationId: string
+  studentId: string
+  groupId: string
+  certificate: StaffCertificate
+}
+
+/** Whether the student has it yet, and the button that issues it to them, or updates what they have; only for lecturers and staff who manage grades */
+function IssueCertificate({ organizationId, studentId, groupId, certificate }: IssueCertificateProps) {
+  const m = useMessages(certificatePageMessages)
+  const membership = useActiveMembership()
+  const formatDate = useFormatDate()
+  const issue = useIssueCertificate({ organizationId, studentId, groupId })
+  const canIssue = !!membership && (membership.role === 'LECTURER' || hasOrganizationPermission({ membership, permission: 'MANAGE_GRADES' }))
+  if (!canIssue) return null
+  const name = certificate.student.first_name
+  const isIssued = certificate.issued_at !== null
+
+  return (
+    <div className="grid gap-3 px-[clamp(20px,3.4vw,44px)] pb-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-mist px-4 py-3">
+        <p className="min-w-0 flex-1 text-[0.95rem]">{certificate.issued_at ? m.issuedOn({ date: formatDate(certificate.issued_at), name }) : m.notIssuedYet(name)}</p>
+        <button type="button" className={`button min-h-11 px-4 text-base ${isIssued ? 'button--ghost' : 'button--primary'}`} disabled={issue.isPending} onClick={() => issue.mutate()}>
+          {issue.isPending ? m.issuing : isIssued ? m.issueAgain : m.issueToStudent}
+        </button>
+      </div>
+      <IssueOutcome mutation={issue} name={name} />
+    </div>
+  )
+}
+
+interface IssueOutcomeProps {
+  mutation: ReturnType<typeof useIssueCertificate>
+  name: string
+}
+
+function IssueOutcome({ mutation, name }: IssueOutcomeProps) {
+  const m = useMessages(certificatePageMessages)
+  if (mutation.isError) return <FormAlert>{isApiError(mutation.error) ? (mutation.error.response?.data?.error ?? m.couldNotIssue) : m.couldNotIssue}</FormAlert>
+  if (!mutation.data) return null
+  return <FormSuccess>{mutation.data.is_first_issue ? m.justIssued(name) : m.justUpdated}</FormSuccess>
 }

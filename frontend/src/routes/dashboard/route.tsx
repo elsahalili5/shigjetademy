@@ -32,6 +32,7 @@ import { StudentAccessGate } from '#/modules/payments/components/student-access-
 import { useMessages } from '#/lib/i18n'
 import { routeMessages } from './-route.messages'
 import { DemoMode } from '#/modules/demo/components/demo-mode'
+import { PlatformAnnouncement } from '#/modules/platform-settings/components/platform-announcement'
 
 const SIDEBAR_LINK_CLASS =
   'flex items-center gap-3 rounded-xl px-3.5 py-[10px] font-[550] text-on-navy-2 no-underline transition-colors duration-[180ms] ease-out hover:text-white aria-[current=page]:bg-navy-2 aria-[current=page]:text-white rail:justify-center rail:px-0 [&_svg]:flex-none aria-[current=page]:[&_svg]:text-green'
@@ -129,6 +130,7 @@ function DashboardLayout() {
     return (
       <div className="flex min-h-svh flex-col bg-navy print:block print:min-h-0 print:bg-white">
         <DemoMode />
+        <PlatformAnnouncement />
         <MobileSidebar />
         <main className="relative min-h-[70svh] flex-1 overflow-hidden rounded-t-[24px] bg-white print:min-h-0 print:overflow-visible print:rounded-none">{panel}</main>
       </div>
@@ -138,6 +140,7 @@ function DashboardLayout() {
   return (
     <div className="flex h-svh flex-col bg-navy print:block print:h-auto print:bg-white">
       <DemoMode />
+        <PlatformAnnouncement />
       <div
         className={`grid min-h-0 flex-1 transition-[grid-template-columns] print:block print:h-auto duration-200 ease-out motion-reduce:transition-none ${isRail ? 'grid-cols-[76px_minmax(0,1fr)]' : 'grid-cols-[minmax(248px,288px)_minmax(0,1fr)]'}`}
       >
@@ -395,6 +398,9 @@ function StudentNavigation() {
       </Link>
       <Link to="/dashboard/my-payments" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.payments : undefined}>
         <SidebarLinkContent icon={Wallet} label={m.payments} />
+      </Link>
+      <Link to="/dashboard/my-certificates" className={SIDEBAR_LINK_CLASS} title={sidebar.isRail ? m.certificates : undefined}>
+        <SidebarLinkContent icon={Award} label={m.certificates} />
       </Link>
       <FocusNavLink className={SIDEBAR_LINK_CLASS} />
       <CommunicationNavGroup linkClassName={SIDEBAR_LINK_CLASS} />

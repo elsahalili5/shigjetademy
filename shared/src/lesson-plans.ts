@@ -40,6 +40,8 @@ export type LessonPlan = {
   covered: string | null
   /** Whether this user may set covered right now: the session has started; there is no upper bound. Reaching this plan at all already means they may set topic */
   can_edit_covered: boolean
+  /** Only the lecturer teaching the lesson writes its plan; the owner and admins read it */
+  can_edit: boolean
 }
 
 /** One lesson session on a day, for the Lessons page's day picker; a group meeting twice that day has two */
@@ -52,4 +54,14 @@ export type LessonPlanSession = {
   end_time: string
   /** Set for a session moved here from another date or time */
   rescheduled_from: RescheduledFrom | null
+}
+
+/** The longest stretch of days the Lessons list asks for at once */
+export const LESSON_SCHEDULE_MAX_DAYS = 62
+
+/** One lesson in the Lessons list: its session on its day, and how far its plan has got */
+export type LessonScheduleItem = LessonPlanSession & {
+  date: string
+  has_topic: boolean
+  is_covered: boolean
 }

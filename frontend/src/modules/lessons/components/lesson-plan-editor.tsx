@@ -50,10 +50,40 @@ function LessonPlanContent({ params, groupName, course, plan }: LessonPlanConten
           {course} · {formatDay(plan.date)} · {plan.start_time}–{plan.end_time}
         </p>
         {plan.rescheduled_from ? <p className="tabular text-ink-2">{m.rescheduledFrom(formatLessonSlot({ day: plan.rescheduled_from.date, time: plan.rescheduled_from.start_time }))}</p> : null}
-        <TopicField params={params} topic={plan.topic} />
-        <CoveredField params={params} covered={plan.covered} canEdit={plan.can_edit_covered} startTime={plan.start_time} />
+        {plan.can_edit ? (
+          <>
+            <TopicField params={params} topic={plan.topic} />
+            <CoveredField params={params} covered={plan.covered} canEdit={plan.can_edit_covered} startTime={plan.start_time} />
+          </>
+        ) : (
+          <ReadOnlyPlan plan={plan} />
+        )}
       </div>
     </SectionCard>
+  )
+}
+
+interface ReadOnlyPlanProps {
+  plan: LessonPlan
+}
+
+/** The plan as the owner and admins read it: the lecturer's topic and covered note, with nothing to change */
+function ReadOnlyPlan({ plan }: ReadOnlyPlanProps) {
+  const m = useMessages(lessonPlanEditorMessages)
+  return (
+    <>
+      <dl className="grid gap-4">
+        <div className="grid gap-1">
+          <dt className="text-[0.987rem] font-[650]">{m.topic}</dt>
+          <dd className={plan.topic ? '' : 'text-ink-3'}>{plan.topic ?? m.noTopicYet}</dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="text-[0.987rem] font-[650]">{m.covered}</dt>
+          <dd className={plan.covered ? '' : 'text-ink-3'}>{plan.covered ?? m.nothingRecordedYet}</dd>
+        </div>
+      </dl>
+      <p className="text-[0.93rem] text-ink-3">{m.readOnly}</p>
+    </>
   )
 }
 

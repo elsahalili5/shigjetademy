@@ -71,6 +71,16 @@ describe('OrganizationProfilePage', () => {
     expect(within(status).queryByRole('combobox')).not.toBeInTheDocument()
   })
 
+  it('shows public or private without letting the owner change it', async () => {
+    signInAs(buildUser({ memberships: OWNER_MEMBERSHIPS }))
+    serveProfile()
+    renderRoute('/dashboard/organization-profile')
+
+    expect(await screen.findByText('Only Shigjetademy can change this. Write to us if it’s wrong.', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Private')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Public or private' })).not.toBeInTheDocument()
+  })
+
   it('shows the server’s message when saving fails', async () => {
     signInAs(buildUser({ memberships: OWNER_MEMBERSHIPS }))
     serveProfile()

@@ -104,6 +104,14 @@ export const GroupController = {
     }
   },
 
+  getMovableCredit: async (req: EnrolmentRequest, res: Response) => {
+    try {
+      return res.status(200).json({ data: await GroupEnrolmentService.getMovableCredit(req.params) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch what the student paid' })
+    }
+  },
+
   moveStudent: async (req: MoveStudentRequest, res: Response) => {
     try {
       const actorId = req.user?.id

@@ -80,6 +80,29 @@ describe('ClientDetail', () => {
     expect(screen.queryByRole('button', { name: 'Suspend client' })).not.toBeInTheDocument()
   })
 
+  it('makes a private school public after saying what changes, and then offers no suspension', async () => {
+    signInAsAdmin()
+    let sent: unknown = null
+    server.use(
+      http.get('*/api/organizations/org-1', () => HttpResponse.json({ data: CLIENT })),
+      http.patch('*/api/organizations/org-1/sector', async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json({ data: { id: 'org-1', sector: 'PUBLIC' } })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/clients/org-1')
+
+    const section = await screen.findByRole('region', { name: /Public or private: Private/ })
+    await user.click(within(section).getByRole('button', { name: 'Make public' }))
+    const confirm = within(section).getByRole('group', { name: 'Confirm the change' })
+    expect(confirm).toHaveTextContent('Students paused over unpaid fees get their access back now.')
+    await user.click(within(confirm).getByRole('button', { name: 'Make public' }))
+
+    expect(await screen.findByRole('region', { name: /Public or private: Public/ })).toBeInTheDocument()
+    expect(sent).toEqual({ sector: 'PUBLIC' })
+    expect(screen.queryByRole('button', { name: 'Suspend client' })).not.toBeInTheDocument()
+  })
+
   it('shows a toast when suspending fails', async () => {
     signInAsAdmin()
     server.use(
@@ -111,5 +134,35 @@ describe('suspended organization', () => {
 
     expect(await screen.findByRole('heading', { name: 'This organization is suspended' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Students & enrolment' })).not.toBeInTheDocument()
+  })
+})
+
+describe('messaging a client’s owner', () => {
+  it('writes to the owner from the client’s page, checking the form first', async () => {
+    signInAsAdmin()
+    const sent: unknown[] = []
+    server.use(
+      http.get('*/api/organizations/org-1', () => HttpResponse.json({ data: CLIENT })),
+      http.post('*/api/organizations/org-1/owner-message', async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ data: { sent_to: { name: 'Arben Krasniqi', email: 'owner@oxford.test' } } }, { status: 201 })
+      }),
+    )
+    const { user } = renderRoute('/dashboard/clients/org-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Message the owner' }))
+    const dialog = screen.getByRole('dialog', { name: 'Message the owner' })
+    expect(within(dialog).getByText(/To Arben Krasniqi \(owner@oxford.test\)/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Send message' }))
+    expect(await within(dialog).findByText('Write a subject.')).toBeInTheDocument()
+    expect(sent).toEqual([])
+
+    await user.type(within(dialog).getByLabelText('Subject'), 'Your payment setup')
+    await user.type(within(dialog).getByLabelText('Message'), 'We need one more document from you.')
+    await user.click(within(dialog).getByRole('button', { name: 'Send message' }))
+
+    expect(await screen.findByText('Message sent to Arben Krasniqi.')).toBeInTheDocument()
+    expect(sent).toEqual([{ subject: 'Your payment setup', message: 'We need one more document from you.' }])
   })
 })

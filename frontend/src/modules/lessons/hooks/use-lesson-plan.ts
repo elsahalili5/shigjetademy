@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { lessonPlansApi } from '../api/lesson-plans-api'
 import type { PlanParams } from '../api/lesson-plans-api'
-import { lessonPlansQueryKey } from './use-lesson-plan-sessions'
+import { lessonPlansQueryKey } from './use-lesson-schedule'
 
 export const lessonPlanQueryKey = ({ organizationId, groupId, date, startTime }: PlanParams) => [...lessonPlansQueryKey(organizationId), 'plan', groupId, date, startTime] as const
 

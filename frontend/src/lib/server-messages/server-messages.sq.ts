@@ -317,4 +317,9 @@ export const SERVER_MESSAGES_SQ: Record<string, string> = {
   'Account not allowed to refresh token': 'Sesioni juaj nuk është më i vlefshëm. Hyni përsëri.',
   'This is the demo school, so changes are switched off. Create your account to do this for your own school.': 'Kjo është shkolla demo, prandaj ndryshimet janë të çaktivizuara. Krijoni llogarinë tuaj për ta bërë këtë në shkollën tuaj.',
   'The demo isn’t available right now.': 'Demo nuk është e disponueshme tani.',
+  'Write a subject.': 'Shkruani një temë.',
+  'This organization has no owner to write to.': 'Kjo organizatë nuk ka pronar për t’i shkruar.',
+  'Keep the subject under 150 characters.': 'Mbajeni temën nën 150 karaktere.',
+  'Keep the message under 5000 characters.': 'Mbajeni mesazhin nën 5000 karaktere.',
+  'Choose a school.': 'Zgjidhni një shkollë.',
 }

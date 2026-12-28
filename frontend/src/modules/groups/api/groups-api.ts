@@ -5,6 +5,7 @@ import type {
   GroupEnrolmentInput,
   GroupInput,
   GroupMoveInput,
+  MoveStudentResult,
   GroupLecturerHistory,
   GroupLecturerOption,
   GroupPage,
@@ -15,6 +16,7 @@ import type {
   LessonRescheduleInput,
   ListGroupsQuery,
 } from '@shigjetademy/shared/groups'
+import type { MovableCredit } from '@shigjetademy/shared/payments'
 
 type ListGroupsParams = ListGroupsQuery & {
   organizationId: string
@@ -73,7 +75,9 @@ export const groupsApi = {
   enrolments: ({ organizationId, groupId }: GroupActionParams) => apiClient.get<GroupEnrolment[]>(`${groupsPath(organizationId)}/${groupId}/enrolments`),
   enrol: ({ organizationId, groupId, ...input }: EnrolStudentParams) => apiClient.post<GroupEnrolment, GroupEnrolmentInput>(`${groupsPath(organizationId)}/${groupId}/enrolments`, input),
   withdraw: (params: EnrolmentActionParams) => apiClient.post<GroupEnrolment>(`${enrolmentPath(params)}/withdraw`),
-  move: ({ organizationId, groupId, enrolmentId, ...input }: MoveStudentParams) => apiClient.post<GroupEnrolment, GroupMoveInput>(`${enrolmentPath({ organizationId, groupId, enrolmentId })}/move`, input),
+  /** The unused part of the billing periods still running for this seat, which a move to another course can carry over as credit; null when none is running */
+  movableCredit: (params: EnrolmentActionParams) => apiClient.get<MovableCredit | null>(`${enrolmentPath(params)}/credit`),
+  move: ({ organizationId, groupId, enrolmentId, ...input }: MoveStudentParams) => apiClient.post<MoveStudentResult, GroupMoveInput>(`${enrolmentPath({ organizationId, groupId, enrolmentId })}/move`, input),
   lecturers: ({ organizationId, groupId }: GroupActionParams) => apiClient.get<GroupLecturerHistory>(`${groupsPath(organizationId)}/${groupId}/lecturers`),
   addSubstitution: ({ organizationId, groupId, ...input }: AddSubstitutionParams) => apiClient.post<GroupSubstitution, GroupSubstitutionInput>(`${groupsPath(organizationId)}/${groupId}/substitutions`, input),
   updateSubstitution: ({ organizationId, groupId, substitutionId, ...input }: UpdateSubstitutionParams) =>

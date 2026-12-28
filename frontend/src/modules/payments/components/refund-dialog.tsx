@@ -23,7 +23,7 @@ const FALLBACK = localized({ en: { error: 'We couldn’t refund this payment. Tr
 export function RefundDialog({ dialogRef, organizationId, invoice }: RefundDialogProps) {
   const m = useMessages(refundDialogMessages)
   const refund = useRefundInvoice(organizationId)
-  const refundableMinor = invoice.amount_minor - invoice.refunded_minor
+  const refundableMinor = invoice.refundable_minor
   const [amount, setAmount] = useState(fromMinorUnits(refundableMinor))
   const [reason, setReason] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -53,7 +53,7 @@ export function RefundDialog({ dialogRef, organizationId, invoice }: RefundDialo
         <div className="grid gap-4 overflow-y-auto px-6 py-5">
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         <p className="text-ink-2">
-          {m.refundable({ paid: formatMoney({ minor: invoice.amount_minor, currency: invoice.currency }), left: formatMoney({ minor: refundableMinor, currency: invoice.currency }) })}
+          {m.refundable({ paid: formatMoney({ minor: invoice.amount_minor - invoice.credit_minor, currency: invoice.currency }), left: formatMoney({ minor: refundableMinor, currency: invoice.currency }) })}
         </p>
         <label className="grid gap-1.5 font-semibold">
           Amount to refund ({invoice.currency})

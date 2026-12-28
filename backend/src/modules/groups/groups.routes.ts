@@ -65,6 +65,8 @@ router.post(`${GROUP}/enrolments`, authMiddleware, validateRequestMiddleware(gro
 
 router.post(`${ENROLMENT}/withdraw`, authMiddleware, validateRequestMiddleware(enrolmentParamSchema, 'params'), canManage, GroupController.withdrawStudent)
 
+router.get(`${ENROLMENT}/credit`, authMiddleware, validateRequestMiddleware(enrolmentParamSchema, 'params'), canManage, GroupController.getMovableCredit)
+
 router.post(`${ENROLMENT}/move`, authMiddleware, validateRequestMiddleware(enrolmentParamSchema, 'params'), canManage, validateRequestMiddleware(groupMoveSchema), GroupController.moveStudent)
 
 router.get(RESCHEDULES, authMiddleware, validateRequestMiddleware(groupParamSchema, 'params'), canRead, GroupController.listReschedules)

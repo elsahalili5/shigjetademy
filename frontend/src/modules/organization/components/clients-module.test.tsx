@@ -33,16 +33,15 @@ const CLIENTS = [
 ]
 
 describe('platform admin dashboard', () => {
-  it('shows Clients and Statistics instead of the school modules', async () => {
+  it('shows the platform Overview and Clients instead of the school modules, and opens on the Overview', async () => {
     signInAs(buildUser({ user_roles: PLATFORM_ADMIN_ROLES }))
     server.use(http.get('*/api/organizations', () => HttpResponse.json({ data: CLIENTS })))
     const { router } = renderRoute('/dashboard')
 
     const sidebar = await screen.findByRole('navigation', { name: 'Modules' })
-    expect(within(sidebar).getByRole('link', { name: 'Clients' })).toBeInTheDocument()
-    expect(within(sidebar).getByRole('link', { name: 'Statistics' })).toBeInTheDocument()
+    expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview', 'Clients', 'Messages', 'Payments', 'Activity', 'Settings'])
     expect(within(sidebar).queryByRole('link', { name: 'Students & enrolment' })).not.toBeInTheDocument()
-    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/clients'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/statistics'))
   })
 
   it('opens the platform settings from Settings', async () => {

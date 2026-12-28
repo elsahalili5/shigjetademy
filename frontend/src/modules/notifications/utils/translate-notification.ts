@@ -33,6 +33,13 @@ const toSq = ({ type, title, body }: NotificationItem): NotificationText => {
         title: swap(title, /^Absent: (.+)$/s, (student) => `Mungon: ${student}`),
         body: swap(body, /^Marked absent from (.+) on (.+) at (.+)\.$/s, (lesson, day, time) => `Shënuar si mungues në ${lesson}, më ${day} në orën ${time}.`),
       }
+    case 'CERTIFICATE_ISSUED':
+      return {
+        title: swap(title, /^Certificate: (.+)$/s, (course) => `Certifikata: ${course}`),
+        body: swap(body, /^(.+)’s certificate of completion is ready to open and download\.$/s, (student) => `Certifikata e përfundimit e ${student} është gati për ta hapur dhe shkarkuar.`),
+      }
+    case 'PLATFORM_MESSAGE':
+      return { title: swap(title, /^Message from Shigjetademy: (.+)$/s, (subject) => `Mesazh nga Shigjetademy: ${subject}`), body }
     default: {
       const unhandled: never = type
       return unhandled

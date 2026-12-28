@@ -40,6 +40,14 @@ export function useFormatLessonSlot() {
   return ({ day, time }: LessonSlot) => `${formatOrganizationLessonDay({ day, dateFormat })}, ${time}`
 }
 
+/** A lesson's day with its weekday, like "Mon 9 Nov", the way the active organization writes days; without one, in the user's locale */
+export function useFormatLessonDay() {
+  const membership = useActiveMembership()
+  if (!membership) return formatLessonDay
+  const { date_format: dateFormat } = membership.organization
+  return (day: string) => formatOrganizationLessonDay({ day, dateFormat })
+}
+
 /** The time of day alone, like "09:15", for chat bubbles under a day heading */
 export function useFormatTime() {
   return formatTime

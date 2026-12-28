@@ -23,6 +23,7 @@ const invoiceSelect = {
   id: true,
   description: true,
   amount_minor: true,
+  credit_minor: true,
   currency: true,
   due_date: true,
   student: {
@@ -89,7 +90,7 @@ const sendStage = async ({ organization, invoice, stage }: SendStageParams) => {
         organizationName: organization.name,
         replyTo: organization.email ?? (process.env.MAIL_FROM || DEFAULT_MAIL_FROM),
         description: invoice.description,
-        amount: formatAmount({ amountMinor: invoice.amount_minor, currency: invoice.currency, locale: recipient.locale }),
+        amount: formatAmount({ amountMinor: invoice.amount_minor - invoice.credit_minor, currency: invoice.currency, locale: recipient.locale }),
         dueDate: formatDay({ day: dueDay, locale: recipient.locale }),
         kind: stage,
         pauseDate: pauseDay ? formatDay({ day: pauseDay, locale: recipient.locale }) : null,

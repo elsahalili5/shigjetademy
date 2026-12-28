@@ -37,6 +37,7 @@ const buildInvoice = (overrides: Partial<Invoice>): Invoice => ({
   id: 'invoice-1',
   description: 'Mathematics',
   amount_minor: 12000,
+  credit_minor: 0,
   currency: 'EUR',
   due_date: '2026-12-10',
   status: 'OPEN',
@@ -48,6 +49,7 @@ const buildInvoice = (overrides: Partial<Invoice>): Invoice => ({
   is_overdue: false,
   has_pending_payment: false,
   refunded_minor: 0,
+  refundable_minor: 0,
   ...overrides,
 })
 
@@ -154,6 +156,19 @@ describe('A student’s payments', () => {
     expect(within(receipt).getByText('20 Nov 2026')).toBeInTheDocument()
     expect(within(receipt).getByText(/^RC-/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Receipt for Mathematics, instalment 1' })).not.toBeInTheDocument()
+  })
+
+  it('shows the credit left from a course they moved away from, and what of an invoice it paid', async () => {
+    serveStudent([buildInvoice({ id: 'invoice-english', description: 'English', amount_minor: 3000, credit_minor: 2000 }), buildInvoice({ id: 'invoice-art', description: 'Art', status: 'PAID', paid_at: '2026-11-20T09:00:00.000Z', amount_minor: 3000, credit_minor: 3000 })])
+    server.use(http.get('*/api/organizations/org-1/me/credit', () => HttpResponse.json({ data: [{ amount_minor: 7000, currency: 'EUR' }] })))
+    renderRoute('/dashboard/my-payments')
+
+    expect(await screen.findByText('€70.00 credit')).toBeInTheDocument()
+    expect(screen.getByText(/It pays your next invoices for any of your courses automatically/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'To pay' })).getByText('€20.00 paid with credit, €10.00 left to pay')).toBeInTheDocument()
+    // An open invoice part paid by credit can still be paid; the server charges only what is left
+    expect(within(screen.getByRole('region', { name: 'To pay' })).getByRole('button', { name: 'Pay English' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'History' })).getByText('Paid with credit')).toBeInTheDocument()
   })
 
   it('flags an overdue invoice', async () => {

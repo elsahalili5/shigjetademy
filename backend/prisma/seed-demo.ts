@@ -118,7 +118,7 @@ const addMember = ({ organizationId, userId, role, permissions = [] }: { organiz
 const seedSmallClient = async ({ name, type, sector, owner, studentCount, passwordHash }: { name: string; type: 'KINDERGARTEN' | 'TRAINING_CENTRE'; sector: 'PUBLIC' | 'PRIVATE'; owner: { email: string; first_name: string; last_name: string }; studentCount: number; passwordHash: string }) => {
   const user = await createUser({ ...owner, passwordHash })
   const organization = await prisma.organization.create({
-    data: { name, type, sector, country: 'XK', currency: CURRENCY, trial_ends_at: new Date(Date.now() + 10 * MS_PER_DAY), settings: { create: { time_zone: TIME_ZONE } } },
+    data: { name, type, sector, country: 'XK', currency: CURRENCY, settings: { create: { time_zone: TIME_ZONE } } },
   })
   await addMember({ organizationId: organization.id, userId: user.id, role: 'OWNER' })
   await prisma.student.createMany({

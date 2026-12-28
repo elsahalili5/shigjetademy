@@ -5,6 +5,8 @@ export type {
   CreateOrganizationInput,
   UpdateMemberInput,
   UpdateOrganizationProfileInput,
+  MessageOwnerInput,
+  UpdateOrganizationSectorInput,
   UpdateOrganizationStatusInput,
 } from '@shigjetademy/shared/organization'
 

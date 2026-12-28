@@ -4,10 +4,12 @@ import { sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import type { OrganizationIdParam } from '@modules/organization/organization.types.ts'
 import { LessonPlanService } from './lesson-plans.service.ts'
-import { lessonPlanSessionsQuerySchema } from './lesson-plans.schema.ts'
+import { lessonPlanSessionsQuerySchema, lessonScheduleQuerySchema } from './lesson-plans.schema.ts'
 import type { LessonPlanCoveredInput, LessonPlanGroupParam, LessonPlanParam, LessonPlanTopicInput } from './lesson-plans.types.ts'
 
 type SessionsRequest = AuthRequest & TypedRequest<unknown, OrganizationIdParam>
+
+type ScheduleRequest = SessionsRequest
 
 type GroupPlansRequest = AuthRequest & TypedRequest<unknown, LessonPlanGroupParam>
 
@@ -38,6 +40,20 @@ export const LessonPlanController = {
       return res.status(200).json({ data: sessions })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to fetch the day’s lessons' })
+    }
+  },
+
+  listSchedule: async (req: ScheduleRequest, res: Response) => {
+    try {
+      const viewer = getViewer(req)
+      if (!viewer) {
+        return res.status(401).json({ error: 'Unauthorized' })
+      }
+      const { from, to } = lessonScheduleQuerySchema.parse(req.query)
+      const lessons = await LessonPlanService.listSchedule({ organizationId: req.params.organizationId, viewer, from, to })
+      return res.status(200).json({ data: lessons })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the lessons' })
     }
   },
 

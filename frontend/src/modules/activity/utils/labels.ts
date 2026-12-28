@@ -5,6 +5,8 @@ export const ACTIVITY_ACTION_LABELS = localized({
   en: {
     ORGANIZATION_SUSPENDED: 'Client suspended',
     ORGANIZATION_REACTIVATED: 'Client reactivated',
+    ORGANIZATION_SECTOR_CHANGED: 'Public or private changed',
+    CERTIFICATE_ISSUED: 'Certificate issued',
     PASSWORD_CHANGED: 'Password changed',
     ACCOUNT_LOCKED: 'Account locked',
     MEMBER_UPDATED: 'Member updated',
@@ -62,6 +64,7 @@ export const ACTIVITY_ACTION_LABELS = localized({
     INVITATION_REVOKED: 'Invitation withdrawn',
     INVITATION_ACCEPTED: 'Invitation accepted',
     PLATFORM_SETTINGS_UPDATED: 'Platform settings updated',
+    OWNER_MESSAGED: 'Owner messaged',
     GUARDIAN_ADDED: 'Guardian added',
     GUARDIAN_UPDATED: 'Guardian changed',
     GUARDIAN_LINKED: 'Guardian linked',
@@ -76,6 +79,8 @@ export const ACTIVITY_ACTION_LABELS = localized({
   sq: {
     ORGANIZATION_SUSPENDED: "Klienti u pezullua",
     ORGANIZATION_REACTIVATED: "Klienti u riaktivizua",
+    ORGANIZATION_SECTOR_CHANGED: "Publike apo private u ndryshua",
+    CERTIFICATE_ISSUED: "Certifikata u lëshua",
     PASSWORD_CHANGED: "Fjalëkalimi u ndryshua",
     ACCOUNT_LOCKED: "Llogaria u bllokua",
     MEMBER_UPDATED: "Anëtari u ndryshua",
@@ -133,6 +138,7 @@ export const ACTIVITY_ACTION_LABELS = localized({
     INVITATION_REVOKED: "Ftesa u tërhoq",
     INVITATION_ACCEPTED: "Ftesa u pranua",
     PLATFORM_SETTINGS_UPDATED: "Cilësimet e platformës u përditësuan",
+    OWNER_MESSAGED: "Pronarit iu shkrua",
     GUARDIAN_ADDED: "Kujdestari u shtua",
     GUARDIAN_UPDATED: "Kujdestari u ndryshua",
     GUARDIAN_LINKED: "Kujdestari u lidh",

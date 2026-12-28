@@ -11,6 +11,7 @@ import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
 import { useAuth } from '#/modules/auth/hooks/use-auth'
 import { isOrganizationOwner, isPlatformAdmin } from '#/modules/auth/utils/session-user'
 import { ClientsModule } from '#/modules/organization/components/clients-module'
+import { OwnerMessagesModule } from '#/modules/organization/components/owner-messages-module'
 import { StatisticsModule } from '#/modules/organization/components/statistics-module'
 import { PlatformPaymentsModule } from '#/modules/payments/components/platform-payments-module'
 import { PlatformSettingsPage } from '#/modules/platform-settings/components/platform-settings-page'
@@ -65,6 +66,8 @@ function AdminModulePage({ module }: AdminModulePageProps) {
       return <PlatformPaymentsModule />
     case 'activity':
       return <ActivityModule />
+    case 'owner-messages':
+      return <OwnerMessagesModule />
     case 'settings':
       return <PlatformSettingsPage />
     default: {

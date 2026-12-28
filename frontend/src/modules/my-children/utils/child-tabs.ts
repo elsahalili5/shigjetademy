@@ -1,5 +1,5 @@
 import { localized } from '#/lib/i18n'
-export const CHILD_TABS = ['overview', 'timetable', 'assignments', 'tests', 'progress', 'materials', 'payments'] as const
+export const CHILD_TABS = ['overview', 'timetable', 'assignments', 'tests', 'progress', 'materials', 'payments', 'certificates'] as const
 
 export type ChildTab = (typeof CHILD_TABS)[number]
 
@@ -12,6 +12,7 @@ export const CHILD_TAB_LABELS = localized({
     progress: 'Progress',
     materials: 'Materials',
     payments: 'Payments',
+    certificates: 'Certificates',
   } satisfies Record<ChildTab, string>,
   sq: {
     overview: "Përmbledhje",
@@ -21,6 +22,7 @@ export const CHILD_TAB_LABELS = localized({
     progress: "Përparimi",
     materials: "Materialet",
     payments: "Pagesat",
+    certificates: "Certifikatat",
   },
 })
 

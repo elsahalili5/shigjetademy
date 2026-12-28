@@ -45,11 +45,11 @@ export function LanguageSwitch({ tone = 'dark', variant = 'both' }: LanguageSwit
         lang={other}
         aria-label={LOCALE_NAMES[other]}
         title={LOCALE_NAMES[other]}
-        className="group inline-flex h-11 flex-none items-center gap-1.5 rounded-full border border-rule bg-white px-3.5 text-[0.9rem] font-bold text-green-deep shadow-[0_1px_2px_rgba(22,34,46,0.05),0_10px_24px_-14px_rgba(22,34,46,0.3)] transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:bg-green-wash active:translate-y-0 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+        className="group inline-flex h-11 flex-none items-center justify-center gap-1.5 rounded-full border border-rule bg-white px-3.5 max-[640px]:w-11 max-[640px]:px-0 text-[0.9rem] font-bold text-green-deep shadow-[0_1px_2px_rgba(22,34,46,0.05),0_10px_24px_-14px_rgba(22,34,46,0.3)] transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:bg-green-wash active:translate-y-0 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
         onClick={() => localeChoice.chooseLocale(other)}
       >
         <Languages size={18} strokeWidth={1.8} aria-hidden="true" />
-        {SHORT_NAMES[other]}
+        <span className="max-[640px]:hidden">{SHORT_NAMES[other]}</span>
       </button>
     )
   }

@@ -60,6 +60,8 @@ export type Invoice = {
   id: string
   description: string
   amount_minor: number
+  /** The part paid with the student's credit; the payer pays only amount_minor less this */
+  credit_minor: number
   currency: PaymentCurrency
   /** A calendar day */
   due_date: string
@@ -75,6 +77,8 @@ export type Invoice = {
   has_pending_payment: boolean
   /** What has been given back so far, in minor units; zero when nothing was */
   refunded_minor: number
+  /** What staff can still refund on the invoice itself: its online payment, less refunds and what became the student's credit */
+  refundable_minor: number
 }
 
 /** How the payer pays an invoice: a page to send them to, or the secret for the payment form shown inside our own page. Exactly one is set. */
@@ -96,9 +100,14 @@ export type PaymentsSummary = {
   totals: PaymentTotals[]
 }
 
-/** The platform's view: every institution's totals under the grand totals */
+/** How many months back the platform's month by month view reaches, this month included */
+export const PLATFORM_SUMMARY_MONTHS = 12
+
+/** The platform's view: every institution's totals under the grand totals, and the last months one by one, newest first */
 export type PlatformPaymentsSummary = PaymentsSummary & {
   organizations: Array<{ organization: { id: string; name: string }; totals: PaymentTotals[] }>
+  /** One entry per calendar month (UTC), "2026-12", including months with nothing in them */
+  months: Array<{ month: string; totals: PaymentTotals[] }>
 }
 
 export const LEDGER_KINDS = ['PAYMENT', 'REFUND'] as const
@@ -170,3 +179,42 @@ export const REMINDER_DAYS_BEFORE_DUE = 3
 
 /** And again this many days after, if it is still unpaid */
 export const REMINDER_DAYS_AFTER_DUE = 3
+
+/** A student's credit in one currency at their school: what they had paid for a course they moved away from, kept for their next invoices for any course there */
+export type StudentCreditBalance = {
+  amount_minor: number
+  currency: PaymentCurrency
+}
+
+/** A student with credit, for the school's Credit list */
+export type StudentWithCredit = StudentCreditBalance & {
+  student: { id: string; first_name: string; last_name: string; student_number: string }
+}
+
+/** What a credit refund gave back; a part the provider refused stays as credit */
+export type CreditRefundResult = {
+  refunded_minor: number
+  failed_minor: number
+}
+
+/** One paid invoice whose billing period is still running when the student moves: what it was for, how much of its period is left, and the credit that gives */
+export type MovableCreditLine = {
+  invoice_id: string
+  description: string
+  amount_minor: number
+  /** The days the invoice pays for, first and last included */
+  period_start: string
+  period_end: string
+  total_days: number
+  /** The days after the move to the end of the period */
+  unused_days: number
+  /** The unused share of the invoice, less what was refunded or turned into credit from it before */
+  credit_minor: number
+}
+
+/** What a move to another course can carry over as credit: only the unused part of billing periods still running, never months already over */
+export type MovableCredit = {
+  amount_minor: number
+  currency: PaymentCurrency
+  lines: MovableCreditLine[]
+}

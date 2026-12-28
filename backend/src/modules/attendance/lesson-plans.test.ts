@@ -140,6 +140,44 @@ describe('lesson sessions on a day', () => {
   })
 })
 
+describe('every lesson across a stretch of days', () => {
+  const listSchedule = async (email: string, from: string, to: string) =>
+    request(app).get(`/api/organizations/${organizationId}/lesson-plans/schedule`).query({ from, to }).set('Authorization', await loginAs(email))
+
+  it('lists a lecturer’s lessons day by day, with how far each plan has got', async () => {
+    const own = await addGroup({ name: 'Group A', lecturerId: arbenId })
+    await addGroup({ name: 'Teuta’s group', lecturerId: teutaId })
+    await prisma.lessonPlan.create({ data: { group_id: own.id, date: new Date(MONDAY), start_time: new Date('1970-01-01T17:00:00.000Z'), topic: 'Fractions', covered: 'Covered fractions' } })
+    await prisma.lessonPlan.create({ data: { group_id: own.id, date: new Date(NEXT_MONDAY), start_time: new Date('1970-01-01T17:00:00.000Z'), topic: 'Decimals' } })
+
+    const response = await listSchedule('arben@lecturer.test', MONDAY, NEXT_TUESDAY)
+
+    expect(response.status).toBe(200)
+    expect(response.body.data.map((lesson: { date: string; has_topic: boolean; is_covered: boolean }) => [lesson.date, lesson.has_topic, lesson.is_covered])).toEqual([
+      [MONDAY, true, true],
+      [NEXT_MONDAY, true, false],
+    ])
+    expect(response.body.data[0]).toMatchObject({ group_id: own.id, name: 'Group A', start_time: '17:00', end_time: '18:30' })
+  })
+
+  it('gives a covered day to the substitute, and every active group to the owner', async () => {
+    const group = await addGroup({ name: 'Group A', lecturerId: arbenId })
+    await addCover(group.id, teutaId, MONDAY, MONDAY)
+
+    expect((await listSchedule('teuta@lecturer.test', MONDAY, NEXT_TUESDAY)).body.data.map((lesson: { date: string }) => lesson.date)).toEqual([MONDAY])
+    expect((await listSchedule('arben@lecturer.test', MONDAY, NEXT_TUESDAY)).body.data.map((lesson: { date: string }) => lesson.date)).toEqual([NEXT_MONDAY])
+    expect((await listSchedule('owner@oxford.test', MONDAY, NEXT_TUESDAY)).body.data).toHaveLength(2)
+  })
+
+  it('refuses a backwards or too long stretch, and people who don’t plan lessons', async () => {
+    expect((await listSchedule('arben@lecturer.test', TUESDAY, MONDAY)).status).toBe(400)
+    expect((await listSchedule('arben@lecturer.test', '2026-09-01', '2026-12-31')).status).toBe(400)
+    for (const email of ['attendance@oxford.test', 'student@oxford.test', 'owner@yllka.test']) {
+      expect((await listSchedule(email, MONDAY, NEXT_TUESDAY)).status, email).toBe(403)
+    }
+  })
+})
+
 describe('one session’s plan', () => {
   it('starts with no topic and no covered note', async () => {
     const group = await addGroup({ name: 'Group A', lecturerId: arbenId })
@@ -147,7 +185,7 @@ describe('one session’s plan', () => {
     const response = await getPlan('arben@lecturer.test', group.id, MONDAY)
 
     expect(response.status).toBe(200)
-    expect(response.body.data).toEqual({ group_id: group.id, date: MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: null, can_edit_covered: false })
+    expect(response.body.data).toEqual({ group_id: group.id, date: MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: null, can_edit_covered: false, can_edit: true })
   })
 
   it('refuses a day the group has no lesson on, same as attendance', async () => {
@@ -242,7 +280,7 @@ describe('writing what was covered', () => {
     expect(atStart.body.data.covered).toBe('Covered fractions')
 
     vi.setSystemTime(new Date('2026-12-01T10:00:00.000Z'))
-    const longAfter = await putCovered('owner@oxford.test', group.id, MONDAY, 'Covered fractions and decimals')
+    const longAfter = await putCovered('arben@lecturer.test', group.id, MONDAY, 'Covered fractions and decimals')
     expect(longAfter.status).toBe(200)
     expect(longAfter.body.data.covered).toBe('Covered fractions and decimals')
     expect(await prisma.lessonPlan.count({ where: { group_id: group.id } })).toBe(1)
@@ -269,8 +307,8 @@ describe('a group’s lesson plans', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.data).toEqual([
-      { group_id: group.id, date: MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: 'Covered addition', can_edit_covered: true },
-      { group_id: group.id, date: NEXT_MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: 'Fractions', covered: null, can_edit_covered: false },
+      { group_id: group.id, date: MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: 'Covered addition', can_edit_covered: true, can_edit: false },
+      { group_id: group.id, date: NEXT_MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: 'Fractions', covered: null, can_edit_covered: false, can_edit: false },
     ])
   })
 
@@ -296,7 +334,26 @@ describe('a group’s lesson plans', () => {
     const response = await listGroupPlans('owner@oxford.test', group.id)
 
     expect(response.body.data).toEqual([
-      { group_id: group.id, date: NEXT_TUESDAY, start_time: '15:00', end_time: '16:00', rescheduled_from: { date: NEXT_MONDAY, start_time: '17:00' }, topic: 'Fractions', covered: null, can_edit_covered: false },
+      { group_id: group.id, date: NEXT_TUESDAY, start_time: '15:00', end_time: '16:00', rescheduled_from: { date: NEXT_MONDAY, start_time: '17:00' }, topic: 'Fractions', covered: null, can_edit_covered: false, can_edit: false },
     ])
+  })
+})
+
+describe('the owner and admins read lesson plans without changing them', () => {
+  it('shows them every plan as read-only and refuses their writes, leaving the lecturer’s notes as they were', async () => {
+    const group = await addGroup({ name: 'Group A', lecturerId: arbenId })
+    await putTopic('arben@lecturer.test', group.id, NEXT_MONDAY, 'Fractions')
+
+    const read = await getPlan('owner@oxford.test', group.id, NEXT_MONDAY)
+    expect(read.body.data).toMatchObject({ topic: 'Fractions', can_edit: false })
+    expect((await getPlan('arben@lecturer.test', group.id, NEXT_MONDAY)).body.data.can_edit).toBe(true)
+
+    const topic = await putTopic('owner@oxford.test', group.id, NEXT_MONDAY, 'Something else')
+    expect(topic.status).toBe(403)
+    expect(topic.body.error).toBe('Only the lecturer teaching this lesson can change its plan.')
+    expect((await putTopic('courses@oxford.test', group.id, NEXT_MONDAY, 'Something else')).status).toBe(403)
+    vi.setSystemTime(new Date(`${MONDAY}T17:10:00.000+01:00`))
+    expect((await putCovered('owner@oxford.test', group.id, MONDAY, 'Covered it')).status).toBe(403)
+    expect(await prisma.lessonPlan.findFirst({ select: { topic: true, covered: true } })).toEqual({ topic: 'Fractions', covered: null })
   })
 })

@@ -85,6 +85,8 @@ enum InvitationStatus {
 enum ActivityAction {
   ORGANIZATION_SUSPENDED
   ORGANIZATION_REACTIVATED
+  ORGANIZATION_SECTOR_CHANGED
+  CERTIFICATE_ISSUED
   PASSWORD_CHANGED
   ACCOUNT_LOCKED
   MEMBER_UPDATED
@@ -142,6 +144,7 @@ enum ActivityAction {
   INVITATION_REVOKED
   INVITATION_ACCEPTED
   PLATFORM_SETTINGS_UPDATED
+  OWNER_MESSAGED
   GUARDIAN_ADDED
   GUARDIAN_UPDATED
   GUARDIAN_LINKED
@@ -304,9 +307,9 @@ model User {
   user_tokens                UserTokens[]
   refresh_tokens             RefreshTokens[]
   memberships                Membership[]
-  sent_invitations           Invitation[]       @relation("InvitedBy")
-  activity_as_actor          ActivityLog[]      @relation("ActivityActor")
-  activity_as_target         ActivityLog[]      @relation("ActivityTarget")
+  sent_invitations           Invitation[]         @relation("InvitedBy")
+  activity_as_actor          ActivityLog[]        @relation("ActivityActor")
+  activity_as_target         ActivityLog[]        @relation("ActivityTarget")
   attendance_marked          AttendanceRecord[]
   lesson_reschedules         LessonReschedule[]
   lesson_plans_written       LessonPlan[]
@@ -315,6 +318,8 @@ model User {
   guardian_records           Guardian[]
   payments_made              Payment[]
   refunds_requested          Refund[]
+  credit_entries_made        StudentCreditEntry[]
+  certificates_issued        IssuedCertificate[]
   expenses_created           Expense[]
   student_documents_uploaded StudentDocument[]
 }
@@ -383,22 +388,20 @@ model UserTokens {
 // ─────────────────────────────────────────
 
 model Organization {
-  id            String             @id @default(uuid()) @db.Uuid
-  name          String
-  type          OrganizationType
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String
+  type         OrganizationType
   /// Public organizations are exempt from every payment-based access restriction (student-access-rules.ts)
-  sector        OrganizationSector @default(PRIVATE)
-  country       String             @db.Char(2)
-  currency      String             @db.Char(3)
-  size          String?
-  email         String?
-  phone         String?
-  website       String?
+  sector       OrganizationSector @default(PRIVATE)
+  country      String             @db.Char(2)
+  currency     String             @db.Char(3)
+  size         String?
+  email        String?
+  phone        String?
+  website      String?
   /// Shigjetademy's share of each student payment, in hundredths of a percent (300 = 3%)
-  fee_rate_bps  Int                @default(300)
-  status        OrganizationStatus @default(ACTIVE)
-  /// Set once, from the platform's default trial days, when the organization is created; never changed afterward by a platform settings change
-  trial_ends_at DateTime?
+  fee_rate_bps Int                @default(300)
+  status       OrganizationStatus @default(ACTIVE)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -432,6 +435,8 @@ model Organization {
   payments             Payment[]
   refunds              Refund[]
   ledger_entries       LedgerEntry[]
+  credit_entries       StudentCreditEntry[]
+  issued_certificates  IssuedCertificate[]
   expenses             Expense[]
 }
 
@@ -455,13 +460,15 @@ model OrganizationSettings {
 
 /// How the whole platform runs: one row, written on its first save. Reading it when it doesn't exist yet returns the defaults.
 model PlatformSettings {
-  id                  Int     @id @default(1)
-  platform_name       String  @default("Shigjetademy")
-  logo_url            String?
-  maintenance_mode    Boolean @default(false)
-  maintenance_message String?
-  /// How many days a new organization's trial runs; 0 means no trial
-  default_trial_days  Int     @default(14)
+  id                   Int       @id @default(1)
+  platform_name        String    @default("Shigjetademy")
+  logo_url             String?
+  maintenance_mode     Boolean   @default(false)
+  maintenance_message  String?
+  /// A short notice shown at the top of every school's dashboard, like planned maintenance or a new feature; empty shows nothing
+  announcement_message String?
+  /// The last day the announcement shows; empty keeps it until it is cleared
+  announcement_ends_on DateTime? @db.Date
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -622,6 +629,8 @@ model Student {
   test_attempts        TestAttempt[]
   invoices             Invoice[]
   payments             Payment[]
+  credit_entries       StudentCreditEntry[]
+  certificates         IssuedCertificate[]
 
   @@unique([organization_id, student_number])
   @@unique([organization_id, user_id])
@@ -771,15 +780,16 @@ model Course {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  organization      Organization        @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  organization      Organization         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   /// NoAction: a department with courses can't be deleted (the department service says why), while deleting the organization still removes both, as both sit directly under it
-  department        Department          @relation(fields: [department_id], references: [id], onDelete: NoAction)
+  department        Department           @relation(fields: [department_id], references: [id], onDelete: NoAction)
   groups            Group[]
   announcements     Announcement[]
   discussion_topics DiscussionTopic[]
   materials         Material[]
   payment_plans     CoursePaymentPlan[]
   invoices          Invoice[]
+  credit_entries    StudentCreditEntry[]
 
   @@unique([organization_id, name])
   @@unique([organization_id, code])
@@ -824,6 +834,7 @@ model Group {
   materials            Material[]
   assignments          Assignment[]
   tests                Test[]
+  certificates         IssuedCertificate[]
 
   @@unique([course_id, academic_year_id, name])
   @@index([organization_id, status])
@@ -1603,6 +1614,10 @@ enum NotificationType {
   INBOX_MESSAGE
   INVOICE_ISSUED
   ABSENCE
+  /// A message the platform admin wrote to the school's owner
+  PLATFORM_MESSAGE
+  /// The school issued the student a certificate of completion
+  CERTIFICATE_ISSUED
 }
 
 /// Something that happened and a member should know about, shown in their bell. Two partial unique indexes keep it from being sent twice, and
@@ -1733,16 +1748,21 @@ model Invoice {
   reminded_before_at   DateTime?
   /// When the overdue reminder after the due date was sent; set once
   reminded_after_at    DateTime?
+  /// The part of amount_minor paid with the student's credit when it was issued; the payer pays only the rest online
+  credit_minor         Int           @default(0)
+  /// How much of what this invoice holds was turned into credit when the student moved to another course; that part can't be refunded on the invoice itself
+  credited_out_minor   Int           @default(0)
 
-  organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Restrict)
-  student      Student           @relation(fields: [student_id], references: [id], onDelete: Restrict)
-  course       Course            @relation(fields: [course_id], references: [id], onDelete: Restrict)
-  group        Group             @relation(fields: [group_id], references: [id], onDelete: Restrict)
-  enrolment    GroupEnrolment    @relation(fields: [enrolment_id], references: [id], onDelete: Restrict)
-  plan         CoursePaymentPlan @relation(fields: [plan_id], references: [id], onDelete: Restrict)
-  payments     Payment[]
-  ledger       LedgerEntry[]
-  refunds      Refund[]
+  organization   Organization         @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  student        Student              @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  course         Course               @relation(fields: [course_id], references: [id], onDelete: Restrict)
+  group          Group                @relation(fields: [group_id], references: [id], onDelete: Restrict)
+  enrolment      GroupEnrolment       @relation(fields: [enrolment_id], references: [id], onDelete: Restrict)
+  plan           CoursePaymentPlan    @relation(fields: [plan_id], references: [id], onDelete: Restrict)
+  payments       Payment[]
+  ledger         LedgerEntry[]
+  refunds        Refund[]
+  credit_entries StudentCreditEntry[]
 
   @@unique([student_id, course_id, period_key])
   @@index([organization_id, status, due_date])
@@ -1825,15 +1845,18 @@ model Refund {
   provider_refund_id   String?
   failure_reason       String?
   requested_by_user_id String?      @db.Uuid
+  /// Gives back the student's credit that came from this payment, rather than the invoice itself
+  from_credit          Boolean      @default(false)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  organization Organization  @relation(fields: [organization_id], references: [id], onDelete: Restrict)
-  payment      Payment       @relation(fields: [payment_id], references: [id], onDelete: Restrict)
-  invoice      Invoice       @relation(fields: [invoice_id], references: [id], onDelete: Restrict)
-  requested_by User?         @relation(fields: [requested_by_user_id], references: [id], onDelete: SetNull)
-  ledger       LedgerEntry[]
+  organization   Organization         @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  payment        Payment              @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  invoice        Invoice              @relation(fields: [invoice_id], references: [id], onDelete: Restrict)
+  requested_by   User?                @relation(fields: [requested_by_user_id], references: [id], onDelete: SetNull)
+  ledger         LedgerEntry[]
+  credit_entries StudentCreditEntry[]
 
   @@unique([payment_id, provider_refund_id])
   @@index([organization_id, status])
@@ -1865,6 +1888,70 @@ model LedgerEntry {
 
   @@index([organization_id, created_at])
   @@index([payment_id])
+}
+
+enum StudentCreditKind {
+  /// What a student had paid for a course they moved away from, kept for their next invoices
+  MOVED
+  /// Spent on an invoice when it was issued
+  APPLIED
+  /// Given back when the invoice it was spent on was voided
+  RETURNED
+  /// Refunded to the payer through the payment it came from
+  REFUNDED
+}
+
+/// The student's credit, one movement per row: positive adds to it, negative takes from it, and the balance is the sum. Rows are never changed or deleted;
+/// a REFUNDED row counts only while its refund hasn't failed. invoice_id is the invoice the money came from (MOVED, REFUNDED) or went to (APPLIED, RETURNED).
+/// The balance is the student's at their school and pays their invoices for any course there. course_id records the course each row relates to: the one moved to
+/// (MOVED), the invoice's (APPLIED, RETURNED) or the one the money came from (REFUNDED); it doesn't limit where credit is spent.
+model StudentCreditEntry {
+  id              String            @id @default(uuid()) @db.Uuid
+  organization_id String            @db.Uuid
+  student_id      String            @db.Uuid
+  kind            StudentCreditKind
+  amount_minor    Int
+  currency        String            @db.Char(3)
+  invoice_id      String            @db.Uuid
+  course_id       String            @db.Uuid
+  refund_id       String?           @db.Uuid
+  actor_id        String?           @db.Uuid
+
+  created_at DateTime @default(now())
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  invoice      Invoice      @relation(fields: [invoice_id], references: [id], onDelete: Restrict)
+  course       Course       @relation(fields: [course_id], references: [id], onDelete: Restrict)
+  refund       Refund?      @relation(fields: [refund_id], references: [id], onDelete: Restrict)
+  actor        User?        @relation(fields: [actor_id], references: [id], onDelete: SetNull)
+
+  @@index([student_id, course_id, currency])
+  @@index([refund_id])
+  @@index([organization_id])
+}
+
+/// A certificate of completion the school issued to a student for one group. What it says is kept as it was issued, so later changes to grades or
+/// attendance don't rewrite it; issuing again for the same group updates it in place. The student and their parents read it under Certificates.
+model IssuedCertificate {
+  id                 String   @id @default(uuid()) @db.Uuid
+  organization_id    String   @db.Uuid
+  student_id         String   @db.Uuid
+  group_id           String   @db.Uuid
+  certificate_number String
+  /// The certificate as it read when issued (CourseCertificate)
+  content            Json
+  issued_by_user_id  String?  @db.Uuid
+  issued_at          DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  group        Group        @relation(fields: [group_id], references: [id], onDelete: Restrict)
+  issued_by    User?        @relation(fields: [issued_by_user_id], references: [id], onDelete: SetNull)
+
+  @@unique([student_id, group_id])
+  @@index([organization_id])
 }
 
 /// Every webhook a provider sent, kept as received. The provider's event id is unique, so one delivered twice is handled once.

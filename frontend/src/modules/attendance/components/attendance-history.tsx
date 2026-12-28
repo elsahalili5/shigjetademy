@@ -24,7 +24,7 @@ interface AttendanceHistoryProps {
   onSelect: (params: { date: string; session: AttendanceSession }) => void
 }
 
-/** The last 30 days' sessions with at least one saved mark, so a past register reopens without picking its date and group again */
+/** The most recent sessions with at least one saved mark, so a past register reopens without picking its date and group again */
 export function AttendanceHistory({ organizationId, onSelect }: AttendanceHistoryProps) {
   const m = useMessages(attendanceHistoryMessages)
   const history = useAttendanceHistory({ organizationId })

@@ -1,7 +1,7 @@
 import type { Prisma } from '@generated/prisma/client.ts'
-import type { LessonPlan, LessonPlanSession } from '@shigjetademy/shared/lesson-plans'
+import type { LessonPlan, LessonPlanSession, LessonScheduleItem } from '@shigjetademy/shared/lesson-plans'
 import { getWeekday } from '@shigjetademy/shared/calendar-day'
-import { toClock, toDate, toDay, toTime } from '@lib/calendar-day.ts'
+import { addDays, toClock, toDate, toDay, toTime } from '@lib/calendar-day.ts'
 import { getOrganizationNow } from '@lib/current-period.ts'
 import { HttpError } from '@lib/httpError.ts'
 import { lockOrganization } from '@lib/organization-lock.ts'
@@ -22,6 +22,14 @@ type Db = Prisma.TransactionClient
 
 /** A manager reaches every plan; a lecturer only the one of a session they teach that day, substitute or permanent. Unlike attendance, there is no reader-only role: the permanent lecturer of a covered day has no access to that day's plan */
 type LessonPlanAccess = 'MANAGER' | 'TEACHER'
+
+type ListScheduleParams = {
+  organizationId: string
+  viewer: LessonPlanViewer
+  /** The first and last day, included */
+  from: string
+  to: string
+}
 
 type GetAccessParams = {
   db: Db
@@ -58,7 +66,7 @@ const loadPlan = async ({ db, organizationId, viewer, groupId, date, startTime }
     throw new HttpError(404, 'Group not found')
   }
   const lessonGroup = toLessonGroup(group)
-  await getAccess({ db, organizationId, viewer, group: lessonGroup, date })
+  const access = await getAccess({ db, organizationId, viewer, group: lessonGroup, date })
   const session = getSession({ group: lessonGroup, day: date, startTime })
   if (!session) {
     throw new HttpError(409, `This group has no lesson on this day at ${startTime}.`)
@@ -69,12 +77,12 @@ const loadPlan = async ({ db, organizationId, viewer, groupId, date, startTime }
     where: { group_id_date_start_time: { group_id: group.id, date: toDate(date), start_time: toTime(startTime) } },
     select: { topic: true, covered: true },
   })
-  return { group, session, hasStarted, row }
+  return { group, session, hasStarted, row, access }
 }
 
 type LoadedPlan = Awaited<ReturnType<typeof loadPlan>>
 
-const toPlanJson = ({ group, session, row, hasStarted }: LoadedPlan, date: string): LessonPlan => ({
+const toPlanJson = ({ group, session, row, hasStarted, access }: LoadedPlan, date: string): LessonPlan => ({
   group_id: group.id,
   date,
   start_time: session.start_time,
@@ -83,7 +91,14 @@ const toPlanJson = ({ group, session, row, hasStarted }: LoadedPlan, date: strin
   topic: row?.topic ?? null,
   covered: row?.covered ?? null,
   can_edit_covered: hasStarted,
+  can_edit: access === 'TEACHER',
 })
+
+/** The owner and admins read lesson plans; only the lecturer teaching the lesson writes them, so a teacher's notes are never overwritten */
+const checkCanWrite = ({ access }: LoadedPlan) => {
+  if (access === 'TEACHER') return
+  throw new HttpError(403, 'Only the lecturer teaching this lesson can change its plan.')
+}
 
 /** Nobody may set covered before the session starts; there is no upper bound, unlike attendance's lock */
 const checkCanEditCovered = ({ hasStarted, session }: LoadedPlan) => {
@@ -178,6 +193,47 @@ export const LessonPlanService = {
       .toSorted((a, b) => a.start_time.localeCompare(b.start_time) || a.name.localeCompare(b.name))
   },
 
+  /**
+   * Every lesson between two days the viewer can plan, day by day and then by start time, with how far each plan has got:
+   * a manager sees every active group's lessons; a lecturer the ones they teach that day, as permanent lecturer or substitute.
+   */
+  listSchedule: async ({ organizationId, viewer, from, to }: ListScheduleParams): Promise<LessonScheduleItem[]> => {
+    const lecturerId = viewer.isManager ? null : await findLecturerId({ db: prisma, organizationId, userId: viewer.userId })
+    if (!viewer.isManager && !lecturerId) return []
+    const days: string[] = []
+    for (let day = from; day <= to; day = addDays({ day, days: 1 })) days.push(day)
+    const teachingFilter = lecturerId ? { OR: [{ lecturer_assignments: { some: { lecturer_id: lecturerId } } }, { substitutions: { some: { lecturer_id: lecturerId } } }] } : {}
+    const groups = await prisma.group.findMany({ where: { organization_id: organizationId, status: 'ACTIVE', ...teachingFilter }, select: lessonGroupSelectOn(days) })
+    const plans = await prisma.lessonPlan.findMany({
+      where: { group_id: { in: groups.map((group) => group.id) }, date: { gte: toDate(from), lte: toDate(to) } },
+      select: { group_id: true, date: true, start_time: true, topic: true, covered: true },
+    })
+    const planOf = new Map(plans.map((plan) => [`${plan.group_id}|${toDay(plan.date)}|${toClock(plan.start_time)}`, plan]))
+    return days
+      .flatMap((day) =>
+        groups.flatMap((group) => {
+          const lessonGroup = toLessonGroup(group)
+          if (lecturerId && getTeachingLecturerId({ group: lessonGroup, day }) !== lecturerId) return []
+          return getSessions({ group: lessonGroup, day }).map((session) => {
+            const plan = planOf.get(`${group.id}|${day}|${session.start_time}`)
+            return {
+              date: day,
+              group_id: group.id,
+              name: group.name,
+              course: group.course.name,
+              location: group.room?.name ?? null,
+              start_time: session.start_time,
+              end_time: session.end_time,
+              rescheduled_from: session.rescheduled_from,
+              has_topic: !!plan?.topic,
+              is_covered: !!plan?.covered,
+            }
+          })
+        }),
+      )
+      .toSorted((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time) || a.name.localeCompare(b.name))
+  },
+
   // Every plan ever written for the group, under whichever day its session now falls on, that this viewer may read
   listGroupPlans: async ({ organizationId, viewer, groupId }: ListGroupPlansParams): Promise<LessonPlan[]> => {
     const group = await prisma.group.findFirst({ where: { id: groupId, organization_id: organizationId }, select: lessonGroupSelectAll() })
@@ -207,6 +263,7 @@ export const LessonPlanService = {
         topic: display.topic,
         covered: display.covered,
         can_edit_covered: `${now.day} ${now.clock}` >= `${display.date} ${display.start_time}`,
+        can_edit: !viewer.isManager,
       }))
       .toSorted((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time))
   },
@@ -220,6 +277,7 @@ export const LessonPlanService = {
     prisma.$transaction(async (tx): Promise<LessonPlan> => {
       await lockOrganization({ tx, organizationId: scope.organizationId })
       const loaded = await loadPlan({ db: tx, ...scope })
+      checkCanWrite(loaded)
       const row = await upsertPlan({ tx, groupId: loaded.group.id, date: scope.date, startTime: scope.startTime, updatedById: scope.viewer.userId, data: { topic } })
       return toPlanJson({ ...loaded, row }, scope.date)
     }),
@@ -228,6 +286,7 @@ export const LessonPlanService = {
     prisma.$transaction(async (tx): Promise<LessonPlan> => {
       await lockOrganization({ tx, organizationId: scope.organizationId })
       const loaded = await loadPlan({ db: tx, ...scope })
+      checkCanWrite(loaded)
       checkCanEditCovered(loaded)
       const row = await upsertPlan({ tx, groupId: loaded.group.id, date: scope.date, startTime: scope.startTime, updatedById: scope.viewer.userId, data: { covered } })
       return toPlanJson({ ...loaded, row }, scope.date)

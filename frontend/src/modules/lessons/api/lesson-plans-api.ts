@@ -1,9 +1,11 @@
 import { apiClient } from '#/api/client'
-import type { LessonPlan, LessonPlanCoveredInput, LessonPlanSession, LessonPlanTopicInput } from '@shigjetademy/shared/lesson-plans'
+import type { LessonPlan, LessonPlanCoveredInput, LessonPlanTopicInput, LessonScheduleItem } from '@shigjetademy/shared/lesson-plans'
 
-type ListSessionsParams = {
+type ScheduleParams = {
   organizationId: string
-  date: string
+  /** The first and last day, 'YYYY-MM-DD', included */
+  from: string
+  to: string
 }
 
 type GroupPlansParams = {
@@ -22,7 +24,7 @@ const groupPlansPath = ({ organizationId, groupId }: GroupPlansParams) => `/orga
 const planPath = ({ date, startTime, ...params }: PlanParams) => `${groupPlansPath(params)}/${date}/${startTime}`
 
 export const lessonPlansApi = {
-  sessions: ({ organizationId, date }: ListSessionsParams) => apiClient.get<LessonPlanSession[]>(`/organizations/${organizationId}/lesson-plans/sessions`, { params: { date } }),
+  schedule: ({ organizationId, from, to }: ScheduleParams) => apiClient.get<LessonScheduleItem[]>(`/organizations/${organizationId}/lesson-plans/schedule`, { params: { from, to } }),
   groupPlans: (params: GroupPlansParams) => apiClient.get<LessonPlan[]>(groupPlansPath(params)),
   plan: (params: PlanParams) => apiClient.get<LessonPlan>(planPath(params)),
   saveTopic: ({ topic, ...params }: PlanParams & LessonPlanTopicInput) => apiClient.put<LessonPlan, LessonPlanTopicInput>(`${planPath(params)}/topic`, { topic }),

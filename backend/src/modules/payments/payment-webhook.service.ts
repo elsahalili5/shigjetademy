@@ -18,7 +18,7 @@ type ApplyParams = {
 }
 
 const findPayment = (tx: Prisma.TransactionClient, event: PaymentEvent) =>
-  event.paymentId ? tx.payment.findUnique({ where: { id: event.paymentId }, select: { id: true, organization_id: true, invoice_id: true, student_id: true, payer_user_id: true, status: true, amount_minor: true, currency: true, provider_checkout_id: true, invoice: { select: { status: true, amount_minor: true, currency: true } } } }) : null
+  event.paymentId ? tx.payment.findUnique({ where: { id: event.paymentId }, select: { id: true, organization_id: true, invoice_id: true, student_id: true, payer_user_id: true, status: true, amount_minor: true, currency: true, provider_checkout_id: true, invoice: { select: { status: true, amount_minor: true, credit_minor: true, currency: true } } } }) : null
 
 const applySuccess = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome> => {
   const payment = await findPayment(tx, event)
@@ -26,7 +26,7 @@ const applySuccess = async ({ tx, event }: ApplyParams): Promise<WebhookOutcome>
   if (payment.status === 'SUCCEEDED') return 'already_processed'
   // What the provider says was paid must be exactly what we asked for, on the checkout we opened; anything else is not counted
   const isSameCheckout = !payment.provider_checkout_id || payment.provider_checkout_id === event.checkoutId
-  const isSameAmount = event.amountMinor === payment.amount_minor && event.currency === payment.currency && payment.invoice.amount_minor === payment.amount_minor && payment.invoice.currency === payment.currency
+  const isSameAmount = event.amountMinor === payment.amount_minor && event.currency === payment.currency && payment.invoice.amount_minor - payment.invoice.credit_minor === payment.amount_minor && payment.invoice.currency === payment.currency
   if (!isSameCheckout || !isSameAmount) {
     await tx.payment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { failure_reason: 'The provider reported a different checkout or amount than we asked for.' } })
     return 'mismatch'

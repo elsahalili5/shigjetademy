@@ -11,6 +11,8 @@ import {
   organizationIdParamSchema,
   updateMemberSchema,
   updateOrganizationProfileSchema,
+  messageOwnerSchema,
+  updateOrganizationSectorSchema,
   updateOrganizationStatusSchema,
 } from './organization.schema.ts'
 
@@ -23,12 +25,25 @@ router.get('/', authMiddleware, roleMiddleware([ROLES.PLATFORM_ADMIN]), Organiza
 
 router.get('/stats', authMiddleware, roleMiddleware([ROLES.PLATFORM_ADMIN]), OrganizationController.getPlatformStats)
 
+// The messages platform admins sent to school owners; before /:organizationId so it isn't read as an id
+router.get('/owner-messages', authMiddleware, roleMiddleware([ROLES.PLATFORM_ADMIN]), OrganizationController.listOwnerMessages)
+
 router.get(
   '/:organizationId',
   authMiddleware,
   roleMiddleware([ROLES.PLATFORM_ADMIN]),
   validateRequestMiddleware(organizationIdParamSchema, 'params'),
   OrganizationController.getOrganization,
+)
+
+// The platform admin writes to a school's owner
+router.post(
+  '/:organizationId/owner-message',
+  authMiddleware,
+  roleMiddleware([ROLES.PLATFORM_ADMIN]),
+  validateRequestMiddleware(organizationIdParamSchema, 'params'),
+  validateRequestMiddleware(messageOwnerSchema),
+  OrganizationController.messageOwner,
 )
 
 router.patch(
@@ -38,6 +53,16 @@ router.patch(
   validateRequestMiddleware(organizationIdParamSchema, 'params'),
   validateRequestMiddleware(updateOrganizationStatusSchema),
   OrganizationController.updateOrganizationStatus,
+)
+
+// Public or private decides whether payments can ever suspend the school, so only the platform admin changes it
+router.patch(
+  '/:organizationId/sector',
+  authMiddleware,
+  roleMiddleware([ROLES.PLATFORM_ADMIN]),
+  validateRequestMiddleware(organizationIdParamSchema, 'params'),
+  validateRequestMiddleware(updateOrganizationSectorSchema),
+  OrganizationController.updateOrganizationSector,
 )
 
 router.get(

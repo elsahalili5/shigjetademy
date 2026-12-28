@@ -43,12 +43,14 @@ export function ParentNotesPage({ organizationId }: ParentNotesPageProps) {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={MessageSquareText} title={m.studentNotes} subtitle={m.writeToAStudent}>
+      <DashboardPageHeader icon={MessageSquareText} title={m.studentNotes} subtitle={m.writeToAStudent} />
+
+      <div className="flex justify-end px-[clamp(20px,3.4vw,44px)] pb-4">
         <button type="button" className="button button--primary min-h-11 px-5 text-base" onClick={handleNewNote}>
           <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
           {m.newNote}
         </button>
-      </DashboardPageHeader>
+      </div>
 
       <div className="grid min-w-0 items-start gap-5 px-[clamp(20px,3.4vw,44px)] pb-10 min-[1000px]:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
         <ParentNoteConversationList conversations={conversations} selectedStudentId={studentId} onSelect={handleSelectConversation} />

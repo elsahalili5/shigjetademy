@@ -3,6 +3,7 @@ import type { Invoice } from '@shigjetademy/shared/payments'
 import { formatMoney } from '#/lib/payment-terms'
 import { useFormatDate, useFormatDay } from '#/lib/use-format-date'
 import { useVoidInvoice } from '../hooks/use-invoice-actions'
+import { getCreditNote } from '../utils/credit-note'
 import { RefundDialog } from './refund-dialog'
 import { useMessages } from '#/lib/i18n'
 import { staffInvoiceRowMessages } from './staff-invoice-row.messages'
@@ -20,7 +21,8 @@ export function StaffInvoiceRow({ organizationId, invoice }: StaffInvoiceRowProp
   const dialogRef = useRef<HTMLDialogElement>(null)
   const voidInvoice = useVoidInvoice(organizationId)
   const [isConfirmingVoid, setIsConfirmingVoid] = useState(false)
-  const isRefundable = invoice.status === 'PAID' && invoice.refunded_minor < invoice.amount_minor
+  const creditNote = getCreditNote({ invoice, copy: { paidWithCredit: m.paidWithCredit, partlyWithCredit: invoice.status === 'OPEN' ? m.partlyWithCreditOpen : m.partlyWithCredit } })
+  const isRefundable = invoice.status === 'PAID' && invoice.refundable_minor > 0
 
   const handleVoid = () => voidInvoice.mutate(invoice.id, { onSettled: () => setIsConfirmingVoid(false) })
 
@@ -42,6 +44,7 @@ export function StaffInvoiceRow({ organizationId, invoice }: StaffInvoiceRowProp
               {invoice.is_overdue ? m.overdueSuffix : ''}
             </span>
           )}
+          {creditNote ? <span>{creditNote}</span> : null}
           {invoice.refunded_minor > 0 ? <span>{m.refunded(formatMoney({ minor: invoice.refunded_minor, currency: invoice.currency }))}</span> : null}
         </p>
       </div>
@@ -52,7 +55,7 @@ export function StaffInvoiceRow({ organizationId, invoice }: StaffInvoiceRowProp
             {m.refund}
           </button>
           {/* Keyed by what is left, so the amount opens on it after a part refund */}
-          <RefundDialog key={invoice.refunded_minor} dialogRef={dialogRef} organizationId={organizationId} invoice={invoice} />
+          <RefundDialog key={invoice.refundable_minor} dialogRef={dialogRef} organizationId={organizationId} invoice={invoice} />
         </>
       ) : null}
       {invoice.status === 'OPEN' ? (

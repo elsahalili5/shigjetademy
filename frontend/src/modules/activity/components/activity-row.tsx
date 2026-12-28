@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, ArrowRightLeft, BadgeCheck, Ban, Building2, CalendarClock, CalendarCog, CalendarX2, ClipboardPen, CalendarPlus, CalendarRange, CalendarX, CirclePause, CirclePlay, CircleX, Crown, DoorClosed, DoorOpen, KeyRound, Layers, Link2, Lock, LockOpen, Mail, MailCheck, MailX, MapPin, MapPinOff, MapPinPen, Network, Power, PowerOff, Send, Settings, SlidersHorizontal, SquarePen, Trash2, TreePalm, Undo2, Unlink, UserMinus, UserPen, UserPlus, UserRoundCheck, UserRoundMinus, UserRoundPen, UserRoundPlus, UserRoundX, UsersRound } from 'lucide-react'
+import { Archive, ArchiveRestore, Award, ArrowRightLeft, BadgeCheck, Ban, Building2, CalendarClock, CalendarCog, CalendarX2, ClipboardPen, CalendarPlus, CalendarRange, CalendarX, CirclePause, CirclePlay, CircleX, Crown, DoorClosed, DoorOpen, KeyRound, Layers, Link2, Lock, LockOpen, Mail, MailCheck, MailX, MapPin, MapPinOff, MapPinPen, Network, Power, PowerOff, Send, Settings, SlidersHorizontal, SquarePen, Trash2, TreePalm, Undo2, Unlink, UserMinus, UserPen, UserPlus, UserRoundCheck, UserRoundMinus, UserRoundPen, UserRoundPlus, UserRoundX, UsersRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ActivityAction, ActivityEntry, ActivityUser } from '@shigjetademy/shared/activity'
 import { useLocale } from '#/lib/i18n'
@@ -10,6 +10,8 @@ import { ACTIVITY_ACTION_LABELS } from '../utils/labels'
 const ACTION_ICONS = {
   ORGANIZATION_SUSPENDED: CirclePause,
   ORGANIZATION_REACTIVATED: CirclePlay,
+  ORGANIZATION_SECTOR_CHANGED: Building2,
+  CERTIFICATE_ISSUED: Award,
   PASSWORD_CHANGED: KeyRound,
   ACCOUNT_LOCKED: Lock,
   MEMBER_UPDATED: UserPen,
@@ -67,6 +69,7 @@ const ACTION_ICONS = {
   INVITATION_REVOKED: MailX,
   INVITATION_ACCEPTED: MailCheck,
   PLATFORM_SETTINGS_UPDATED: SlidersHorizontal,
+  OWNER_MESSAGED: Mail,
   GUARDIAN_ADDED: UserPlus,
   GUARDIAN_UPDATED: UserPen,
   GUARDIAN_LINKED: Link2,
@@ -154,6 +157,18 @@ function ActivitySentence({ entry, shouldLinkOrganization }: ActivityRowProps) {
       return (
         <>
           {fullName({ user: entry.actor, fallback: DELETED_ACTOR })} reactivated {organization}
+        </>
+      )
+    case 'ORGANIZATION_SECTOR_CHANGED':
+      return (
+        <>
+          {fullName({ user: entry.actor, fallback: DELETED_ACTOR })} made {organization} {entry.subject_name === 'Public' ? 'public' : 'private'}
+        </>
+      )
+    case 'CERTIFICATE_ISSUED':
+      return (
+        <>
+          {fullName({ user: entry.actor, fallback: DELETED_ACTOR })} issued a certificate{entry.subject_name ? ` to ${entry.subject_name}` : ''}
         </>
       )
     case 'PASSWORD_CHANGED':
@@ -332,6 +347,13 @@ function ActivitySentence({ entry, shouldLinkOrganization }: ActivityRowProps) {
       )
     case 'PLATFORM_SETTINGS_UPDATED':
       return <>{fullName({ user: entry.actor, fallback: DELETED_ACTOR })} updated the platform settings</>
+    case 'OWNER_MESSAGED':
+      return (
+        <>
+          {fullName({ user: entry.actor, fallback: DELETED_ACTOR })} wrote to the owner of {organization}
+          {entry.subject_name ? `: ${entry.subject_name}` : ''}
+        </>
+      )
     case 'GUARDIAN_ADDED':
       return <SubjectSentence entry={entry} verb="added" noun="guardian" organization={subjectOrganization} />
     case 'GUARDIAN_UPDATED':

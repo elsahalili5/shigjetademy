@@ -1,4 +1,5 @@
 import type { Response } from 'express'
+import { prisma } from '@lib/prisma.ts'
 import { sendError } from '@lib/httpError.ts'
 import type { AuthRequest, TypedRequest } from '@lib/types.ts'
 import type { SpaceViewer } from '@modules/groups/space-access.ts'
@@ -104,6 +105,49 @@ export const GradeController = {
       return res.status(200).json({ data: certificate })
     } catch (error) {
       return sendError({ res, error, fallback: 'Failed to fetch the certificate' })
+    }
+  },
+
+  listCertificateStatuses: async (req: StudentReportRequest, res: Response) => {
+    try {
+      const viewer = findViewer(req)
+      if (!viewer) return res.status(401).json({ error: 'Unauthorized' })
+      return res.status(200).json({ data: await CertificateService.listStatuses({ organizationId: req.params.organizationId, viewer, studentId: req.params.studentId }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the certificates' })
+    }
+  },
+
+  // Issues the certificate to the student, and the first time tells them and their parents
+  issueCertificate: async (req: CertificateRequest, res: Response) => {
+    try {
+      const viewer = findViewer(req)
+      if (!viewer || !req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const result = await CertificateService.issue({ organizationId: req.params.organizationId, viewer, studentId: req.params.studentId, groupId: req.params.groupId, actorId: req.user.id })
+      return res.status(result.is_first_issue ? 201 : 200).json({ data: result })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to issue the certificate' })
+    }
+  },
+
+  // The signed-in student's own issued certificates
+  listMyCertificates: async (req: OrganizationRequest, res: Response) => {
+    try {
+      if (!req.user) return res.status(401).json({ error: 'Unauthorized' })
+      const student = await prisma.student.findFirst({ where: { organization_id: req.params.organizationId, user_id: req.user.id, status: 'ACTIVE' }, select: { id: true } })
+      return res.status(200).json({ data: student ? await CertificateService.listIssued({ organizationId: req.params.organizationId, studentId: student.id }) : [] })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch your certificates' })
+    }
+  },
+
+  // A parent reads their linked child's issued certificates; the child was confirmed linked by the route's gate
+  listChildCertificates: async (req: OrganizationRequest, res: Response) => {
+    try {
+      if (!req.childStudentId) return res.status(401).json({ error: 'Unauthorized' })
+      return res.status(200).json({ data: await CertificateService.listIssued({ organizationId: req.params.organizationId, studentId: req.childStudentId }) })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the certificates' })
     }
   },
 

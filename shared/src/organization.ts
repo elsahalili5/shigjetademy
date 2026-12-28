@@ -94,7 +94,27 @@ export type PlatformStats = {
   /** New organizations per week, oldest first, the current week last */
   organizations_per_week: { week_start: string; count: number }[]
   organizations_by_type: { type: OrganizationTypeValue; count: number }[]
+  /** Shigjetademy's commission, in each currency it was earned in */
+  commission: { total: CommissionAmount[]; this_month: CommissionAmount[] }
+  needs_attention: NeedsAttention
 }
+
+export type CommissionAmount = { currency: string; fee_minor: number }
+
+/** How far back failed payments and refunds are shown on the platform Overview */
+export const NEEDS_ATTENTION_DAYS = 30
+
+/** What the platform admin may want to act on: people stuck before their school exists, and money that didn't move */
+export type NeedsAttention = {
+  /** Confirmed their email but never created or joined a school; the newest few by name */
+  unfinished_setup: { count: number; people: { id: string; name: string; email: string; signed_up_at: string }[] }
+  /** Signed up and never confirmed their email; removed by themselves after a week */
+  unconfirmed_accounts: number
+  failed_payments: { count: number; items: FailedMoneyMovement[] }
+  failed_refunds: { count: number; items: FailedMoneyMovement[] }
+}
+
+export type FailedMoneyMovement = { id: string; organization_name: string; amount_minor: number; currency: string; reason: string | null; at: string }
 
 export type ClientOrganizationDetail = Omit<ClientOrganization, 'owner'> & {
   currency: string
@@ -118,6 +138,34 @@ export const updateOrganizationStatusSchema = z.object({
 })
 
 export type UpdateOrganizationStatusInput = z.infer<typeof updateOrganizationStatusSchema>
+
+export const OWNER_MESSAGE_SUBJECT_MAX_LENGTH = 150
+
+export const OWNER_MESSAGE_MAX_LENGTH = 5000
+
+/** What the platform admin writes to a school's owner; it arrives by email and in their bell */
+export const messageOwnerSchema = z.object({
+  subject: z.string().trim().min(1, 'Write a subject.').max(OWNER_MESSAGE_SUBJECT_MAX_LENGTH, `Keep the subject under ${OWNER_MESSAGE_SUBJECT_MAX_LENGTH} characters.`),
+  message: z.string().trim().min(1, 'Write a message.').max(OWNER_MESSAGE_MAX_LENGTH, `Keep the message under ${OWNER_MESSAGE_MAX_LENGTH} characters.`),
+})
+
+export type MessageOwnerInput = z.infer<typeof messageOwnerSchema>
+
+/** How many sent messages the platform admin's Messages page lists */
+export const OWNER_MESSAGES_LIST_LIMIT = 50
+
+/** One message the platform admin sent to a school's owner, newest first; the message itself went by email, so the list keeps its subject */
+export type SentOwnerMessage = {
+  id: string
+  subject: string
+  sent_at: string
+  organization: { id: string; name: string } | null
+  owner: { name: string; email: string } | null
+  sent_by: string | null
+}
+
+/** Who the message went to, so the admin sees it arrived */
+export type MessageOwnerResult = { sent_to: { name: string; email: string } }
 
 /** Someone with access to an organization, as its owner sees them on the Members page */
 export type OrganizationMember = {
@@ -181,16 +229,24 @@ export type OrganizationOverview = {
 /** Optional text a form sends as '' when left empty; the server stores empty as null */
 export const optionalText = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters.`)
 
-/** What the owner can change on the organization profile; status and join date are not theirs to change, and addresses live on locations */
-export const updateOrganizationProfileSchema = createOrganizationSchema.extend({
-  /** Left out keeps the current sector, so an update that doesn't mention it can never turn a public school private */
-  sector: z.enum(ORGANIZATION_SECTORS, 'Choose public or private.').optional(),
+/**
+ * What the owner can change on the organization profile. Status, join date and public or private are not theirs to change: a public school can't be
+ * suspended over payments, so only the platform admin decides it. Addresses live on locations.
+ */
+export const updateOrganizationProfileSchema = createOrganizationSchema.omit({ sector: true }).extend({
   email: z.union([z.literal(''), z.email('Enter an email address like hello@school.org.')]),
   phone: optionalText(40),
   website: z.union([z.literal(''), z.url({ protocol: /^https?$/, error: 'Enter a full web address, like https://school.org.' })]),
 })
 
 export type UpdateOrganizationProfileInput = z.infer<typeof updateOrganizationProfileSchema>
+
+/** The platform admin's change of a client between public and private */
+export const updateOrganizationSectorSchema = z.object({
+  sector: z.enum(ORGANIZATION_SECTORS, 'Choose public or private.'),
+})
+
+export type UpdateOrganizationSectorInput = z.infer<typeof updateOrganizationSectorSchema>
 
 export type OrganizationProfile = {
   id: string

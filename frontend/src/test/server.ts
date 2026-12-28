@@ -17,5 +17,18 @@ const ACTIVE_ACCESS = { status: 'ACTIVE', outstanding: [], overdue: [], overdue_
 const activeStudentAccess = http.get('*/api/organizations/*/me/access', () => HttpResponse.json({ data: ACTIVE_ACCESS }))
 const activeChildAccess = http.get('*/api/organizations/*/me/children/*/access', () => HttpResponse.json({ data: ACTIVE_ACCESS }))
 
+// Every dashboard reads Shigjetademy's announcement for the strip at the top; a test about it serves its own
+const noPlatformAnnouncement = http.get('*/api/platform/announcement', () => HttpResponse.json({ data: null }))
+
+// No credit from a move, and nothing paid for a seat being moved
+const noStudentCredit = http.get('*/api/organizations/:organizationId/me/credit', () => HttpResponse.json({ data: [] }))
+
+const noChildCredit = http.get('*/api/organizations/:organizationId/me/children/:studentId/credit', () => HttpResponse.json({ data: [] }))
+
+// A student's page asks which certificates were issued; none by default
+const noCertificateStatuses = http.get('*/api/organizations/:organizationId/grades/students/:studentId/certificates', () => HttpResponse.json({ data: [] }))
+
+const nothingPaidForSeat = http.get('*/api/organizations/:organizationId/groups/:groupId/enrolments/:enrolmentId/credit', () => HttpResponse.json({ data: null }))
+
 // Each test adds the handlers it needs with server.use()
-export const server = setupServer(noUnreadMessages, noUnreadAnnouncements, noUnreadDiscussions, noNotifications, noUnreadNotifications, noStudentGroups, activeStudentAccess, activeChildAccess)
+export const server = setupServer(noUnreadMessages, noUnreadAnnouncements, noUnreadDiscussions, noNotifications, noUnreadNotifications, noStudentGroups, activeStudentAccess, activeChildAccess, noPlatformAnnouncement, noStudentCredit, noChildCredit, nothingPaidForSeat, noCertificateStatuses)

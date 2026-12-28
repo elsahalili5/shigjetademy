@@ -1,14 +1,20 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { useWatch } from 'react-hook-form'
 import type { RefObject } from 'react'
-import type { Group, GroupEnrolment } from '@shigjetademy/shared/groups'
+import type { Group, GroupEnrolment, MoveStudentResult } from '@shigjetademy/shared/groups'
+import { fromMinorUnits, isPaymentCurrency, toMinorUnits } from '@shigjetademy/shared/money'
+import type { MovableCredit } from '@shigjetademy/shared/payments'
 import { getStudentName } from '@shigjetademy/shared/students'
 import { FormAlert } from '#/components/FormAlert'
 import { FormDialog } from '#/components/FormDialog'
 import { LoadError } from '#/components/LoadError'
 import { SelectField } from '#/components/SelectField'
 import { getErrorMessage, getFieldError } from '#/lib/error-message'
+import { formatMoney } from '#/lib/payment-terms'
+import { FieldError, INPUT_CLASS } from '#/modules/auth/components/auth-field'
 import { useGroupMoveForm } from '../hooks/use-group-move-form'
 import { useGroups } from '../hooks/use-groups'
+import { useMovableCredit } from '../hooks/use-movable-credit'
 import { useMoveStudent } from '../hooks/use-move-student'
 import { getEnrolmentCountLabel, isGroupFull } from '../utils/enrolment-count'
 import { useMessages } from '#/lib/i18n'
@@ -62,13 +68,42 @@ function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: 
   const m = useMessages(groupMoveDialogMessages)
   const groups = useGroups({ organizationId, status: 'ACTIVE', courseId: '', yearId: '' })
   const moveStudent = useMoveStudent({ organizationId, groupId: group.id, enrolmentId: enrolment.id })
+  const movableCredit = useMovableCredit({ organizationId, groupId: group.id, enrolmentId: enrolment.id })
   const form = useGroupMoveForm()
   const targetId = useId()
+  const creditId = useId()
+  const chosenId = useWatch({ control: form.control, name: 'group_id' })
+  const [creditText, setCreditText] = useState<string | null>(null)
+  const [creditError, setCreditError] = useState<string | null>(null)
   const targets = (groups.data?.groups ?? []).filter((target) => target.id !== group.id)
+  const chosen = targets.find((target) => target.id === chosenId)
+  // Credit carries over only into another course: in the same course the invoices already paid keep covering the new group
+  const movable = chosen && chosen.course.id !== group.course.id ? movableCredit.data : null
+  // Nothing unused means nothing to carry over: the box explains why, and the move sends no credit
+  const paid = movable && movable.amount_minor > 0 ? movable : null
+  const creditField = creditText ?? (paid ? fromMinorUnits(paid.amount_minor) : '')
 
-  const handleSubmit = form.handleSubmit(({ group_id: chosenId }) => {
-    const targetName = targets.find((target) => target.id === chosenId)?.name ?? m.theOtherGroup
-    moveStudent.mutate(chosenId, { onSuccess: () => onMoved(m.movedTo({ name: getStudentName(enrolment.student), target: targetName })) })
+  // What the new credit did straight away: the open invoices it paid, and what it keeps for later
+  const describeCredit = (credit: MoveStudentResult['credit']) => {
+    if (!credit) return ''
+    const count = credit.paid_invoices + credit.part_paid_invoices
+    const isMoney = isPaymentCurrency(credit.currency)
+    const paidText = count > 0 && isMoney ? m.creditPaid({ applied: formatMoney({ minor: credit.applied_minor, currency: credit.currency }), count }) : ''
+    const keptText = credit.left_minor > 0 && isMoney ? m.creditKept(formatMoney({ minor: credit.left_minor, currency: credit.currency })) : ''
+    return `${paidText}${keptText}`
+  }
+
+  const handleSubmit = form.handleSubmit(({ group_id: targetGroupId }) => {
+    const creditMinor = paid ? toMinorUnits(creditField) : 0
+    if (paid && (creditMinor === null || creditMinor > paid.amount_minor)) {
+      setCreditError(m.creditBetween(formatMoney({ minor: paid.amount_minor, currency: paid.currency })))
+      return
+    }
+    setCreditError(null)
+    const targetName = chosen?.name ?? m.theOtherGroup
+    moveStudent.mutate(paid ? { group_id: targetGroupId, credit_minor: creditMinor ?? 0 } : { group_id: targetGroupId }, {
+      onSuccess: (result) => onMoved(`${m.movedTo({ name: getStudentName(enrolment.student), target: targetName })}${describeCredit(result.credit)}`),
+    })
   })
 
   if (groups.status === 'error') return <LoadError what="groups" onRetry={() => void groups.refetch()} />
@@ -96,6 +131,18 @@ function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: 
             {groups.isFetchingNextPage ? m.loading : m.loadMoreGroups}
           </button>
         ) : null}
+        {movable && !paid ? <p className="rounded-xl bg-mist px-4 py-3.5 text-[0.95rem] text-ink-2">{m.nothingUnused}</p> : null}
+        {paid ? (
+          <MoveCreditField
+            id={creditId}
+            course={group.course.name}
+            paid={paid}
+            value={creditField}
+            disabled={moveStudent.isPending}
+            error={creditError ?? getFieldError({ fieldName: 'credit_minor', formErrors: form.formState.errors, backendError: moveStudent.error })}
+            onChange={setCreditText}
+          />
+        ) : null}
         {moveStudent.isError ? <FormAlert>{getErrorMessage(moveStudent.error)}</FormAlert> : null}
       </div>
       <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule px-6 py-4">
@@ -107,5 +154,52 @@ function GroupMoveForm({ organizationId, group, enrolment, onMoved, onCancel }: 
         </button>
       </footer>
     </form>
+  )
+}
+
+interface MoveCreditFieldProps {
+  id: string
+  course: string
+  paid: MovableCredit
+  value: string
+  disabled: boolean
+  error?: string
+  onChange: (value: string) => void
+}
+
+/** What the student paid for the course they leave, and how much of it they keep as credit for the new one */
+function MoveCreditField({ id, course, paid, value, disabled, error, onChange }: MoveCreditFieldProps) {
+  const m = useMessages(groupMoveDialogMessages)
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
+  return (
+    <div className="grid gap-1.5 rounded-xl bg-mist px-4 py-3.5">
+      <p className="font-[650]">{m.unusedOf({ course, amount: formatMoney({ minor: paid.amount_minor, currency: paid.currency }) })}</p>
+      <ul className="grid gap-0.5 text-[0.9rem] text-ink-2">
+        {paid.lines.map((line) => (
+          <li key={line.invoice_id} className="tabular">
+            {m.creditLine({ description: line.description, paid: formatMoney({ minor: line.amount_minor, currency: paid.currency }), left: line.unused_days, total: line.total_days, credit: formatMoney({ minor: line.credit_minor, currency: paid.currency }) })}
+          </li>
+        ))}
+      </ul>
+      <p className="mb-1 text-[0.9rem] text-ink-3">{m.onlyRunningPeriods}</p>
+      <label className="text-[0.987rem] font-[650]" htmlFor={id}>
+        {m.creditLabel(paid.currency)}
+      </label>
+      <input
+        id={id}
+        className={`${INPUT_CLASS} max-w-[200px] bg-white`}
+        inputMode="decimal"
+        value={value}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <p id={hintId} className="text-[0.9rem] text-ink-2">
+        {m.creditHint}
+      </p>
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+    </div>
   )
 }

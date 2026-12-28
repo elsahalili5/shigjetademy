@@ -52,18 +52,6 @@ describe('platform settings', () => {
     expect(await screen.findByLabelText('Maintenance message', { exact: false })).toBeInTheDocument()
   })
 
-  it('rejects a negative trial length', async () => {
-    signInAsPlatformAdmin()
-    const { user } = renderRoute('/dashboard/settings')
-
-    const trialDays = await screen.findByLabelText('Default trial length (days)', { exact: false })
-    await user.clear(trialDays)
-    await user.type(trialDays, '-5')
-    await user.click(screen.getByRole('button', { name: 'Save settings' }))
-
-    expect(await screen.findByText('Enter zero or more days.')).toBeInTheDocument()
-  })
-
   it('shows the server’s message when saving fails', async () => {
     signInAsPlatformAdmin()
     server.use(http.put('*/api/platform/settings', () => HttpResponse.json({ error: 'Something went wrong on our end' }, { status: 500 })))

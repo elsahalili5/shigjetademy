@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { app } from '../../app.ts'
 import { prisma } from '@lib/prisma.ts'
 import { createOrganization, createUser, loginAs } from '../../../test/factories.ts'
+import { sentEmails } from '../../../test/fake-mailer.ts'
 
 let adminAuth: string
 
@@ -45,6 +46,20 @@ describe('platform admin endpoints', () => {
     expect(stats.organizations_per_week).toHaveLength(12)
     expect(stats.organizations_per_week.at(-1).count).toBe(1)
     expect(stats.organizations_by_type).toEqual([{ type: 'ACADEMY', count: 1 }])
+    expect(stats.commission).toEqual({ total: [], this_month: [] })
+  })
+
+  it('lists what needs attention: people who never set up a school, unconfirmed sign-ups, and failed payments', async () => {
+    await createUser({ email: 'stuck@school.test', firstName: 'Drita', lastName: 'Hoxha' })
+    await prisma.user.create({ data: { email: 'waiting@school.test', first_name: 'W', last_name: 'P', password_hash: 'x', status: 'PENDING' } })
+    await prisma.user.updateMany({ where: { email: 'stuck@school.test' }, data: { email_confirmed: true } })
+
+    const { needs_attention: attention } = (await request(app).get('/api/organizations/stats').set('Authorization', adminAuth)).body.data
+
+    expect(attention.unfinished_setup.people).toEqual([expect.objectContaining({ name: 'Drita Hoxha', email: 'stuck@school.test' })])
+    expect(attention.unconfirmed_accounts).toBe(1)
+    expect(attention.failed_payments).toEqual({ count: 0, items: [] })
+    expect(attention.failed_refunds).toEqual({ count: 0, items: [] })
   })
 })
 
@@ -106,5 +121,39 @@ describe('client detail and status', () => {
     const response = await request(app).patch(`${await clientPath()}/status`).set('Authorization', adminAuth).send({ status: 'DEACTIVATED' })
 
     expect(response.status).toBe(400)
+  })
+})
+
+describe('a message from the platform admin to a school’s owner', () => {
+  const messagePath = async () => {
+    const organization = await prisma.organization.findFirstOrThrow({ where: { name: 'Oxford Academy' } })
+    return `/api/organizations/${organization.id}/owner-message`
+  }
+  const MESSAGE = { subject: 'Your payment setup', message: 'Hi! Your online payments are almost ready.\nWe need one more document from you.' }
+
+  it('emails the owner, puts it in their bell and logs it', async () => {
+    const response = await request(app).post(await messagePath()).set('Authorization', adminAuth).send(MESSAGE)
+
+    expect(response.status).toBe(201)
+    expect(response.body.data.sent_to).toEqual({ name: 'Test User', email: 'owner@oxford.test' })
+    const email = sentEmails().at(-1)
+    expect(email).toMatchObject({ to: 'owner@oxford.test', subject: 'Your payment setup', replyTo: 'admin@platform.test' })
+    expect(email?.text).toContain('We need one more document from you.')
+    const notification = await prisma.notification.findFirstOrThrow({ where: { type: 'PLATFORM_MESSAGE' } })
+    expect(notification).toMatchObject({ title: 'Message from Shigjetademy: Your payment setup', link: '/dashboard' })
+    expect(notification.body).toBe('Hi! Your online payments are almost ready. We need one more document from you.')
+    expect(await prisma.activityLog.findFirst({ where: { action: 'OWNER_MESSAGED' }, select: { subject_name: true } })).toEqual({ subject_name: 'Your payment setup' })
+
+    const sent = (await request(app).get('/api/organizations/owner-messages').set('Authorization', adminAuth)).body.data
+    expect(sent).toEqual([expect.objectContaining({ subject: 'Your payment setup', organization: expect.objectContaining({ name: 'Oxford Academy' }), owner: { name: 'Test User', email: 'owner@oxford.test' } })])
+  })
+
+  it('refuses an empty message, and anyone who isn’t a platform admin', async () => {
+    const ownerAuth = await loginAs('owner@oxford.test')
+
+    expect((await request(app).post(await messagePath()).set('Authorization', adminAuth).send({ subject: '', message: '' })).status).toBe(400)
+    expect((await request(app).post(await messagePath()).set('Authorization', ownerAuth).send(MESSAGE)).status).toBe(403)
+    expect((await request(app).get('/api/organizations/owner-messages').set('Authorization', ownerAuth)).status).toBe(403)
+    expect(sentEmails()).toEqual([])
   })
 })

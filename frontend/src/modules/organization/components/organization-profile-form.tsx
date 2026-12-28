@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { COUNTRIES, CURRENCIES, ORGANIZATION_NAME_MAX, ORGANIZATION_SECTORS, ORGANIZATION_TYPES, STUDENT_COUNTS } from '@shigjetademy/shared/organization'
+import { COUNTRIES, CURRENCIES, ORGANIZATION_NAME_MAX, ORGANIZATION_TYPES, STUDENT_COUNTS } from '@shigjetademy/shared/organization'
 import type { OrganizationProfile, UpdateOrganizationProfileInput } from '@shigjetademy/shared/organization'
 import { FormAlert } from '#/components/FormAlert'
 import { SectionCard } from '#/components/SectionCard'
@@ -31,7 +31,6 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
   const ids = {
     name: useId(),
     type: useId(),
-    sector: useId(),
     country: useId(),
     currency: useId(),
     size: useId(),
@@ -68,13 +67,10 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
                 </option>
               ))}
             </SelectField>
-            <SelectField id={ids.sector} label={m.publicOrPrivate} disabled={isPending} error={fieldError('sector')} {...form.register('sector')}>
-              {ORGANIZATION_SECTORS.map((option) => (
-                <option key={option} value={option}>
-                  {ORGANIZATION_SECTOR_LABELS[option]}
-                </option>
-              ))}
-            </SelectField>
+            <div className="grid min-w-0 gap-1.5">
+              <p className="text-[0.987rem] font-[650]">{m.publicOrPrivate}</p>
+              <p className="flex min-h-12 items-center rounded-xl bg-mist px-3.5">{ORGANIZATION_SECTOR_LABELS[profile.sector]}</p>
+            </div>
             <SelectField id={ids.size} label={m.students} hint={m.optional} disabled={isPending} {...profileForm.sizeField}>
               <option value="">{m.chooseARange}</option>
               {STUDENT_COUNTS.map((count) => (
@@ -98,7 +94,9 @@ export function OrganizationProfileForm({ organizationId, profile }: Organizatio
               ))}
             </SelectField>
           </div>
-          <p className="text-[0.93rem] text-ink-2">{ORGANIZATION_SECTOR_HINTS[form.watch('sector') ?? profile.sector]}</p>
+          <p className="text-[0.93rem] text-ink-2">
+            {ORGANIZATION_SECTOR_HINTS[profile.sector]} {m.onlyShigjetademyChangesSector}
+          </p>
         </div>
       </SectionCard>
 

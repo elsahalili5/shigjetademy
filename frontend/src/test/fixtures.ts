@@ -30,7 +30,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   logo_url: null,
   maintenance_mode: false,
   maintenance_message: null,
-  default_trial_days: 14,
+  announcement_message: null,
+  announcement_ends_on: null,
 }
 
 export const PLATFORM_ADMIN_ROLES: AuthUser['user_roles'] = [{ role: { name: 'PLATFORM_ADMIN' } }]

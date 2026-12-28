@@ -16,6 +16,14 @@ export const PlatformSettingsController = {
     }
   },
 
+  getAnnouncement: async (_req: TypedRequest, res: Response) => {
+    try {
+      return res.status(200).json({ data: await PlatformSettingsService.getAnnouncement() })
+    } catch (error) {
+      return sendError({ res, error, fallback: 'Failed to fetch the announcement' })
+    }
+  },
+
   updateSettings: async (req: UpdateSettingsRequest, res: Response) => {
     try {
       const actorId = req.user?.id

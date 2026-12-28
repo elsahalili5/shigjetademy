@@ -6,6 +6,7 @@ const makeInvoice = (id: string, status: Invoice['status']): Invoice => ({
   id,
   description: 'Mathematics',
   amount_minor: 10000,
+  credit_minor: 0,
   currency: 'EUR',
   due_date: '2026-12-10',
   status,
@@ -17,6 +18,7 @@ const makeInvoice = (id: string, status: Invoice['status']): Invoice => ({
   is_overdue: false,
   has_pending_payment: false,
   refunded_minor: 0,
+  refundable_minor: 0,
 })
 
 describe('splitInvoices', () => {

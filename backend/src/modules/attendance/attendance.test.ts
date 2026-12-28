@@ -821,7 +821,7 @@ describe('attendance history', () => {
     expect((await readHistory('teuta@lecturer.test')).body.data.map((entry: { name: string }) => entry.name)).toEqual(['Group B'])
   })
 
-  it('only shows marks from the last 30 days', async () => {
+  it('keeps showing older registers, so a quiet month doesn’t empty the list', async () => {
     const group = await addGroup({ name: 'Group A', lecturerId: arbenId })
     const arta = await addStudent(group.id, { firstName: 'Arta', lastName: 'Gashi' })
     await addMark({ groupId: group.id, studentId: arta.id, date: MONDAY, status: 'PRESENT' })
@@ -829,7 +829,7 @@ describe('attendance history', () => {
 
     const response = await readHistory('owner@oxford.test')
 
-    expect(response.body.data.map((entry: { date: string }) => entry.date)).toEqual([MONDAY])
+    expect(response.body.data.map((entry: { date: string }) => entry.date)).toEqual([MONDAY, '2026-09-01'])
   })
 
   it('caps at the 20 most recent sessions', async () => {

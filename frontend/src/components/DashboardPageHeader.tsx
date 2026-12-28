@@ -23,7 +23,7 @@ interface DashboardPageHeaderProps {
 /** Icon, title, and the language switch with the bell, on one row: the title in the middle and the bell at the right end of the title's line, on every screen size */
 export const HEADER_GRID_CLASS = 'grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-3.5 max-[640px]:grid-cols-[auto_minmax(0,1fr)_auto]'
 
-export const HEADER_TITLE_CLASS = 'col-start-2 row-start-1 self-center font-display text-[clamp(1.7rem,2.6vw,2.3rem)] leading-[1.05] font-[680] tracking-[-0.03em]'
+export const HEADER_TITLE_CLASS = 'col-start-2 row-start-1 self-center font-display text-[clamp(1.7rem,2.6vw,2.3rem)] leading-[1.05] font-[680] tracking-[-0.03em] [overflow-wrap:anywhere] max-[640px]:text-[1.45rem]'
 
 export const HEADER_SUBTITLE_CLASS = 'col-start-2 col-end-[-1] row-start-2 mt-1.5 text-ink-2'
 

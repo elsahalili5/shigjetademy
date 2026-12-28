@@ -3,13 +3,13 @@ import { getSessionMembership, getSessionUser } from '#/lib/route-guard'
 import { isOrganizationGuardian, isOrganizationLecturer, isOrganizationOwner, isOrganizationStudent, isPlatformAdmin } from '#/modules/auth/utils/session-user'
 import { isStudentsManager } from '#/modules/students/utils/permissions'
 
-// The dashboard opens on Clients for the platform admin, the Overview for the active organization's owner, My school for students, My teaching for lecturers, My children for guardians,
+// The dashboard opens on the platform Overview for the platform admin, the Overview for the active organization's owner, My school for students, My teaching for lecturers, My children for guardians,
 // Students for school admins who keep student records, and the calendar, which every member reads, for everyone else
 export const Route = createFileRoute('/dashboard/')({
   beforeLoad: ({ context }) => {
     const user = getSessionUser(context.queryClient)
     if (user && isPlatformAdmin(user)) {
-      throw redirect({ to: '/dashboard/$module', params: { module: 'clients' } })
+      throw redirect({ to: '/dashboard/$module', params: { module: 'statistics' } })
     }
     const membership = getSessionMembership(context.queryClient)
     if (isOrganizationOwner(membership)) {

@@ -29,6 +29,7 @@ const OVERDUE_INVOICE: Invoice = {
   id: 'invoice-1',
   description: 'Mathematics · Group A · Course fee',
   amount_minor: 10000,
+  credit_minor: 0,
   currency: 'EUR',
   due_date: '2026-10-17',
   status: 'OPEN',
@@ -40,6 +41,7 @@ const OVERDUE_INVOICE: Invoice = {
   is_overdue: true,
   has_pending_payment: false,
   refunded_minor: 0,
+  refundable_minor: 0,
 }
 
 const MY_SCHOOL: MySchool = {

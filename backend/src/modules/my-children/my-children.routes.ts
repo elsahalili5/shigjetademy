@@ -70,10 +70,14 @@ router.get(`${CHILD_MATERIAL}/download`, ...asChild, validateRequestMiddleware(c
 // A child's invoices: the parent reads them and pays, on behalf of the child, with their own login
 router.get(`${CHILD}/invoices`, ...asChild, childParam, actAsLinkedChild, PaymentController.listChildInvoices)
 
+router.get(`${CHILD}/credit`, ...asChild, childParam, actAsLinkedChild, PaymentController.getChildCredit)
+
 router.get(`${CHILD}/access`, ...asChild, childParam, actAsLinkedChild, PaymentController.getChildAccess)
 
 // A child's report card for a term
 router.get(`${CHILD}/report-card`, ...asChild, childParam, validateRequestMiddleware(gradeReportQuerySchema, 'query'), actAsLinkedChild, GradeController.getChildReportCard)
+
+router.get(`${CHILD}/certificates`, ...asChild, childParam, actAsLinkedChild, GradeController.listChildCertificates)
 
 router.post('/:organizationId/me/children/:studentId/invoices/:invoiceId/checkout', ...asChild, validateRequestMiddleware(invoiceParamSchema.extend(studentParamSchema.shape), 'params'), actAsLinkedChild, PaymentController.checkoutChild)
 

@@ -13,7 +13,9 @@ import { useClient } from '../hooks/use-client'
 import { useUpdateClientStatus } from '../hooks/use-update-client-status'
 import { currencyNames, regionNames } from '../utils/format'
 import { ORGANIZATION_SECTOR_LABELS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
+import { ClientSectorControl } from './client-sector-control'
 import { ClientStatusChip } from './client-status-chip'
+import { MessageOwnerDialog } from './message-owner-dialog'
 import { NotificationBell } from '#/modules/notifications/components/notification-bell'
 import { useMessages } from '#/lib/i18n'
 import { clientDetailMessages } from './client-detail.messages'
@@ -84,6 +86,7 @@ interface ClientProfileProps {
 function ClientProfile({ client }: ClientProfileProps) {
   const m = useMessages(clientDetailMessages)
   const formatDate = useFormatDate()
+  const owner = client.members.find((member) => member.role === 'OWNER')
 
   return (
     <>
@@ -105,6 +108,7 @@ function ClientProfile({ client }: ClientProfileProps) {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <BackToClientsLink />
           <StatusControl client={client} />
+          {owner ? <MessageOwnerDialog organizationId={client.id} owner={{ name: `${owner.first_name} ${owner.last_name}`, email: owner.email }} /> : null}
         </div>
       </header>
 
@@ -115,6 +119,8 @@ function ClientProfile({ client }: ClientProfileProps) {
           <Fact label={m.size} value={client.size ?? m.notGiven} />
           <Fact label={m.members} value={String(client.members.length)} />
         </dl>
+
+        <ClientSectorControl client={client} />
 
         <section className="rounded-card border border-rule p-5" aria-labelledby="members-title">
           <h2 id="members-title" className="mb-3 text-[1.2rem] font-[650]">

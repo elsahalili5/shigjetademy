@@ -205,11 +205,13 @@ describe('reports: a group’s students', () => {
     await user.selectOptions(screen.getByLabelText('Group'), 'Group A · Mathematics')
 
     const table = await screen.findByRole('table', { name: 'Students in Group A' })
-    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Student', 'Average', 'Marked', 'Missing assignments'])
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Student', 'Average', 'Marked', 'Missing assignments', 'Certificate'])
     expect(rowTexts(table)).toEqual([
-      ['Alba Krasniqi', '75%', '2', '0'],
-      ['Dren Morina', '25%Below 50%', '1', '1'],
+      ['Alba Krasniqi', '75%', '2', '0', 'Certificate'],
+      ['Dren Morina', '25%Below 50%', '1', '1', 'Certificate'],
     ])
+    // One click from the group to the student's certificate for it
+    expect(within(table).getByRole('link', { name: 'Certificate for Alba Krasniqi' })).toHaveAttribute('href', expect.stringMatching(new RegExp(`/dashboard/performance/[^/]+/certificate\\?.*group_id=${GROUP_A.id}`)))
     expect(termIds).toEqual([AUTUMN.id])
     expect(screen.queryByRole('table', { name: 'Groups in Autumn' })).not.toBeInTheDocument()
     const bands = within(screen.getByRole('figure', { name: 'Students by average' }))

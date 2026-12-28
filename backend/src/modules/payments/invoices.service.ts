@@ -7,20 +7,18 @@ import { getOrganizationToday } from '@lib/current-period.ts'
 import { HttpError } from '@lib/httpError.ts'
 import { prisma } from '@lib/prisma.ts'
 import { logPaymentActivity } from './payment-activity.ts'
+import { getRefundableMinors, returnCredit } from './student-credit.ts'
 import { syncStudentAccess } from './student-access.service.ts'
 
-/** A checkout link stays good for a day; a pending attempt older than this has expired */
-export const PENDING_PAYMENT_HOURS = 23
+import { getPendingSince } from './pending-payments.ts'
 
-const MS_PER_HOUR = 3_600_000
-
-/** Pending attempts newer than this still might be paid */
-export const getPendingSince = () => new Date(Date.now() - PENDING_PAYMENT_HOURS * MS_PER_HOUR)
+export { getPendingSince, PENDING_PAYMENT_HOURS } from './pending-payments.ts'
 
 const invoiceSelect = {
   id: true,
   description: true,
   amount_minor: true,
+  credit_minor: true,
   currency: true,
   due_date: true,
   status: true,
@@ -38,15 +36,17 @@ type ToInvoiceParams = {
   today: string
   pendingInvoiceIds: Set<string>
   refundedByInvoice: Map<string, number>
+  refundableByInvoice: Map<string, number>
 }
 
-const toInvoiceJson = ({ invoice, today, pendingInvoiceIds, refundedByInvoice }: ToInvoiceParams): Invoice => {
+const toInvoiceJson = ({ invoice, today, pendingInvoiceIds, refundedByInvoice, refundableByInvoice }: ToInvoiceParams): Invoice => {
   if (!isPaymentCurrency(invoice.currency)) throw new Error(`Unsupported currency ${invoice.currency}`)
   const dueDate = toDay(invoice.due_date)
   return {
     id: invoice.id,
     description: invoice.description,
     amount_minor: invoice.amount_minor,
+    credit_minor: invoice.credit_minor,
     currency: invoice.currency,
     due_date: dueDate,
     status: invoice.status,
@@ -58,7 +58,14 @@ const toInvoiceJson = ({ invoice, today, pendingInvoiceIds, refundedByInvoice }:
     is_overdue: invoice.status === 'OPEN' && dueDate < today,
     has_pending_payment: pendingInvoiceIds.has(invoice.id),
     refunded_minor: refundedByInvoice.get(invoice.id) ?? 0,
+    refundable_minor: Math.max(0, refundableByInvoice.get(invoice.id) ?? 0),
   }
+}
+
+/** What each paid invoice can still refund online, worked out the same way the refund itself checks it */
+const getRefundableByInvoice = async (invoiceIds: string[]) => {
+  const payments = await prisma.payment.findMany({ where: { invoice_id: { in: invoiceIds }, status: 'SUCCEEDED', provider_payment_id: { not: null } }, select: { invoice_id: true, amount_minor: true } })
+  return getRefundableMinors({ db: prisma, payments: payments.map((payment) => ({ invoiceId: payment.invoice_id, paymentMinor: payment.amount_minor })) })
 }
 
 type ListInvoicesParams = {
@@ -82,7 +89,8 @@ export const listInvoices = async ({ organizationId, studentId, status }: ListIn
   ])
   const pendingInvoiceIds = new Set(pending.map((payment) => payment.invoice_id))
   const refundedByInvoice = new Map(refunds.map((row) => [row.invoice_id, row._sum.amount_minor ?? 0]))
-  return invoices.map((invoice) => toInvoiceJson({ invoice, today, pendingInvoiceIds, refundedByInvoice }))
+  const refundableByInvoice = await getRefundableByInvoice(invoices.filter((invoice) => invoice.status === 'PAID').map((invoice) => invoice.id))
+  return invoices.map((invoice) => toInvoiceJson({ invoice, today, pendingInvoiceIds, refundedByInvoice, refundableByInvoice }))
 }
 
 type VoidInvoiceParams = {
@@ -95,7 +103,7 @@ type VoidInvoiceParams = {
 /** Voids an invoice nobody has paid and nobody is paying: the row stays, marked void, so the history is whole. A payment in progress or a paid invoice cannot be voided. */
 export const voidInvoice = async ({ organizationId, invoiceId, actorId }: VoidInvoiceParams): Promise<Invoice> => {
   const voided = await prisma.$transaction(async (tx) => {
-    const invoice = await tx.invoice.findFirst({ where: { id: invoiceId, organization_id: organizationId }, select: { id: true, status: true } })
+    const invoice = await tx.invoice.findFirst({ where: { id: invoiceId, organization_id: organizationId }, select: { id: true, status: true, organization_id: true, student_id: true, course_id: true, currency: true, credit_minor: true } })
     if (!invoice) throw new HttpError(404, 'Invoice not found')
     if (invoice.status === 'PAID') throw new HttpError(409, 'This invoice is paid, so it can’t be voided.')
     if (invoice.status === 'VOID') throw new HttpError(409, 'This invoice is already void.')
@@ -104,6 +112,8 @@ export const voidInvoice = async ({ organizationId, invoiceId, actorId }: VoidIn
     // Only an open invoice is voided, so a payment confirmed in between wins
     const { count } = await tx.invoice.updateMany({ where: { id: invoice.id, status: 'OPEN' }, data: { status: 'VOID', voided_at: new Date() } })
     if (count === 0) throw new HttpError(409, 'This invoice changed while you were voiding it. Reload and try again.')
+    // Credit spent on it goes back to the student
+    await returnCredit({ tx, invoice, actorId })
     await logPaymentActivity({ tx, action: 'INVOICE_VOIDED', invoiceId: invoice.id, actorId })
     const voided = await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: invoiceSelect })
     // A voided invoice is no longer owed, so it can end a suspension
@@ -111,5 +121,5 @@ export const voidInvoice = async ({ organizationId, invoiceId, actorId }: VoidIn
     return voided
   })
   const today = await getOrganizationToday({ db: prisma, organizationId })
-  return toInvoiceJson({ invoice: voided, today, pendingInvoiceIds: new Set(), refundedByInvoice: new Map() })
+  return toInvoiceJson({ invoice: voided, today, pendingInvoiceIds: new Set(), refundedByInvoice: new Map(), refundableByInvoice: new Map() })
 }

@@ -1,11 +1,12 @@
 import { prisma } from '@lib/prisma.ts'
 import { resolvePlatformSettings } from '@shigjetademy/shared/platform-settings'
+import type { PlatformAnnouncement } from '@shigjetademy/shared/platform-settings'
 import type { UpdatePlatformSettingsInput } from './platform-settings.types.ts'
 
 // One row for the whole platform
 const PLATFORM_SETTINGS_ID = 1
 
-const settingsSelect = { platform_name: true, logo_url: true, maintenance_mode: true, maintenance_message: true, default_trial_days: true } as const
+const settingsSelect = { platform_name: true, logo_url: true, maintenance_mode: true, maintenance_message: true, announcement_message: true, announcement_ends_on: true } as const
 
 // authMiddleware reads these settings on every authenticated request to check maintenance mode,
 // so a short-lived cache keeps that from hitting the database each time; a save clears it at once
@@ -21,6 +22,15 @@ type UpdateSettingsParams = {
 export const clearPlatformSettingsCache = () => {
   cached = null
 }
+
+/** The form's values as the row stores them: empty text and an empty day are nothing */
+const toStored = ({ announcement_ends_on, ...data }: UpdatePlatformSettingsInput) => ({
+  ...data,
+  logo_url: data.logo_url || null,
+  maintenance_message: data.maintenance_message || null,
+  announcement_message: data.announcement_message || null,
+  announcement_ends_on: announcement_ends_on ? new Date(`${announcement_ends_on}T00:00:00.000Z`) : null,
+})
 
 export const PlatformSettingsService = {
   // The platform without a row yet reads the defaults; the row is written on the first save
@@ -38,14 +48,22 @@ export const PlatformSettingsService = {
     const settings = await prisma.$transaction(async (tx) => {
       const settings = await tx.platformSettings.upsert({
         where: { id: PLATFORM_SETTINGS_ID },
-        update: { ...data, logo_url: data.logo_url || null, maintenance_message: data.maintenance_message || null },
-        create: { id: PLATFORM_SETTINGS_ID, ...data, logo_url: data.logo_url || null, maintenance_message: data.maintenance_message || null },
+        update: toStored(data),
+        create: { id: PLATFORM_SETTINGS_ID, ...toStored(data) },
         select: settingsSelect,
       })
       await tx.activityLog.create({ data: { actor_id: actorId, action: 'PLATFORM_SETTINGS_UPDATED', organization_id: null } })
       return settings
     })
     cached = null
-    return settings
+    return resolvePlatformSettings({ stored: settings })
+  },
+
+  /** The announcement every school's dashboard shows, or null while it is empty or past its last day */
+  getAnnouncement: async (now = new Date()): Promise<PlatformAnnouncement | null> => {
+    const { announcement_message, announcement_ends_on } = await PlatformSettingsService.getSettings()
+    if (!announcement_message) return null
+    if (announcement_ends_on && announcement_ends_on < now.toISOString().slice(0, 10)) return null
+    return { message: announcement_message, ends_on: announcement_ends_on }
   },
 }

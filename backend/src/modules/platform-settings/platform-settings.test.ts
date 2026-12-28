@@ -9,14 +9,15 @@ const settingsPath = '/api/platform/settings'
 let adminAuth: string
 let userAuth: string
 
-const DEFAULT_SETTINGS = { platform_name: 'Shigjetademy', logo_url: null, maintenance_mode: false, maintenance_message: null, default_trial_days: 14 }
+const DEFAULT_SETTINGS = { platform_name: 'Shigjetademy', logo_url: null, maintenance_mode: false, maintenance_message: null, announcement_message: null, announcement_ends_on: null }
 
 const UPDATE = {
   platform_name: 'Shigjetademy Platform',
   logo_url: 'https://cdn.shigjetademy.test/logo.png',
   maintenance_mode: true,
   maintenance_message: 'Back soon',
-  default_trial_days: 30,
+  announcement_message: 'Maintenance on Sunday 22:00–23:00',
+  announcement_ends_on: '2099-12-31',
 }
 
 beforeEach(async () => {
@@ -45,15 +46,27 @@ describe('platform settings', () => {
     expect(activity).toEqual([{ action: 'PLATFORM_SETTINGS_UPDATED', actor_id: expect.any(String), organization_id: null }])
   })
 
+  it('shows the announcement to everyone signed in until its last day, and nothing once it is cleared', async () => {
+    const announcement = async () => (await request(app).get('/api/platform/announcement').set('Authorization', userAuth)).body.data
+    const save = (changes: object) => request(app).put(settingsPath).set('Authorization', adminAuth).send({ ...UPDATE, maintenance_mode: false, ...changes })
+
+    expect(await announcement()).toBeNull()
+
+    await save({})
+    expect(await announcement()).toEqual({ message: 'Maintenance on Sunday 22:00–23:00', ends_on: '2099-12-31' })
+
+    await save({ announcement_ends_on: '2020-01-01' })
+    expect(await announcement()).toBeNull()
+
+    await save({ announcement_ends_on: '' })
+    expect(await announcement()).toEqual({ message: 'Maintenance on Sunday 22:00–23:00', ends_on: null })
+
+    await save({ announcement_message: '' })
+    expect(await announcement()).toBeNull()
+  })
+
   it('refuses a user who isn’t a platform admin', async () => {
     expect((await request(app).get(settingsPath).set('Authorization', userAuth)).status).toBe(403)
     expect((await request(app).put(settingsPath).set('Authorization', userAuth).send(UPDATE)).status).toBe(403)
-  })
-
-  it('refuses a negative trial days', async () => {
-    const response = await request(app).put(settingsPath).set('Authorization', adminAuth).send({ ...UPDATE, default_trial_days: -1 })
-
-    expect(response.status).toBe(400)
-    expect(response.body.details.fieldErrors.default_trial_days).toBeDefined()
   })
 })

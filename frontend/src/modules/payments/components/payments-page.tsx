@@ -4,6 +4,7 @@ import { DashboardPageHeader } from '#/components/DashboardPageHeader'
 import { LoadError } from '#/components/LoadError'
 import { usePaymentsSummary } from '../hooks/use-payments-summary'
 import { PaymentTotalsView } from './payment-totals'
+import { CreditStudents } from './credit-students'
 import { OverdueStudents } from './overdue-students'
 import { UnderlineTabs } from './underline-tabs'
 import { StaffInvoices } from './staff-invoices'
@@ -16,13 +17,13 @@ interface PaymentsPageProps {
   organizationName: string
 }
 
-const SECTIONS = ['transactions', 'invoices', 'overdue'] as const
+const SECTIONS = ['transactions', 'invoices', 'overdue', 'credit'] as const
 
 type Section = (typeof SECTIONS)[number]
 
 const SECTION_LABELS = localized({
-  en: { transactions: 'Transactions', invoices: 'Invoices', overdue: 'Overdue' } satisfies Record<Section, string>,
-  sq: { transactions: 'Transaksionet', invoices: 'Faturat', overdue: 'Me vonesë' },
+  en: { transactions: 'Transactions', invoices: 'Invoices', overdue: 'Overdue', credit: 'Credit' } satisfies Record<Section, string>,
+  sq: { transactions: 'Transaksionet', invoices: 'Faturat', overdue: 'Me vonesë', credit: 'Kredia' },
 })
 
 /** The institution's payments: what it collected, the platform's 3% fee and what it is owed, then every transaction and invoice, with refunds */
@@ -57,6 +58,8 @@ function PaymentsSection({ section, organizationId }: PaymentsSectionProps) {
       return <StaffInvoices organizationId={organizationId} />
     case 'overdue':
       return <OverdueStudents organizationId={organizationId} />
+    case 'credit':
+      return <CreditStudents organizationId={organizationId} />
     default: {
       const unhandled: never = section
       throw new Error(`Unknown payments section: ${String(unhandled)}`)

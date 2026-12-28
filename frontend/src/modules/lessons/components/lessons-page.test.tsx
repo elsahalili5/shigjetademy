@@ -1,7 +1,7 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LessonPlan, LessonPlanSession } from '@shigjetademy/shared/lesson-plans'
+import type { LessonPlan, LessonScheduleItem } from '@shigjetademy/shared/lesson-plans'
 import type { AuthUser } from '@shigjetademy/shared/auth'
 import { buildUser, DEFAULT_SETTINGS, OWNER_MEMBERSHIPS, signInAs, YLLKA_ADMIN_MEMBERSHIP } from '#/test/fixtures'
 import { renderRoute } from '#/test/render-route'
@@ -17,29 +17,49 @@ const LECTURER_MEMBERSHIPS: AuthUser['memberships'] = [
 
 const LECTURER = buildUser({ first_name: 'Arben', last_name: 'Hoxha', email: 'arben@lecturer.test', memberships: LECTURER_MEMBERSHIPS })
 
-const GROUP_A: LessonPlanSession = { group_id: 'group-a', name: 'Group A', course: 'Mathematics', location: 'Main campus', start_time: '17:00', end_time: '18:30', rescheduled_from: null }
+const lesson = (overrides: Partial<LessonScheduleItem>): LessonScheduleItem => ({
+  date: MONDAY,
+  group_id: 'group-a',
+  name: 'Group A',
+  course: 'Mathematics',
+  location: 'Main campus',
+  start_time: '17:00',
+  end_time: '18:30',
+  rescheduled_from: null,
+  has_topic: false,
+  is_covered: false,
+  ...overrides,
+})
 
-const GROUP_B: LessonPlanSession = { group_id: 'group-b', name: 'Group B', course: 'English', location: null, start_time: '19:00', end_time: '20:00', rescheduled_from: null }
+const GROUP_A = lesson({})
 
-type ServeSessionsParams = {
+const GROUP_B = lesson({ group_id: 'group-b', name: 'Group B', course: 'English', location: null, start_time: '19:00', end_time: '20:00', has_topic: true })
+
+const TUESDAY_LESSON = lesson({ date: '2026-11-10', group_id: 'group-b', name: 'Group B', course: 'English', location: null, start_time: '09:00', end_time: '10:00', rescheduled_from: { date: '2026-11-06', start_time: '19:00' } })
+
+const EARLIER_LESSON = lesson({ date: '2026-11-02', is_covered: true, has_topic: true })
+
+type ServeScheduleParams = {
   organizationId?: string
-  sessionsByDate?: Record<string, LessonPlanSession[]>
+  upcoming?: LessonScheduleItem[]
+  earlier?: LessonScheduleItem[]
 }
 
-/** Answers the day's sessions and records which days were asked for */
-const serveSessions = ({ organizationId = 'org-1', sessionsByDate = { [MONDAY]: [GROUP_A, GROUP_B] } }: ServeSessionsParams = {}) => {
-  const dates: string[] = []
+/** Answers the lesson list for the range asked, and records each range */
+const serveSchedule = ({ organizationId = 'org-1', upcoming = [GROUP_A, GROUP_B, TUESDAY_LESSON], earlier = [EARLIER_LESSON] }: ServeScheduleParams = {}) => {
+  const ranges: string[] = []
   server.use(
-    http.get(`*/api/organizations/${organizationId}/lesson-plans/sessions`, ({ request }) => {
-      const date = new URL(request.url).searchParams.get('date') ?? ''
-      dates.push(date)
-      return HttpResponse.json({ data: sessionsByDate[date] ?? [] })
+    http.get(`*/api/organizations/${organizationId}/lesson-plans/schedule`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const from = params.get('from') ?? ''
+      ranges.push(`${from}..${params.get('to') ?? ''}`)
+      return HttpResponse.json({ data: from >= MONDAY ? upcoming : earlier })
     }),
   )
-  return dates
+  return ranges
 }
 
-const PLAN: LessonPlan = { group_id: 'group-a', date: MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: null, can_edit_covered: true }
+const PLAN: LessonPlan = { group_id: 'group-a', date: MONDAY, start_time: '17:00', end_time: '18:30', rescheduled_from: null, topic: null, covered: null, can_edit_covered: true, can_edit: true }
 
 const PLAN_PATH = `*/api/organizations/org-1/groups/group-a/lesson-plans/${MONDAY}/17\\:00`
 
@@ -76,10 +96,10 @@ type OpenPlanParams = {
 /** Signs in as the lecturer and opens Group A's 17:00 session on Monday */
 const openPlan = async ({ plan = PLAN }: OpenPlanParams = {}) => {
   signInAs(LECTURER)
-  serveSessions()
+  serveSchedule()
   const fake = servePlan(plan)
   const rendered = renderRoute('/dashboard/lessons')
-  await rendered.user.selectOptions(await screen.findByRole('combobox', { name: 'Group' }), 'Group A · Mathematics · 17:00–18:30')
+  await rendered.user.click(await screen.findByRole('button', { name: /Group A · Mathematics/ }))
   return { ...rendered, fake, section: await screen.findByRole('region', { name: 'Group A' }) }
 }
 
@@ -92,41 +112,66 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('LessonsPage: picking a date and a session', () => {
-  it('opens on the organization’s today with the day’s lesson sessions, earliest first', async () => {
+describe('LessonsPage: the list of lessons', () => {
+  it('lists the next four weeks from the organization’s today, under their days, with how far each plan has got', async () => {
     vi.setSystemTime(new Date('2026-11-08T23:30:00.000Z'))
     signInAs(LECTURER)
-    const dates = serveSessions()
+    const ranges = serveSchedule()
     renderRoute('/dashboard/lessons')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Lessons' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Date')).toHaveValue(MONDAY)
-    const picker = await screen.findByRole('combobox', { name: 'Group' })
-    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose a group', 'Group A · Mathematics · 17:00–18:30', 'Group B · English · 19:00–20:00'])
-    expect(dates).toEqual([MONDAY])
+    const list = within(await screen.findByRole('region', { name: 'Lessons to plan' }))
+    expect(list.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Mon 9 Nov', 'Tue 10 Nov'])
+    expect(list.getByRole('button', { name: /Group A · Mathematics/ })).toHaveTextContent('Not planned')
+    expect(list.getByRole('button', { name: /19:00–20:00/ })).toHaveTextContent('Topic set')
+    expect(list.getByRole('button', { name: /09:00/ })).toHaveTextContent('Moved from Fri 6 Nov, 19:00')
+    expect(ranges).toEqual(['2026-11-09..2026-12-06'])
   })
 
-  it('lists another day’s sessions when the date changes, and says when a day has no lessons', async () => {
+  it('switches to the last four weeks, and says when a view has no lessons', async () => {
     signInAs(LECTURER)
-    const dates = serveSessions({ sessionsByDate: { [MONDAY]: [GROUP_A], '2026-11-10': [GROUP_B] } })
-    renderRoute('/dashboard/lessons')
-    await screen.findByRole('option', { name: 'Group A · Mathematics · 17:00–18:30' })
+    const ranges = serveSchedule({ upcoming: [] })
+    const { user } = renderRoute('/dashboard/lessons')
 
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-10' } })
-    expect(await screen.findByRole('option', { name: 'Group B · English · 19:00–20:00' })).toBeInTheDocument()
+    expect(await screen.findByText('No lessons in the next 4 weeks')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Earlier' }))
 
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-11' } })
-    expect(await screen.findByText('No lessons on this day')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Group' })).not.toBeInTheDocument()
-    expect(dates).toEqual([MONDAY, '2026-11-10', '2026-11-11'])
+    expect(await screen.findByRole('button', { name: /Group A · Mathematics/ })).toHaveTextContent('Covered')
+    expect(ranges).toEqual(['2026-11-09..2026-12-06', '2026-10-12..2026-11-08'])
   })
 
-  it('offers to try again when the sessions fail to load', async () => {
+  it('jumps to one day picked on the calendar, and goes back to the weeks from the tabs', async () => {
     signInAs(LECTURER)
-    server.use(http.get('*/api/organizations/org-1/lesson-plans/sessions', () => HttpResponse.json({ error: 'Down' }, { status: 500 })))
+    const ranges = serveSchedule({ upcoming: [TUESDAY_LESSON] })
+    const { user } = renderRoute('/dashboard/lessons')
+
+    await screen.findByRole('button', { name: /09:00/ })
+    await user.type(screen.getByLabelText('Go to a day'), '2027-01-11')
+
+    expect(await screen.findByRole('button', { name: 'Upcoming' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ranges.at(-1)).toBe('2027-01-11..2027-01-11')
+    expect(screen.queryByText('Today and the next 4 weeks')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Upcoming' }))
+    expect(screen.getByRole('button', { name: 'Upcoming' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Go to a day')).toHaveValue('')
+  })
+
+  it('offers to try again when the lessons fail to load', async () => {
+    signInAs(LECTURER)
+    server.use(http.get('*/api/organizations/org-1/lesson-plans/schedule', () => HttpResponse.json({ error: 'Down' }, { status: 500 })))
     renderRoute('/dashboard/lessons')
 
-    expect(await screen.findByText('We couldn’t load the sessions.')).toBeInTheDocument()
+    expect(await screen.findByText('We couldn’t load the lessons.')).toBeInTheDocument()
+  })
+
+  it('marks a lesson planned in the list as soon as its topic is saved', async () => {
+    const { section, user } = await openPlan()
+
+    await user.type(within(section).getByLabelText('Topic'), 'Fractions')
+    await user.click(within(section).getByRole('button', { name: 'Save topic' }))
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /Group A · Mathematics/ })).toHaveTextContent('Topic set'))
   })
 })
 
@@ -184,7 +229,7 @@ describe('LessonsPage: writing what was covered', () => {
 describe('LessonsPage: access', () => {
   it('gives a lecturer Lessons beside My teaching and Attendance in the sidebar', async () => {
     signInAs(LECTURER)
-    serveSessions()
+    serveSchedule()
     renderRoute('/dashboard/lessons')
 
     const modules = await screen.findByRole('navigation', { name: 'Modules' })
@@ -196,19 +241,36 @@ describe('LessonsPage: access', () => {
 
   it('opens from the owner’s sidebar', async () => {
     signInAs(buildUser({ memberships: OWNER_MEMBERSHIPS }))
-    serveSessions()
+    serveSchedule()
     renderRoute('/dashboard/lessons')
 
-    await screen.findByRole('option', { name: 'Group A · Mathematics · 17:00–18:30' })
+    await screen.findByRole('button', { name: /Group A · Mathematics/ })
     expect(within(screen.getByRole('navigation', { name: 'Modules' })).getByRole('link', { name: 'Lessons' })).toHaveAttribute('href', '/dashboard/lessons')
+  })
+
+  it('shows the owner a lecturer’s plan to read, with nothing to change', async () => {
+    signInAs(buildUser({ memberships: OWNER_MEMBERSHIPS }))
+    serveSchedule()
+    servePlan({ ...PLAN, topic: 'Fractions', can_edit: false })
+    const { user } = renderRoute('/dashboard/lessons')
+
+    expect(await screen.findByText('See what each group planned and covered.')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /Group A · Mathematics/ }))
+
+    const section = await screen.findByRole('region', { name: 'Group A' })
+    expect(within(section).getByText('Fractions')).toBeInTheDocument()
+    expect(within(section).getByText('Nothing recorded yet.')).toBeInTheDocument()
+    expect(within(section).getByText('Only the lecturer teaching this lesson can change its plan.')).toBeInTheDocument()
+    expect(within(section).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(section).queryByRole('button', { name: 'Save topic' })).not.toBeInTheDocument()
   })
 
   it('lets a school admin with MANAGE_COURSES in, with Lessons in the sidebar', async () => {
     signInAs(buildUser({ memberships: [{ ...YLLKA_ADMIN_MEMBERSHIP, permissions: ['MANAGE_COURSES'] }] }))
-    serveSessions({ organizationId: 'org-2' })
+    serveSchedule({ organizationId: 'org-2' })
     renderRoute('/dashboard/lessons')
 
-    await screen.findByRole('option', { name: 'Group A · Mathematics · 17:00–18:30' })
+    await screen.findByRole('button', { name: /Group A · Mathematics/ })
     expect(within(screen.getByRole('navigation', { name: 'Modules' })).getByRole('link', { name: 'Lessons' })).toHaveAttribute('href', '/dashboard/lessons')
   })
 

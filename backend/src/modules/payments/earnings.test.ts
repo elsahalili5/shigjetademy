@@ -103,6 +103,10 @@ describe('the platform’s payments', () => {
     expect(response.status).toBe(200)
     expect(response.body.data.totals).toEqual([{ currency: 'EUR', collected_minor: 20_000, refunded_minor: 2_500, fee_minor: 525, payable_minor: 16_975 }])
     expect(response.body.data.organizations).toEqual([{ organization: { id: world.organization.id, name: 'Oxford Academy' }, totals: response.body.data.totals }])
+    // The last 12 months, newest first; everything here happened this month
+    expect(response.body.data.months).toHaveLength(12)
+    expect(response.body.data.months[0]).toEqual({ month: '2026-11', totals: response.body.data.totals })
+    expect(response.body.data.months[1]).toEqual({ month: '2026-10', totals: [] })
   })
 
   it('lists every institution’s transactions', async () => {

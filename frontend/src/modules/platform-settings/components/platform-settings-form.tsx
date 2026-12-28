@@ -22,7 +22,7 @@ interface PlatformSettingsFormProps {
   settings: PlatformSettings
 }
 
-/** The platform's name and logo, maintenance mode and the trial new organizations start with, saved together */
+/** The platform's name and logo, maintenance mode and the announcement for every school, saved together */
 export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
   const m = useMessages(platformSettingsFormMessages)
   const form = usePlatformSettingsForm(settings)
@@ -30,7 +30,7 @@ export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
   const { errors, isDirty } = form.formState
   const isPending = updateSettings.isPending
   const isMaintenanceOn = useWatch({ control: form.control, name: 'maintenance_mode' })
-  const ids = { platformName: useId(), logoUrl: useId(), maintenanceMode: useId(), maintenanceMessage: useId(), defaultTrialDays: useId() }
+  const ids = { platformName: useId(), logoUrl: useId(), maintenanceMode: useId(), maintenanceMessage: useId(), announcementMessage: useId(), announcementEndsOn: useId() }
   const fieldError = (fieldName: keyof UpdatePlatformSettingsInput) =>
     getFieldError<UpdatePlatformSettingsInput>({ fieldName, formErrors: errors, backendError: updateSettings.error })
 
@@ -52,8 +52,9 @@ export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
         </div>
       </SectionCard>
 
-      <SectionCard title={m.platformOperations}>
+      <SectionCard title={m.maintenance}>
         <div className="grid gap-4 px-5 py-5">
+          <p className="text-[0.95rem] text-ink-2">{m.maintenanceExplained}</p>
           <SelectField id={ids.maintenanceMode} label={m.maintenanceMode} disabled={isPending} error={fieldError('maintenance_mode')} {...form.register('maintenance_mode', { setValueAs: (value: string) => value === 'true' })}>
             {MAINTENANCE_OPTIONS.options.map((option) => (
               <option key={option.value} value={option.value}>
@@ -69,18 +70,14 @@ export function PlatformSettingsForm({ settings }: PlatformSettingsFormProps) {
         </div>
       </SectionCard>
 
-      <SectionCard title={m.organizationDefaults}>
+      <SectionCard title={m.announcement}>
         <div className="grid gap-4 px-5 py-5">
-          <Field label={m.defaultTrialLengthDays} htmlFor={ids.defaultTrialDays} hint={m.n0MeansNoTrial} error={fieldError('default_trial_days')}>
-            <input
-              id={ids.defaultTrialDays}
-              className={INPUT_CLASS}
-              type="number"
-              min={0}
-              step={1}
-              disabled={isPending}
-              {...form.register('default_trial_days', { valueAsNumber: true })}
-            />
+          <p className="text-[0.95rem] text-ink-2">{m.announcementExplained}</p>
+          <Field label={m.announcementMessage} htmlFor={ids.announcementMessage} hint={m.optional} error={fieldError('announcement_message')}>
+            <textarea id={ids.announcementMessage} className={`${INPUT_CLASS} min-h-24 py-3`} rows={3} maxLength={300} placeholder={m.announcementPlaceholder} disabled={isPending} {...form.register('announcement_message')} />
+          </Field>
+          <Field label={m.showUntil} htmlFor={ids.announcementEndsOn} hint={m.showUntilHint} error={fieldError('announcement_ends_on')}>
+            <input id={ids.announcementEndsOn} className={`${INPUT_CLASS} max-w-[240px]`} type="date" disabled={isPending} {...form.register('announcement_ends_on')} />
           </Field>
         </div>
       </SectionCard>

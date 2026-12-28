@@ -189,3 +189,43 @@ export type CourseCertificate = {
   /** The same for the same student and group every time, so a reprint matches */
   certificate_number: string
 }
+
+/** Reads an issued certificate back from where it was stored, so a damaged row fails loudly instead of showing wrong text */
+export const courseCertificateSchema = z.object({
+  organization: z.object({ name: z.string(), address: z.string().nullable() }),
+  student: z.object({ id: z.string(), first_name: z.string(), last_name: z.string(), student_number: z.string() }),
+  course: z.object({ name: z.string(), level: z.string() }),
+  group: z.object({ id: z.string(), name: z.string() }),
+  started_on: z.string(),
+  finished_on: z.string(),
+  lecturer_name: z.string().nullable(),
+  director_name: z.string().nullable(),
+  attendance_percent: z.number().nullable(),
+  average_percent: z.number().nullable(),
+  issued_on: z.string(),
+  certificate_number: z.string(),
+}) satisfies z.ZodType<CourseCertificate>
+
+/** The certificate as staff see it before or after issuing: when it was issued to the student, or null while it hasn't been */
+export type StaffCertificate = CourseCertificate & {
+  issued_at: string | null
+}
+
+/** A certificate the school issued, as the student and their parents read it: kept as it read when issued */
+export type IssuedCertificate = {
+  id: string
+  issued_at: string
+  certificate: CourseCertificate
+}
+
+/** What issuing did: the first issue tells the student and parents; issuing again only updates what it says */
+export type IssueCertificateResult = {
+  issued_at: string
+  is_first_issue: boolean
+}
+
+/** One of the student's groups on their page, and whether its certificate was issued */
+export type StudentCertificateStatus = {
+  group: GradeGroup
+  issued_at: string | null
+}

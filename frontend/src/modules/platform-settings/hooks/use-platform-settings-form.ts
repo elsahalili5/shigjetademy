@@ -9,7 +9,8 @@ export const toPlatformSettingsFormValues = (settings: PlatformSettings): Update
   logo_url: settings.logo_url ?? '',
   maintenance_mode: settings.maintenance_mode,
   maintenance_message: settings.maintenance_message ?? '',
-  default_trial_days: settings.default_trial_days,
+  announcement_message: settings.announcement_message ?? '',
+  announcement_ends_on: settings.announcement_ends_on ?? '',
 })
 
 export function usePlatformSettingsForm(settings: PlatformSettings) {

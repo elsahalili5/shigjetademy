@@ -16,15 +16,18 @@ interface AnnouncementListProps {
   selectedId: string | null
   onSelect: (announcementId: string) => void
   onRetry: () => void
+  /** A search or filter is on, so an empty list means nothing matched rather than nothing exists */
+  isFiltered?: boolean
 }
 
 /** The announcements the member receives or manages, newest first; unread ones carry a dot, and a draft, scheduled or archived one its status */
-export function AnnouncementList({ status, announcements, selectedId, onSelect, onRetry }: AnnouncementListProps) {
+export function AnnouncementList({ status, announcements, selectedId, onSelect, onRetry, isFiltered = false }: AnnouncementListProps) {
   const m = useMessages(announcementListMessages)
   const formatDateTime = useFormatDateTime()
 
   if (status === 'error') return <LoadError what="announcements" onRetry={onRetry} />
   if (!announcements) return <SkeletonRows />
+  if (announcements.length === 0 && isFiltered) return <EmptyMessage icon={Megaphone} title={m.noMatches} text={m.tryAnother} />
   if (announcements.length === 0) return <EmptyMessage icon={Megaphone} title={m.noAnnouncementsYet} text={m.officialNoticesFromYour} />
   return (
     <ul aria-label={m.announcements}>

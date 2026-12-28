@@ -5,6 +5,7 @@ import { app } from '../../app.ts'
 import { toDate, toTime } from '@lib/calendar-day.ts'
 import { prisma } from '@lib/prisma.ts'
 import { createCourse, createOrganization, createUser, loginAs } from '../../../test/factories.ts'
+import { sentEmails } from '../../../test/fake-mailer.ts'
 
 let organizationId: string
 let albaId: string
@@ -158,6 +159,7 @@ describe('certificates of completion', () => {
       average_percent: 38,
       issued_on: '2026-11-10',
       certificate_number: expect.stringMatching(/^SH-[0-9A-F]{8}$/),
+      issued_at: null,
     })
     const again = await as('owner@oxford.test', `/grades/students/${albaId}/certificates/${groupId}`)
     expect(again.body.data.certificate_number).toBe(response.body.data.certificate_number)
@@ -175,5 +177,78 @@ describe('certificates of completion', () => {
     expect((await as('alba@oxford.test', `/grades/students/${albaId}/certificates/${groupA}`)).status).toBe(403)
     expect((await as('gent@oxford.test', `/grades/students/${albaId}/certificates/${groupA}`)).status).toBe(403)
     expect((await as('owner@oxford.test', `/grades/students/${albaId}/certificates/not-an-id`)).status).toBe(400)
+  })
+})
+
+describe('issuing a certificate to the student', () => {
+  const groupIdOf = async (name: string) => (await prisma.group.findFirstOrThrow({ where: { organization_id: organizationId, name }, select: { id: true } })).id
+
+  const issue = async (email: string, studentId: string, groupId: string) =>
+    request(app).post(`/api/organizations/${organizationId}/grades/students/${studentId}/certificates/${groupId}/issue`).set('Authorization', await loginAs(email))
+
+  it('keeps it as issued, shows it to the student and their parent, and tells both in the bell and by email once', async () => {
+    const groupId = await groupIdOf('Group A')
+
+    const first = await issue('owner@oxford.test', albaId, groupId)
+
+    expect(first.status, JSON.stringify(first.body)).toBe(201)
+    expect(first.body.data).toMatchObject({ is_first_issue: true })
+    expect((await as('owner@oxford.test', `/grades/students/${albaId}/certificates/${groupId}`)).body.data.issued_at).toBe(first.body.data.issued_at)
+    const mine = (await as('alba@oxford.test', '/me/certificates')).body.data
+    expect(mine).toEqual([{ id: expect.any(String), issued_at: first.body.data.issued_at, certificate: expect.objectContaining({ course: expect.objectContaining({ name: 'English B2' }), attendance_percent: 50 }) }])
+    expect((await as('gent@oxford.test', `/me/children/${albaId}/certificates`)).body.data).toHaveLength(1)
+
+    const notifications = await prisma.notification.findMany({ where: { type: 'CERTIFICATE_ISSUED' }, select: { link: true, title: true }, orderBy: { link: 'asc' } })
+    expect(notifications).toEqual([
+      { link: '/dashboard/my-certificates', title: 'Certificate: English B2' },
+      { link: `/dashboard/my-children/${albaId}?tab=certificates`, title: 'Certificate: English B2' },
+    ])
+    expect(sentEmails().map((email) => [email.to, email.subject]).toSorted()).toEqual([
+      ['alba@oxford.test', 'Your certificate for English B2'],
+      ['gent@oxford.test', 'Alba’s certificate for English B2'],
+    ])
+    expect(await prisma.activityLog.count({ where: { action: 'CERTIFICATE_ISSUED', subject_name: 'Alba Krasniqi · English B2' } })).toBe(1)
+
+    // Issuing again updates what it says, and tells nobody twice
+    const again = await issue('owner@oxford.test', albaId, groupId)
+    expect(again.status).toBe(200)
+    expect(again.body.data).toEqual({ issued_at: first.body.data.issued_at, is_first_issue: false })
+    expect(sentEmails()).toHaveLength(2)
+    expect(await prisma.notification.count({ where: { type: 'CERTIFICATE_ISSUED' } })).toBe(2)
+  })
+
+  it('keeps the issued wording when the grades change later, until it is issued again', async () => {
+    const groupId = await groupIdOf('Group A')
+    await issue('owner@oxford.test', albaId, groupId)
+    await prisma.attendanceRecord.deleteMany({ where: { student_id: albaId } })
+
+    expect((await as('alba@oxford.test', '/me/certificates')).body.data[0].certificate.attendance_percent).toBe(50)
+    await issue('owner@oxford.test', albaId, groupId)
+    expect((await as('alba@oxford.test', '/me/certificates')).body.data[0].certificate.attendance_percent).toBeNull()
+  })
+
+  it('lets only the school issue, a lecturer for their own group, and shows a student only their own', async () => {
+    const groupA = await groupIdOf('Group A')
+
+    expect((await issue('alba@oxford.test', albaId, groupA)).status).toBe(403)
+    expect((await issue('gent@oxford.test', albaId, groupA)).status).toBe(403)
+    expect((await issue('teuta@oxford.test', albaId, groupA)).status).toBe(404)
+    expect((await issue('arben@oxford.test', drenId, groupA)).status).toBe(201)
+
+    expect((await as('alba@oxford.test', '/me/certificates')).body.data).toEqual([])
+    expect((await as('gent@oxford.test', `/me/children/${drenId}/certificates`)).status).toBe(404)
+  })
+
+  it('lists the student’s groups on their page with which certificates were issued, only for the school', async () => {
+    const groupA = await groupIdOf('Group A')
+    const groupB = await groupIdOf('Group B')
+    await issue('owner@oxford.test', albaId, groupA)
+
+    const owner = await as('owner@oxford.test', `/grades/students/${albaId}/certificates`)
+    expect(owner.status).toBe(200)
+    expect(owner.body.data.map((row: { group: { id: string }; issued_at: string | null }) => [row.group.id, row.issued_at !== null]).toSorted()).toEqual([[groupA, true], [groupB, false]].toSorted())
+    // A lecturer sees only their own group
+    expect((await as('arben@oxford.test', `/grades/students/${albaId}/certificates`)).body.data.map((row: { group: { id: string } }) => row.group.id)).toEqual([groupA])
+    expect((await as('alba@oxford.test', `/grades/students/${albaId}/certificates`)).status).toBe(403)
   })
 })

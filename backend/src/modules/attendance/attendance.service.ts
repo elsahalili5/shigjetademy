@@ -2,7 +2,7 @@ import type { Prisma } from '@generated/prisma/client.ts'
 import type { AttendanceHistoryEntry, AttendanceRegister, AttendanceSession, AttendanceStatus, AttendanceStudent } from '@shigjetademy/shared/attendance'
 import { getWeekday } from '@shigjetademy/shared/calendar-day'
 import { getStudentName } from '@shigjetademy/shared/students'
-import { addDays, toClock, toDate, toDay, toTime } from '@lib/calendar-day.ts'
+import { toClock, toDate, toDay, toTime } from '@lib/calendar-day.ts'
 import { getOrganizationNow } from '@lib/current-period.ts'
 import { HttpError } from '@lib/httpError.ts'
 import { lockOrganization } from '@lib/organization-lock.ts'
@@ -13,10 +13,10 @@ import type { LessonGroup, RegisterAccess } from './lesson-calendar.ts'
 import { findLecturerId } from './lecturer-lookup.ts'
 import { lessonGroupSelectOn, toLessonGroup } from './lesson-group.ts'
 
-// How far back the history list looks
-const HISTORY_WINDOW_DAYS = 30
 // At most this many of the most recent sessions
 const HISTORY_LIMIT = 20
+// How many recent sessions to read before a lecturer's per-day teaching check narrows them to HISTORY_LIMIT
+const HISTORY_SCAN_LIMIT = 200
 
 /** Who is asking; the route only lets through attendance managers and lecturers */
 export type AttendanceViewer = {
@@ -248,19 +248,17 @@ export const AttendanceService = {
       .toSorted((a, b) => a.start_time.localeCompare(b.start_time) || a.name.localeCompare(b.name))
   },
 
-  // The last 30 days' sessions with at least one saved mark, newest first, capped at 20; scoped the same way as listSessions, without the single-date constraint
+  // The most recent sessions with at least one saved mark, however long ago, newest first, capped at 20; scoped the same way as listSessions, without the single-date constraint
   listHistory: async ({ organizationId, viewer }: ListHistoryParams): Promise<AttendanceHistoryEntry[]> => {
     const lecturerId = viewer.isManager ? null : await findLecturerId({ db: prisma, organizationId, userId: viewer.userId })
     if (!viewer.isManager && !lecturerId) return []
     const teachingFilter = lecturerId ? { OR: [{ lecturer_assignments: { some: { lecturer_id: lecturerId } } }, { substitutions: { some: { lecturer_id: lecturerId } } }] } : {}
-    const { day: today } = await getOrganizationNow({ db: prisma, organizationId })
-    const since = toDate(addDays({ day: today, days: -HISTORY_WINDOW_DAYS }))
-
-    // Not capped yet: a lecturer's per-day teaching check below can drop some, so the cap is applied after that
+    // Read wider than the cap: a lecturer's per-day teaching check below can drop some, so the cap is applied after that
     const allRecords = await prisma.attendanceRecord.findMany({
-      where: { date: { gte: since }, group: { organization_id: organizationId, ...teachingFilter } },
+      where: { group: { organization_id: organizationId, ...teachingFilter } },
       distinct: ['group_id', 'date', 'start_time'],
       orderBy: [{ date: 'desc' }, { start_time: 'desc' }],
+      take: HISTORY_SCAN_LIMIT,
       select: { group_id: true, date: true, start_time: true },
     })
     if (allRecords.length === 0) return []

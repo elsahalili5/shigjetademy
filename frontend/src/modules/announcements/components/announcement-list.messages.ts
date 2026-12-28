@@ -7,6 +7,8 @@ export const announcementListMessages = defineMessages({
     announcements: "Announcements",
     unread: "Unread",
     notPublished: "Not published",
+    noMatches: "No announcements match.",
+    tryAnother: "Try another search, or show all announcements.",
   },
   sq: {
     noAnnouncementsYet: "Ende pa njoftime.",
@@ -14,5 +16,7 @@ export const announcementListMessages = defineMessages({
     announcements: "Njoftimet",
     unread: "E palexuar",
     notPublished: "Pa publikuar",
+    noMatches: "Asnjë njoftim nuk përputhet.",
+    tryAnother: "Provoni një kërkim tjetër, ose shfaqni të gjitha njoftimet.",
   },
 })

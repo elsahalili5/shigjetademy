@@ -3,17 +3,26 @@ import type {
   ClientOrganization,
   ClientOrganizationDetail,
   CreateOrganizationInput,
+  MessageOwnerInput,
+  MessageOwnerResult,
+  SentOwnerMessage,
   OrganizationOverview,
   OrganizationProfile,
+  OrganizationSector,
   OrganizationStatus,
   PlatformStats,
   UpdateOrganizationProfileInput,
+  UpdateOrganizationSectorInput,
   UpdateOrganizationStatusInput,
 } from '@shigjetademy/shared/organization'
 
 type UpdateStatusParams = {
   organizationId: string
   status: UpdateOrganizationStatusInput['status']
+}
+
+type UpdateSectorParams = UpdateOrganizationSectorInput & {
+  organizationId: string
 }
 
 type UpdateProfileParams = UpdateOrganizationProfileInput & {
@@ -24,6 +33,8 @@ type CreatedOrganization = {
   id: string
   name: string
 }
+
+type MessageOwnerParams = MessageOwnerInput & { organizationId: string }
 
 export const organizationApi = {
   create: (payload: CreateOrganizationInput) => apiClient.post<CreatedOrganization, CreateOrganizationInput>('/organizations', payload),
@@ -36,4 +47,8 @@ export const organizationApi = {
   overview: (organizationId: string) => apiClient.get<OrganizationOverview>(`/organizations/${organizationId}/overview`),
   updateStatus: ({ organizationId, status }: UpdateStatusParams) =>
     apiClient.patch<{ id: string; status: OrganizationStatus }, UpdateOrganizationStatusInput>(`/organizations/${organizationId}/status`, { status }),
+  updateSector: ({ organizationId, sector }: UpdateSectorParams) =>
+    apiClient.patch<{ id: string; sector: OrganizationSector }, UpdateOrganizationSectorInput>(`/organizations/${organizationId}/sector`, { sector }),
+  ownerMessages: () => apiClient.get<SentOwnerMessage[]>('/organizations/owner-messages'),
+  messageOwner: ({ organizationId, ...input }: MessageOwnerParams) => apiClient.post<MessageOwnerResult, MessageOwnerInput>(`/organizations/${organizationId}/owner-message`, input),
 }

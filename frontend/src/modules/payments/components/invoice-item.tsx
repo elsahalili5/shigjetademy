@@ -4,6 +4,7 @@ import type { Invoice } from '@shigjetademy/shared/payments'
 import { formatMoney } from '#/lib/payment-terms'
 import { useFormatDate, useFormatDay } from '#/lib/use-format-date'
 import { useActiveMembership } from '#/modules/auth/hooks/use-active-membership'
+import { getCreditNote } from '../utils/credit-note'
 import { PayInvoiceButton } from './pay-invoice-button'
 import { ReceiptDialog } from './receipt-dialog'
 import { useMessages, localized } from '#/lib/i18n'
@@ -52,6 +53,7 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
   const membership = useActiveMembership()
   const receiptRef = useRef<HTMLDialogElement>(null)
   const badge = getBadge(invoice)
+  const creditNote = getCreditNote({ invoice, copy: { paidWithCredit: m.paidWithCredit, partlyWithCredit: invoice.status === 'OPEN' ? m.partlyWithCreditOpen : m.partlyWithCredit } })
   // An open invoice can always be paid: a payment started earlier and never finished must not block a new try
   const isPayable = invoice.status === 'OPEN'
 
@@ -76,6 +78,7 @@ export function InvoiceItem({ organizationId, invoice }: InvoiceItemProps) {
             </span>
           )}
         </p>
+        {creditNote ? <p className="text-[0.93rem] text-green-deep">{creditNote}</p> : null}
         {invoice.refunded_minor > 0 ? <p className="text-[0.93rem] text-ink-2">{getRefundNote(invoice)}</p> : null}
       </div>
       <p className="tabular font-semibold">{formatMoney({ minor: invoice.amount_minor, currency: invoice.currency })}</p>

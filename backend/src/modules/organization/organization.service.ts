@@ -5,8 +5,13 @@ import { HttpError } from '@lib/httpError.ts'
 import { DAY_MS } from '@lib/constants.ts'
 import { ActivityService } from '@modules/activity/activity.service.ts'
 import { restoreOrganizationAccess } from '@modules/payments/student-access.service.ts'
-import { PlatformSettingsService } from '@modules/platform-settings/platform-settings.service.ts'
-import type { CreateOrganizationInput, UpdateMemberInput, UpdateOrganizationProfileInput, UpdateOrganizationStatusInput } from './organization.types.ts'
+import type { CreateOrganizationInput, MessageOwnerInput, UpdateMemberInput, UpdateOrganizationProfileInput, UpdateOrganizationSectorInput, UpdateOrganizationStatusInput } from './organization.types.ts'
+import { randomUUID } from 'node:crypto'
+import { NEEDS_ATTENTION_DAYS } from '@shigjetademy/shared/organization'
+import { OWNER_MESSAGES_LIST_LIMIT } from '@shigjetademy/shared/organization'
+import type { MessageOwnerResult, SentOwnerMessage } from '@shigjetademy/shared/organization'
+import { sendPlatformMessageEmail } from '@lib/mailer.ts'
+import { createNotifications } from '@modules/notifications/create-notifications.ts'
 
 // The form sends readable labels; the database stores enum values
 const ORGANIZATION_TYPE_VALUES = {
@@ -116,6 +121,12 @@ const profileSelect = {
   created_at: true,
 } as const
 
+type UpdateSectorParams = {
+  organizationId: string
+  actorId: string
+  data: UpdateOrganizationSectorInput
+}
+
 type UpdateProfileParams = {
   organizationId: string
   actorId: string
@@ -127,12 +138,118 @@ type CreateOrganizationParams = {
   data: CreateOrganizationInput
 }
 
+/** Shigjetademy's share of every payment less what refunds gave back, in total and this month, per currency */
+const getCommission = async (monthStart: Date) => {
+  const [total, thisMonth] = await Promise.all([
+    prisma.ledgerEntry.groupBy({ by: ['currency'], _sum: { fee_minor: true } }),
+    prisma.ledgerEntry.groupBy({ by: ['currency'], where: { created_at: { gte: monthStart } }, _sum: { fee_minor: true } }),
+  ])
+  const toAmounts = (rows: typeof total) => rows.map((row) => ({ currency: row.currency, fee_minor: row._sum.fee_minor ?? 0 })).sort((a, b) => a.currency.localeCompare(b.currency))
+  return { total: toAmounts(total), this_month: toAmounts(thisMonth) }
+}
+
+/** How many of each list the Overview names; the counts cover all of them */
+const ATTENTION_LIST_SIZE = 5
+
+const failedMoneySelect = { id: true, amount_minor: true, currency: true, failure_reason: true, organization: { select: { name: true } } } as const
+
+/** People stuck before their school exists, and payments and refunds that failed lately */
+const getNeedsAttention = async (now: Date) => {
+  const since = new Date(now.getTime() - NEEDS_ATTENTION_DAYS * DAY_MS)
+  // Platform admins and the demo school's logins never set up a school of their own
+  const unfinishedWhere = { status: 'ACTIVE', email_confirmed: true, is_demo: false, memberships: { none: {} }, user_roles: { none: {} } } as const
+  const failedPaymentWhere = { status: 'FAILED', updated_at: { gte: since } } as const
+  const failedRefundWhere = { status: 'FAILED', created_at: { gte: since } } as const
+  const [unfinishedCount, unfinished, unconfirmed, failedPaymentCount, failedPayments, failedRefundCount, failedRefunds] = await Promise.all([
+    prisma.user.count({ where: unfinishedWhere }),
+    prisma.user.findMany({ where: unfinishedWhere, orderBy: { created_at: 'desc' }, take: ATTENTION_LIST_SIZE, select: { id: true, first_name: true, last_name: true, email: true, created_at: true } }),
+    prisma.user.count({ where: { status: 'PENDING', email_confirmed: false } }),
+    prisma.payment.count({ where: failedPaymentWhere }),
+    prisma.payment.findMany({ where: failedPaymentWhere, orderBy: { updated_at: 'desc' }, take: ATTENTION_LIST_SIZE, select: { ...failedMoneySelect, updated_at: true } }),
+    prisma.refund.count({ where: failedRefundWhere }),
+    prisma.refund.findMany({ where: failedRefundWhere, orderBy: { created_at: 'desc' }, take: ATTENTION_LIST_SIZE, select: { ...failedMoneySelect, created_at: true } }),
+  ])
+  return {
+    unfinished_setup: {
+      count: unfinishedCount,
+      people: unfinished.map((user) => ({ id: user.id, name: `${user.first_name} ${user.last_name}`, email: user.email, signed_up_at: user.created_at.toISOString() })),
+    },
+    unconfirmed_accounts: unconfirmed,
+    failed_payments: {
+      count: failedPaymentCount,
+      items: failedPayments.map((payment) => ({ id: payment.id, organization_name: payment.organization.name, amount_minor: payment.amount_minor, currency: payment.currency, reason: payment.failure_reason, at: payment.updated_at.toISOString() })),
+    },
+    failed_refunds: {
+      count: failedRefundCount,
+      items: failedRefunds.map((refund) => ({ id: refund.id, organization_name: refund.organization.name, amount_minor: refund.amount_minor, currency: refund.currency, reason: refund.failure_reason, at: refund.created_at.toISOString() })),
+    },
+  }
+}
+
+type MessageOwnerParams = {
+  organizationId: string
+  actorId: string
+  data: MessageOwnerInput
+}
+
+/** The bell shows the start of the message on one line; the email carries all of it */
+const MESSAGE_EXCERPT_LENGTH = 140
+
+const appUrl = () => (process.env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, '')
+
 export const OrganizationService = {
-  // The creator becomes the owner in the same transaction, so an organization never exists without one.
-  // The trial length is a snapshot of the platform's current default: later changes to that default never touch an existing organization.
-  createOrganization: async ({ userId, data }: CreateOrganizationParams) => {
-    const { default_trial_days } = await PlatformSettingsService.getSettings()
-    return prisma.organization.create({
+  /**
+   * The platform admin writes to a school's owner: by email, so it reaches them even when they aren't signed in, and in their bell.
+   * The email goes first, so a failed send leaves nothing half done.
+   */
+  messageOwner: async ({ organizationId, actorId, data }: MessageOwnerParams): Promise<MessageOwnerResult> => {
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true, memberships: { where: { role: 'OWNER', status: 'ACTIVE' }, take: 1, select: { id: true, user: { select: { id: true, first_name: true, last_name: true, email: true, locale: true } } } } },
+    })
+    if (!organization) throw new HttpError(404, 'Organization not found')
+    const owner = organization.memberships[0]
+    if (!owner) throw new HttpError(409, 'This organization has no owner to write to.')
+    const admin = await prisma.user.findUniqueOrThrow({ where: { id: actorId }, select: { email: true } })
+    try {
+      await sendPlatformMessageEmail({
+        to: owner.user.email,
+        locale: owner.user.locale,
+        firstName: owner.user.first_name,
+        organizationName: organization.name,
+        subject: data.subject,
+        message: data.message,
+        replyTo: admin.email,
+        link: `${appUrl()}/dashboard`,
+      })
+    } catch (error) {
+      console.error('Failed to email a platform message', { organizationId, error })
+      throw new HttpError(502, 'We couldn’t send the email. Try again in a moment.')
+    }
+    const text = data.message.replace(/\s+/g, ' ')
+    await prisma.$transaction(async (tx) => {
+      await createNotifications({
+        tx,
+        notifications: [
+          {
+            membershipId: owner.id,
+            organizationId,
+            type: 'PLATFORM_MESSAGE',
+            title: `Message from Shigjetademy: ${data.subject}`,
+            body: text.length > MESSAGE_EXCERPT_LENGTH ? `${text.slice(0, MESSAGE_EXCERPT_LENGTH - 1).trimEnd()}…` : text,
+            link: '/dashboard',
+            sourceId: randomUUID(),
+          },
+        ],
+      })
+      await tx.activityLog.create({ data: { actor_id: actorId, action: 'OWNER_MESSAGED', organization_id: organizationId, target_user_id: owner.user.id, subject_name: data.subject } })
+    })
+    return { sent_to: { name: `${owner.user.first_name} ${owner.user.last_name}`, email: owner.user.email } }
+  },
+
+  // The creator becomes the owner in the same transaction, so an organization never exists without one
+  createOrganization: async ({ userId, data }: CreateOrganizationParams) =>
+    prisma.organization.create({
       data: {
         name: data.name,
         type: ORGANIZATION_TYPE_VALUES[data.type],
@@ -140,11 +257,34 @@ export const OrganizationService = {
         currency: data.currency,
         size: data.size ?? null,
         sector: data.sector ?? 'PRIVATE',
-        trial_ends_at: default_trial_days > 0 ? new Date(Date.now() + default_trial_days * DAY_MS) : null,
         memberships: { create: { user_id: userId, role: 'OWNER' } },
       },
       select: { id: true, name: true, type: true, sector: true, country: true, currency: true, status: true, created_at: true },
+    }),
+
+  /** The messages platform admins sent to school owners, newest first */
+  listOwnerMessages: async (): Promise<SentOwnerMessage[]> => {
+    const entries = await prisma.activityLog.findMany({
+      where: { action: 'OWNER_MESSAGED' },
+      orderBy: { created_at: 'desc' },
+      take: OWNER_MESSAGES_LIST_LIMIT,
+      select: {
+        id: true,
+        subject_name: true,
+        created_at: true,
+        organization: { select: { id: true, name: true } },
+        target_user: { select: { first_name: true, last_name: true, email: true } },
+        actor: { select: { first_name: true, last_name: true } },
+      },
     })
+    return entries.map((entry) => ({
+      id: entry.id,
+      subject: entry.subject_name ?? '',
+      sent_at: entry.created_at.toISOString(),
+      organization: entry.organization,
+      owner: entry.target_user ? { name: `${entry.target_user.first_name} ${entry.target_user.last_name}`, email: entry.target_user.email } : null,
+      sent_by: entry.actor ? `${entry.actor.first_name} ${entry.actor.last_name}` : null,
+    }))
   },
 
   // Platform admin: every client with its owner and how many active members it has per role
@@ -199,6 +339,7 @@ export const OrganizationService = {
     ])
 
     const countForStatus = (status: 'ACTIVE' | 'SUSPENDED') => statusGroups.find((group) => group.status === status)?._count._all ?? 0
+    const [commission, needsAttention] = await Promise.all([getCommission(monthStart), getNeedsAttention(now)])
 
     return {
       organizations: {
@@ -211,6 +352,8 @@ export const OrganizationService = {
       members_by_role: membersByRoleFrom(roleGroups),
       organizations_per_week: weeklyBuckets(recentOrganizations, firstWeek),
       organizations_by_type: typeGroups.map((group) => ({ type: group.type, count: group._count._all })),
+      commission,
+      needs_attention: needsAttention,
     }
   },
 
@@ -299,7 +442,6 @@ export const OrganizationService = {
           country: data.country,
           currency: data.currency,
           size: data.size ?? null,
-          sector: data.sector,
           email: data.email || null,
           phone: data.phone || null,
           website: data.website || null,
@@ -307,9 +449,22 @@ export const OrganizationService = {
         select: profileSelect,
       })
       await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_PROFILE_UPDATED', organization_id: organizationId } })
-      // Becoming public lifts every payment suspension in the organization at once
-      if (profile.sector === 'PUBLIC') await restoreOrganizationAccess({ db: tx, organizationId, actorId })
       return profile
+    }),
+
+  // Only the platform admin moves a client between public and private, since a public school can't be suspended over payments. Only a real change is logged.
+  updateOrganizationSector: ({ organizationId, actorId, data }: UpdateSectorParams) =>
+    prisma.$transaction(async (tx) => {
+      const { count } = await tx.organization.updateMany({ where: { id: organizationId, sector: { not: data.sector } }, data: { sector: data.sector } })
+      if (count === 0) {
+        const current = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } })
+        if (!current) throw new HttpError(404, 'Client not found')
+        return { id: organizationId, sector: data.sector }
+      }
+      await tx.activityLog.create({ data: { actor_id: actorId, action: 'ORGANIZATION_SECTOR_CHANGED', organization_id: organizationId, subject_name: data.sector === 'PUBLIC' ? 'Public' : 'Private' } })
+      // Becoming public lifts every payment suspension in the organization at once
+      if (data.sector === 'PUBLIC') await restoreOrganizationAccess({ db: tx, organizationId, actorId })
+      return { id: organizationId, sector: data.sector }
     }),
 
   // The owner's Members page: active members, owner first, then by when they joined

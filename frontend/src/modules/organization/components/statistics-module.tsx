@@ -1,4 +1,4 @@
-import { BarChart3 } from 'lucide-react'
+import { LayoutDashboard } from 'lucide-react'
 import { MEMBER_ROLES } from '@shigjetademy/shared/auth'
 import type { PlatformStats } from '@shigjetademy/shared/organization'
 import { DashboardPageHeader } from '#/components/DashboardPageHeader'
@@ -7,20 +7,21 @@ import { usePlatformStats } from '../hooks/use-platform-stats'
 import { MEMBER_ROLE_NOUNS, ORGANIZATION_TYPE_LABELS } from '../utils/labels'
 import { BreakdownList } from './breakdown-list'
 import { StatTile } from './stat-tile'
+import { NeedsAttention, PlatformCommission } from './platform-attention'
 import { WeeklyChart } from './weekly-chart'
 import { useMessages } from '#/lib/i18n'
 import { statisticsModuleMessages } from './statistics-module.messages'
 
 const numberFormat = new Intl.NumberFormat()
 
-/** Statistics: the platform's numbers at a glance, for the platform admin. */
+/** The platform admin's Overview: the platform's numbers at a glance. */
 export function StatisticsModule() {
   const m = useMessages(statisticsModuleMessages)
   const stats = usePlatformStats()
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto">
-      <DashboardPageHeader icon={BarChart3} title={m.statistics} subtitle={m.organizationsAndPeopleAcross} />
+      <DashboardPageHeader icon={LayoutDashboard} title={m.statistics} subtitle={m.organizationsAndPeopleAcross} />
 
       <div className="px-[clamp(20px,3.4vw,44px)] pb-10">
         <StatisticsBody status={stats.status} stats={stats.data} onRetry={() => void stats.refetch()} />
@@ -47,6 +48,11 @@ function StatisticsBody({ status, stats, onRetry }: StatisticsBodyProps) {
 
   return (
     <div className="grid gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-5 max-[1100px]:grid-cols-1">
+        <PlatformCommission commission={stats.commission} />
+        <NeedsAttention attention={stats.needs_attention} />
+      </div>
+
       <dl className="grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[520px]:grid-cols-1">
         <StatTile label={m.organizations} value={stats.organizations.total} detail={m.activeSuspended({ active: numberFormat.format(stats.organizations.active), suspended: numberFormat.format(stats.organizations.suspended) })} />
         <StatTile label={m.newThisMonth} value={stats.new_organizations_this_month} detail={m.signedUp} />

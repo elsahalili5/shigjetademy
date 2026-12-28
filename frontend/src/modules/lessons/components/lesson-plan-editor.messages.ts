@@ -12,6 +12,9 @@ export const lessonPlanEditorMessages = defineMessages({
     saveCovered: "Save covered",
     rescheduledFrom: (slot: string) => `Rescheduled from ${slot}`,
     opensAt: (time: string) => `Opens at ${time}.`,
+    readOnly: "Only the lecturer teaching this lesson can change its plan.",
+    noTopicYet: "No topic planned yet.",
+    nothingRecordedYet: "Nothing recorded yet.",
   },
   sq: {
     lessonPlan: "plani i mësimit",
@@ -24,5 +27,8 @@ export const lessonPlanEditorMessages = defineMessages({
     saveCovered: "Ruaj të mbuluarën",
     rescheduledFrom: (slot: string) => `Zhvendosur nga ${slot}`,
     opensAt: (time: string) => `Hapet në ${time}.`,
+    readOnly: "Vetëm lektori që jep këtë orë mund ta ndryshojë planin e saj.",
+    noTopicYet: "Ende pa temë të planifikuar.",
+    nothingRecordedYet: "Ende asgjë e shënuar.",
   },
 })

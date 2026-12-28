@@ -1,10 +1,12 @@
 import { useId } from 'react'
-import { Receipt } from 'lucide-react'
+import { Receipt, WalletMinimal } from 'lucide-react'
 import type { Invoice } from '@shigjetademy/shared/payments'
 import { EmptyMessage } from '#/components/EmptyMessage'
 import { LoadError } from '#/components/LoadError'
 import { SkeletonRows } from '#/components/SkeletonRows'
 import { useMyInvoices } from '../hooks/use-my-invoices'
+import { useMyCredit } from '../hooks/use-student-credit'
+import { formatMoney } from '#/lib/payment-terms'
 import { splitInvoices } from '../utils/invoice-sections'
 import { InvoiceItem } from './invoice-item'
 import { PaymentAccessNotice } from './payment-access-notice'
@@ -27,9 +29,34 @@ export function MyInvoices({ organizationId }: MyInvoicesProps) {
   return (
     <div className="grid gap-6 px-[clamp(20px,3.4vw,44px)] pb-10">
       <PaymentAccessNotice organizationId={organizationId} isConfirming={invoices.data.some((invoice) => invoice.has_pending_payment)} />
+      <CreditNotice organizationId={organizationId} />
       <InvoiceSection organizationId={organizationId} title={m.toPay} emptyText={m.nothingToPayRight} invoices={toPay} />
       <InvoiceSection organizationId={organizationId} title={m.history} emptyText={m.noPaymentsMadeYet} invoices={history} />
     </div>
+  )
+}
+
+interface CreditNoticeProps {
+  organizationId: string
+}
+
+/** The student's credit, when they have some: what it is and that it pays the next invoices by itself */
+function CreditNotice({ organizationId }: CreditNoticeProps) {
+  const m = useMessages(myInvoicesMessages)
+  const credit = useMyCredit(organizationId)
+  if (!credit.data || credit.data.length === 0) return null
+  return (
+    <ul className="grid gap-2" aria-label={m.credit}>
+      {credit.data.map((balance) => (
+        <li key={balance.currency} className="flex items-start gap-3 rounded-xl bg-green-wash px-4 py-3">
+          <WalletMinimal className="mt-0.5 flex-none text-green-deep" size={18} strokeWidth={1.9} aria-hidden="true" />
+          <p>
+            <span className="font-[650] text-green-deep">{m.creditTitle(formatMoney({ minor: balance.amount_minor, currency: balance.currency }))}</span>{' '}
+            <span className="text-ink-2">{m.creditText}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
   )
 }
 

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Award } from 'lucide-react'
 import type { GroupReport } from '@shigjetademy/shared/grades'
 import { GradeAverage } from '#/modules/grades/components/grade-average'
 import { isBelowPassMark } from '../utils/report-charts'
@@ -37,6 +38,9 @@ export function GroupReportTable({ report }: GroupReportTableProps) {
             <th scope="col" className={HEADER_CELL_CLASS}>
               {m.missing}<span className="max-sm:sr-only">{m.assignmentsSuffix}</span>
             </th>
+            <th scope="col" className={HEADER_CELL_CLASS}>
+              <span className="sr-only">{m.certificate}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -65,6 +69,19 @@ export function GroupReportTable({ report }: GroupReportTableProps) {
               </td>
               <td className={CELL_CLASS}>{row.marked_count}</td>
               <td className={CELL_CLASS}>{row.missing_count}</td>
+              <td className={`${CELL_CLASS} text-right`}>
+                {/* Straight to this group's certificate, to print or issue */}
+                <Link
+                  to="/dashboard/performance/$studentId/certificate"
+                  params={{ studentId: row.student.id }}
+                  search={toReportSearch({ termId: report.term?.id ?? null, groupId: report.group.id })}
+                  className="button button--ghost min-h-9 px-3 text-[0.93rem]"
+                  aria-label={m.certificateFor(`${row.student.first_name} ${row.student.last_name}`)}
+                >
+                  <Award size={16} strokeWidth={2} aria-hidden="true" />
+                  <span className="max-sm:hidden">{m.certificate}</span>
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>

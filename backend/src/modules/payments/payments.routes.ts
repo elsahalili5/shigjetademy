@@ -6,7 +6,7 @@ import { requireMembershipWhileAccessSuspended } from '@shared/middleware/member
 import { requirePermission } from '@shared/middleware/permissionMiddleware.ts'
 import { validateRequestMiddleware } from '@shared/middleware/validateRequest.middleware.ts'
 import { organizationIdParamSchema } from '@modules/organization/organization.schema.ts'
-import { PaymentController, invoiceParamSchema, listInvoicesQuerySchema, refundBodySchema, transactionsQuerySchema } from './payments.controller.ts'
+import { PaymentController, creditRefundBodySchema, invoiceParamSchema, listInvoicesQuerySchema, refundBodySchema, studentCreditParamSchema, transactionsQuerySchema } from './payments.controller.ts'
 
 // Mounted at /api/organizations. Staff with MANAGE_PAYMENTS read the organization's invoices and void unpaid ones; a student reads and pays their own.
 // A parent's routes for a child live with the other child routes. Paying never marks an invoice paid: only the provider's signed webhook does.
@@ -27,7 +27,13 @@ router.post(`${INVOICES}/:invoiceId/void`, authMiddleware, invoiceParam, canMana
 
 router.post(`${INVOICES}/:invoiceId/refund`, authMiddleware, invoiceParam, canManage, validateRequestMiddleware(refundBodySchema, 'body'), PaymentController.refundInvoice)
 
+router.get('/:organizationId/payments/credits', authMiddleware, organizationParam, canManage, PaymentController.listStudentsWithCredit)
+
+router.post('/:organizationId/students/:studentId/credit/refund', authMiddleware, validateRequestMiddleware(studentCreditParamSchema, 'params'), canManage, validateRequestMiddleware(creditRefundBodySchema, 'body'), PaymentController.refundCredit)
+
 const isStudent = requireMembershipWhileAccessSuspended(['STUDENT'])
+
+router.get('/:organizationId/me/credit', authMiddleware, organizationParam, isStudent, PaymentController.getMyCredit)
 
 router.get('/:organizationId/me/invoices', authMiddleware, organizationParam, isStudent, PaymentController.listMyInvoices)
 

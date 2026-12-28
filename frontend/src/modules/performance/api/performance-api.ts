@@ -1,5 +1,5 @@
 import { apiClient } from '#/api/client'
-import type { CourseCertificate, GradeOverview, GroupReport, ReportCard, StudentReport } from '@shigjetademy/shared/grades'
+import type { GradeOverview, GroupReport, IssueCertificateResult, IssuedCertificate, ReportCard, StaffCertificate, StudentCertificateStatus, StudentReport } from '@shigjetademy/shared/grades'
 
 type OverviewParams = {
   organizationId: string
@@ -51,6 +51,12 @@ export const performanceApi = {
     apiClient.get<GroupReport>(`${gradesPath(organizationId)}/overview/groups/${groupId}`, { params: { term_id: termId ?? undefined } }),
   getStudentReport: ({ organizationId, studentId, termId }: StudentReportParams) =>
     apiClient.get<StudentReport>(`${gradesPath(organizationId)}/students/${studentId}/report`, { params: { term_id: termId ?? undefined } }),
-  getCertificate: ({ organizationId, studentId, groupId }: CertificateParams) => apiClient.get<CourseCertificate>(`${gradesPath(organizationId)}/students/${studentId}/certificates/${groupId}`),
+  getCertificate: ({ organizationId, studentId, groupId }: CertificateParams) => apiClient.get<StaffCertificate>(`${gradesPath(organizationId)}/students/${studentId}/certificates/${groupId}`),
+  listCertificateStatuses: ({ organizationId, studentId }: { organizationId: string; studentId: string }) =>
+    apiClient.get<StudentCertificateStatus[]>(`${gradesPath(organizationId)}/students/${studentId}/certificates`),
+  issueCertificate: ({ organizationId, studentId, groupId }: CertificateParams) => apiClient.post<IssueCertificateResult>(`${gradesPath(organizationId)}/students/${studentId}/certificates/${groupId}/issue`),
+  /** The signed-in student's issued certificates, or a parent's linked child's */
+  listIssuedCertificates: ({ organizationId, studentId }: { organizationId: string; studentId: string | null }) =>
+    apiClient.get<IssuedCertificate[]>(`/organizations/${organizationId}/me${studentId ? `/children/${studentId}` : ''}/certificates`),
   getReportCard: ({ organizationId, source, termId }: ReportCardParams) => apiClient.get<ReportCard>(reportCardPath({ organizationId, source }), { params: { term_id: termId ?? undefined } }),
 }

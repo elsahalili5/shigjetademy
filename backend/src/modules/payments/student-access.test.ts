@@ -285,26 +285,32 @@ describe('public schools', () => {
     ])
   })
 
-  it('lifts suspensions at once when a school becomes public, logging who did it', async () => {
+  it('lifts suspensions at once when the platform admin makes a school public, logging who did it', async () => {
     setDay(addDays({ day: artaDue, days: 40 }))
     await syncAllStudentAccess()
     expect((await mySchool()).status).toBe(402)
-    const owner = await prisma.user.findUniqueOrThrow({ where: { email: 'owner@oxford.test' } })
+    const admin = await createUser({ email: 'admin@platform.test', isPlatformAdmin: true })
 
-    const updated = await request(app).put(org('profile')).set('Authorization', await world.login('owner@oxford.test')).send({ ...PROFILE, sector: 'PUBLIC' })
+    const updated = await request(app).patch(`/api/organizations/${world.organization.id}/sector`).set('Authorization', await world.login('admin@platform.test')).send({ sector: 'PUBLIC' })
 
     expect(updated.status, JSON.stringify(updated.body)).toBe(200)
     expect(updated.body.data.sector).toBe('PUBLIC')
     expect(await prisma.student.count({ where: { access_suspended_at: { not: null } } })).toBe(0)
-    expect(await prisma.activityLog.count({ where: { action: 'STUDENT_ACCESS_RESTORED', actor_id: owner.id } })).toBe(3)
+    expect(await prisma.activityLog.count({ where: { action: 'STUDENT_ACCESS_RESTORED', actor_id: admin.id } })).toBe(3)
+    expect(await prisma.activityLog.findFirst({ where: { action: 'ORGANIZATION_SECTOR_CHANGED' }, select: { actor_id: true, subject_name: true } })).toEqual({ actor_id: admin.id, subject_name: 'Public' })
     expect((await mySchool()).status).toBe(200)
   })
 
-  it('keeps a school public when a profile change doesn’t mention the sector', async () => {
+  it('never lets the owner change public or private: the profile ignores it and the sector route refuses them', async () => {
+    const ownerAuth = await world.login('owner@oxford.test')
+
+    const saved = await request(app).put(org('profile')).set('Authorization', ownerAuth).send({ ...PROFILE, sector: 'PUBLIC' })
+    expect(saved.status).toBe(200)
+    expect((await prisma.organization.findUniqueOrThrow({ where: { id: world.organization.id } })).sector).toBe('PRIVATE')
+    expect((await request(app).patch(`/api/organizations/${world.organization.id}/sector`).set('Authorization', ownerAuth).send({ sector: 'PUBLIC' })).status).toBe(403)
+
     await makePublic()
-
-    await request(app).put(org('profile')).set('Authorization', await world.login('owner@oxford.test')).send(PROFILE)
-
+    await request(app).put(org('profile')).set('Authorization', ownerAuth).send({ ...PROFILE, sector: 'PRIVATE' })
     expect((await prisma.organization.findUniqueOrThrow({ where: { id: world.organization.id } })).sector).toBe('PUBLIC')
   })
 

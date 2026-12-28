@@ -8,6 +8,8 @@ export const groupReportTableMessages = defineMessages({
     studentsIn: ({ group }: { group: string | number }) => `Students in ${group}`,
     missing: 'Missing',
     assignmentsSuffix: ' assignments',
+    certificate: 'Certificate',
+    certificateFor: (name: string) => `Certificate for ${name}`,
   },
   sq: {
     student: "Nxënësi",
@@ -16,5 +18,7 @@ export const groupReportTableMessages = defineMessages({
     studentsIn: ({ group }: { group: string | number }) => `Nxënësit në ${group}`,
     missing: 'Mungojnë',
     assignmentsSuffix: ' detyra',
+    certificate: 'Certifikata',
+    certificateFor: (name: string) => `Certifikata për ${name}`,
   },
 })
